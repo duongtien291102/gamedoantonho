@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/duongtien291102/gamedoantonho/internal/core/auth"
 	"github.com/duongtien291102/gamedoantonho/internal/core/httpx"
 	"github.com/duongtien291102/gamedoantonho/internal/core/wallet"
 )
@@ -24,7 +25,7 @@ func (h *Handler) handlePlay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	playerID := httpx.PlayerID(r)
+	playerID := auth.UsernameFromContext(r.Context())
 	res, err := h.engine.Play(r.Context(), playerID, req)
 	if err != nil {
 		if errors.Is(err, ErrInvalidChoice) ||
@@ -42,7 +43,7 @@ func (h *Handler) handlePlay(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) handleHistory(w http.ResponseWriter, r *http.Request) {
-	playerID := httpx.PlayerID(r)
+	playerID := auth.UsernameFromContext(r.Context())
 	items, err := h.engine.History(r.Context(), playerID)
 	if err != nil {
 		log.Printf("[doantonho] History error player=%s: %v", playerID, err)

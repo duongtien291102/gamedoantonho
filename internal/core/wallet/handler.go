@@ -8,20 +8,29 @@ import (
 )
 
 type Handler struct {
-	store Store
+	store       Store
+	requireAuth func(http.HandlerFunc) http.HandlerFunc
+	getUsername func(*http.Request) string
 }
 
-func NewHandler(store Store) *Handler {
-	return &Handler{store: store}
+func NewHandler(
+	store Store,
+	requireAuth func(http.HandlerFunc) http.HandlerFunc,
+	getUsername func(*http.Request) string,
+) *Handler {
+	return &Handler{
+		store:       store,
+		requireAuth: requireAuth,
+		getUsername: getUsername,
+	}
 }
 
 func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/wallet", h.getBalance)
-	mux.HandleFunc("POST /api/wallet/reset", h.resetBalance)
+	mux.HandleFunc("GET /api/wallet", h.requireAuth(h.getBalance))
 }
 
 func (h *Handler) getBalance(w http.ResponseWriter, r *http.Request) {
-	playerID := httpx.PlayerID(r)
+	playerID := h.getUsername(r)
 	bal, err := h.store.Balance(r.Context(), playerID)
 	if err != nil {
 		log.Printf("[wallet] Balance error player=%s: %v", playerID, err)
@@ -29,21 +38,7 @@ func (h *Handler) getBalance(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{
-		"playerId": playerID,
-		"balance":  bal,
-	})
-}
-
-func (h *Handler) resetBalance(w http.ResponseWriter, r *http.Request) {
-	playerID := httpx.PlayerID(r)
-	bal, err := h.store.Reset(r.Context(), playerID)
-	if err != nil {
-		log.Printf("[wallet] Reset error player=%s: %v", playerID, err)
-		httpx.Error(w, http.StatusInternalServerError, "không thể reset số dư lúc này")
-		return
-	}
-	httpx.JSON(w, http.StatusOK, map[string]any{
-		"playerId": playerID,
+		"username": playerID,
 		"balance":  bal,
 	})
 }

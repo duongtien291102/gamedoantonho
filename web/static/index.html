@@ -12,8 +12,10 @@
     <header class="topbar">
       <a class="brand" href="/">Mini Game Hub</a>
       <div class="wallet-bar">
+        <span class="muted" id="userName">--</span>
         <span class="balance-pill" id="balance">-- xu</span>
-        <button class="btn" id="resetBtn" type="button">Reset xu</button>
+        <a class="btn" id="adminLink" href="/admin/" hidden style="text-decoration: none;">Admin</a>
+        <button class="btn" id="logoutBtn" type="button">Đăng xuất</button>
       </div>
     </header>
 
@@ -27,16 +29,19 @@
   </div>
 
   <script type="module">
-    import { apiRequest, mountWallet } from "/shared/api.js";
+    import { apiRequest, mountUserBar } from "/shared/api.js";
 
+    const userEl = document.getElementById("userName");
     const balanceEl = document.getElementById("balance");
-    const resetBtn = document.getElementById("resetBtn");
+    const adminLinkEl = document.getElementById("adminLink");
+    const logoutBtn = document.getElementById("logoutBtn");
     const gameListEl = document.getElementById("gameList");
 
     async function init() {
-      await mountWallet(balanceEl, resetBtn);
-      const { games } = await apiRequest("/api/games");
+      const me = await mountUserBar({ balanceEl, userEl, adminLinkEl, logoutBtn });
+      if (!me) return;
 
+      const { games } = await apiRequest("/api/games");
       gameListEl.innerHTML = games
         .map(
           (g) => `

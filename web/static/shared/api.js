@@ -1,22 +1,11 @@
-const PLAYER_KEY = "mini_game_player_id";
-
-export function getPlayerId() {
-  let id = localStorage.getItem(PLAYER_KEY);
-  if (!id) {
-    id = "p_" + Math.random().toString(36).slice(2, 10);
-    localStorage.setItem(PLAYER_KEY, id);
-  }
-  return id;
-}
-
 export async function apiRequest(url, options = {}) {
   const headers = {
-    "X-Player-ID": getPlayerId(),
     ...(options.body ? { "Content-Type": "application/json" } : {}),
     ...(options.headers || {}),
   };
 
   const res = await fetch(url, {
+    credentials: "same-origin",
     ...options,
     headers,
     body: options.body ? JSON.stringify(options.body) : undefined,
@@ -24,7 +13,9 @@ export async function apiRequest(url, options = {}) {
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error || `Lỗi HTTP ${res.status}`);
+    const err = new Error(data.error || `Lỗi HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
   }
   return data;
 }
@@ -33,25 +24,35 @@ export function formatCoins(n) {
   return Number(n || 0).toLocaleString("vi-VN") + " xu";
 }
 
-export async function mountWallet(balanceEl, resetBtn) {
-  const refresh = async () => {
-    const data = await apiRequest("/api/wallet");
-    balanceEl.textContent = formatCoins(data.balance);
-    return data.balance;
-  };
+export async function requireSession(redirectTo = "/login/") {
+  try {
+    return await apiRequest("/api/auth/me");
+  } catch (err) {
+    if (err.status === 401) {
+      window.location.href = redirectTo;
+      return null;
+    }
+    throw err;
+  }
+}
 
-  if (resetBtn) {
-    resetBtn.addEventListener("click", async () => {
-      resetBtn.disabled = true;
-      try {
-        const data = await apiRequest("/api/wallet/reset", { method: "POST" });
-        balanceEl.textContent = formatCoins(data.balance);
-      } finally {
-        resetBtn.disabled = false;
-      }
-    });
+export async function logout() {
+  await apiRequest("/api/auth/logout", { method: "POST" });
+  window.location.href = "/login/";
+}
+
+export async function mountUserBar({ balanceEl, userEl, adminLinkEl, logoutBtn }) {
+  const me = await requireSession();
+  if (!me) return null;
+
+  if (userEl) userEl.textContent = me.username;
+  if (balanceEl) balanceEl.textContent = formatCoins(me.balance);
+  if (adminLinkEl) {
+    adminLinkEl.hidden = me.role !== "admin";
+  }
+  if (logoutBtn) {
+    logoutBtn.addEventListener("click", () => logout());
   }
 
-  await refresh();
-  return { refresh };
+  return me;
 }

@@ -13,6 +13,9 @@ type Config struct {
 	InitialBalance int64
 	MongoURI       string
 	MongoDB        string
+	JWTSecret      string
+	AdminUsername  string
+	AdminPassword  string
 }
 
 func Load() Config {
@@ -24,6 +27,9 @@ func Load() Config {
 		InitialBalance: getEnvInt64("INITIAL_BALANCE", 1000),
 		MongoURI:       os.Getenv("MONGODB_URI"),
 		MongoDB:        getEnv("MONGODB_DB", "gamedoantonho"),
+		JWTSecret:      getEnv("JWT_SECRET", "dev-only-secret-change-in-prod"),
+		AdminUsername:  getEnv("ADMIN_USERNAME", "admin"),
+		AdminPassword:  getEnv("ADMIN_PASSWORD", "123456"),
 	}
 }
 

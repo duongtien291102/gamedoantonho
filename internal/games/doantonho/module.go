@@ -3,18 +3,21 @@ package doantonho
 import (
 	"net/http"
 
+	"github.com/duongtien291102/gamedoantonho/internal/core/auth"
 	"github.com/duongtien291102/gamedoantonho/internal/core/wallet"
 	"github.com/duongtien291102/gamedoantonho/internal/games"
 )
 
 type Module struct {
 	handler *Handler
+	guard   *auth.Guard
 }
 
-func NewModule(w wallet.Store, rounds RoundStore) *Module {
+func NewModule(w wallet.Store, rounds RoundStore, guard *auth.Guard) *Module {
 	engine := NewEngine(w, rounds)
 	return &Module{
 		handler: NewHandler(engine),
+		guard:   guard,
 	}
 }
 
@@ -29,6 +32,6 @@ func (m *Module) Meta() games.Meta {
 }
 
 func (m *Module) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("POST /api/games/doantonho/play", m.handler.handlePlay)
-	mux.HandleFunc("GET /api/games/doantonho/history", m.handler.handleHistory)
+	mux.HandleFunc("POST /api/games/doantonho/play", m.guard.RequireAuth(m.handler.handlePlay))
+	mux.HandleFunc("GET /api/games/doantonho/history", m.guard.RequireAuth(m.handler.handleHistory))
 }

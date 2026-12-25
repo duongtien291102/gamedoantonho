@@ -71,38 +71,100 @@ body {
   border: 1px solid rgba(234, 179, 8, 0.45);
 }
 
-/* Poker Chips 3D */
+/* Poker Chips 3D (segmented casino style) */
 .chip-btn {
   position: relative;
-  width: 52px;
-  height: 52px;
+  isolation: isolate;
+  width: 54px;
+  height: 54px;
   border-radius: 9999px;
   font-family: "JetBrains Mono", monospace;
-  font-weight: 700;
-  font-size: 12px;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: -0.02em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 3px dashed rgba(255, 255, 255, 0.72);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55), inset 0 2px 4px rgba(255, 255, 255, 0.25);
-  transition: transform 100ms ease-out, box-shadow 150ms ease;
+  border: 2.5px solid var(--chip-rim);
+  background: repeating-conic-gradient(
+    from -7.5deg,
+    var(--chip-stripe-a) 0deg 15deg,
+    var(--chip-stripe-b) 15deg 30deg
+  );
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+  transition: transform 120ms ease-out, box-shadow 150ms ease;
   cursor: pointer;
+  user-select: none;
+}
+
+.chip-btn::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 9999px;
+  z-index: -1;
+  background: var(--chip-center);
+  border: 1.5px dashed var(--chip-dash);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
 }
 
 .chip-btn:hover {
-  transform: translateY(-2px);
+  transform: translateY(-2px) scale(1.04);
 }
 
 .chip-btn.active {
-  transform: translateY(-4px) scale(1.08);
-  box-shadow: 0 0 0 3px #facc15, 0 8px 16px rgba(234, 179, 8, 0.45);
+  transform: scale(1.18);
+  z-index: 2;
+  box-shadow:
+    0 0 0 2.5px var(--chip-rim),
+    0 0 18px rgba(234, 179, 8, 0.45),
+    0 8px 16px rgba(0, 0, 0, 0.65);
 }
 
-.chip-1k { background: radial-gradient(circle at 35% 30%, #4b5563, #111827); color: #f8fafc; }
-.chip-5k { background: radial-gradient(circle at 35% 30%, #10b981, #064e3b); color: #ecfdf5; }
-.chip-10k { background: radial-gradient(circle at 35% 30%, #facc15, #b45309); color: #1c1004; }
-.chip-50k { background: radial-gradient(circle at 35% 30%, #f87171, #991b1b); color: #ffffff; }
-.chip-100k { background: radial-gradient(circle at 35% 30%, #38bdf8, #1e3a8a); color: #f8fafc; }
+.chip-1k {
+  --chip-rim: #94847a;
+  --chip-stripe-a: #291c17;
+  --chip-stripe-b: #74635a;
+  --chip-center: #1a110e;
+  --chip-dash: rgba(255, 255, 255, 0.48);
+  color: #ffffff;
+}
+
+.chip-5k {
+  --chip-rim: #34d399;
+  --chip-stripe-a: #064e3b;
+  --chip-stripe-b: #10b981;
+  --chip-center: #052e23;
+  --chip-dash: rgba(110, 231, 183, 0.55);
+  color: #ecfdf5;
+}
+
+.chip-10k {
+  --chip-rim: #fef08a;
+  --chip-stripe-a: #b45309;
+  --chip-stripe-b: #facc15;
+  --chip-center: #eab308;
+  --chip-dash: rgba(28, 16, 4, 0.5);
+  color: #1c1004;
+}
+
+.chip-50k {
+  --chip-rim: #fecaca;
+  --chip-stripe-a: #991b1b;
+  --chip-stripe-b: #f87171;
+  --chip-center: #dc2626;
+  --chip-dash: rgba(255, 255, 255, 0.65);
+  color: #ffffff;
+}
+
+.chip-100k {
+  --chip-rim: #facc15;
+  --chip-stripe-a: #14100e;
+  --chip-stripe-b: #78716c;
+  --chip-center: #3f2308;
+  --chip-dash: rgba(250, 204, 21, 0.58);
+  color: #facc15;
+}
 
 /* Slim dark scrollbar */
 ::-webkit-scrollbar {

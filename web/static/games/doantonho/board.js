@@ -1,3 +1,5 @@
+import { renderChipStack } from "./chips.js";
+
 const PIPS = {
   1: [[50, 50]],
   2: [[28, 28], [72, 72]],
@@ -49,7 +51,7 @@ export function betLabel(type) {
 }
 
 function cellHtml(betType, inner, extraCls = "") {
-  return `<button type="button" class="sicbo-cell ${extraCls}" data-bet="${betType}">${inner}<span class="cell-badge" hidden></span></button>`;
+  return `<button type="button" class="sicbo-cell ${extraCls}" data-bet="${betType}">${inner}<span class="cell-chip-stack" aria-hidden="true"></span><span class="cell-badge" hidden></span></button>`;
 }
 
 export function renderSicBoBoard(hostEl, onPick) {
@@ -135,19 +137,23 @@ export function renderSicBoBoard(hostEl, onPick) {
   `;
 
   hostEl.querySelectorAll(".sicbo-cell").forEach((btn) => {
-    btn.addEventListener("click", () => onPick(btn.dataset.bet));
+    btn.addEventListener("click", () => onPick(btn.dataset.bet, btn));
   });
 }
 
-export function syncBoardBadges(betsMap) {
+export function syncBoardBadges(betsMap, betChipsMap) {
   document.querySelectorAll(".sicbo-cell").forEach((btn) => {
     const type = btn.dataset.bet;
     const amt = betsMap.get(type) || 0;
     const badge = btn.querySelector(".cell-badge");
+    const stackEl = btn.querySelector(".cell-chip-stack");
     btn.classList.toggle("has-bet", amt > 0);
     if (badge) {
       badge.hidden = amt <= 0;
       badge.textContent = amt >= 1000 ? `${(amt / 1000).toFixed(amt % 1000 === 0 ? 0 : 1)}K` : String(amt);
+    }
+    if (stackEl) {
+      renderChipStack(stackEl, betChipsMap?.get(type) || [], { size: "sm", maxPerCol: 8, stepPx: 2 });
     }
   });
 }

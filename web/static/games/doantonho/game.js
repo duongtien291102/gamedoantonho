@@ -40,7 +40,7 @@ try {
 }
 
 let currentUser = null;
-let selectedChip = 1000;
+let selectedChip = 10000;
 let busy = false;
 const bets = new Map();
 let lastBets = [];
@@ -86,12 +86,15 @@ document.querySelectorAll("[data-quick-bet]").forEach((btn) => {
   btn.addEventListener("click", () => addBet(btn.dataset.quickBet));
 });
 
-document.querySelectorAll(".chip-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".chip-btn").forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    selectedChip = Number(btn.dataset.chip);
+function selectChip(amount) {
+  selectedChip = amount;
+  document.querySelectorAll(".chip-btn").forEach((b) => {
+    b.classList.toggle("active", Number(b.dataset.chip) === amount);
   });
+}
+
+document.querySelectorAll(".chip-btn").forEach((btn) => {
+  btn.addEventListener("click", () => selectChip(Number(btn.dataset.chip)));
 });
 
 clearBetBtn.addEventListener("click", () => {
@@ -255,7 +258,8 @@ async function init() {
   adminLinkEl.hidden = currentUser.role !== "admin";
 
   const presetBet = Number(params.get("bet"));
-  if (presetBet > 0) selectedChip = presetBet;
+  if (presetBet > 0) selectChip(presetBet);
+  else if (currentUser.balance < 10000) selectChip(1000);
 
   await Promise.all([loadHistory(), loadChat()]);
   setInterval(() => loadChat().catch(() => {}), 8000);

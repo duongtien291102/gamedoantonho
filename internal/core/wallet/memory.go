@@ -2,6 +2,7 @@ package wallet
 
 import (
 	"context"
+	"sort"
 	"sync"
 )
 
@@ -61,6 +62,29 @@ func (s *MemoryStore) Reset(_ context.Context, playerID string) (int64, error) {
 	defer s.mu.Unlock()
 	s.balances[playerID] = s.initialBalance
 	return s.initialBalance, nil
+}
+
+func (s *MemoryStore) TopBalances(_ context.Context, limit int) ([]BalanceEntry, error) {
+	if limit <= 0 {
+		limit = 20
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	out := make([]BalanceEntry, 0, len(s.balances))
+	for id, bal := range s.balances {
+		out = append(out, BalanceEntry{Username: id, Balance: bal})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Balance != out[j].Balance {
+			return out[i].Balance > out[j].Balance
+		}
+		return out[i].Username < out[j].Username
+	})
+	if len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
 }
 
 func (s *MemoryStore) ensurePlayerLocked(playerID string) int64 {

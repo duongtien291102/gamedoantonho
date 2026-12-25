@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -26,18 +27,20 @@ type userSummary struct {
 }
 
 type Handler struct {
-	users  auth.Store
-	wallet wallet.Store
-	txs    wallet.TxStore
-	guard  *auth.Guard
+	users    auth.Store
+	wallet   wallet.Store
+	txs      wallet.TxStore
+	requests wallet.RequestStore
+	guard    *auth.Guard
 }
 
-func NewHandler(users auth.Store, w wallet.Store, txs wallet.TxStore, guard *auth.Guard) *Handler {
+func NewHandler(users auth.Store, w wallet.Store, txs wallet.TxStore, requests wallet.RequestStore, guard *auth.Guard) *Handler {
 	return &Handler{
-		users:  users,
-		wallet: w,
-		txs:    txs,
-		guard:  guard,
+		users:    users,
+		wallet:   w,
+		txs:      txs,
+		requests: requests,
+		guard:    guard,
 	}
 }
 
@@ -45,6 +48,8 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/admin/users", h.guard.RequireAdmin(h.handleListUsers))
 	mux.HandleFunc("POST /api/admin/topup", h.guard.RequireAdmin(h.handleTopup))
 	mux.HandleFunc("GET /api/admin/transactions", h.guard.RequireAdmin(h.handleTransactions))
+	mux.HandleFunc("GET /api/admin/requests", h.guard.RequireAdmin(h.handleListRequests))
+	mux.HandleFunc("POST /api/admin/requests/{id}/approve", h.guard.RequireAdmin(h.handleApproveRequest))
 }
 
 func (h *Handler) handleListUsers(w http.ResponseWriter, r *http.Request) {
@@ -136,4 +141,60 @@ func (h *Handler) handleTransactions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"transactions": items})
+}
+
+func (h *Handler) handleListRequests(w http.ResponseWriter, r *http.Request) {
+	items, err := h.requests.ListRecent(r.Context(), 50)
+	if err != nil {
+		log.Printf("[admin] list requests error: %v", err)
+		httpx.Error(w, http.StatusInternalServerError, "không thể tải danh sách yêu cầu cấp xu")
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"requests": items})
+}
+
+func (h *Handler) handleApproveRequest(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		httpx.Error(w, http.StatusBadRequest, "mã yêu cầu không hợp lệ")
+		return
+	}
+
+	reqItem, err := h.requests.Approve(r.Context(), id)
+	if err != nil {
+		if errors.Is(err, wallet.ErrRequestNotFound) || errors.Is(err, wallet.ErrRequestAlreadyDone) {
+			httpx.Error(w, http.StatusConflict, err.Error())
+			return
+		}
+		log.Printf("[admin] approve request error id=%d: %v", id, err)
+		httpx.Error(w, http.StatusInternalServerError, "không thể duyệt yêu cầu lúc này")
+		return
+	}
+
+	newBal, err := h.wallet.Credit(r.Context(), reqItem.Username, reqItem.Amount)
+	if err != nil {
+		log.Printf("[admin] credit on approve error id=%d: %v", id, err)
+		httpx.Error(w, http.StatusInternalServerError, "không thể cộng xu cho yêu cầu này")
+		return
+	}
+
+	note := reqItem.Note
+	if note == "" {
+		note = "Duyệt yêu cầu cấp xu #" + strconv.FormatInt(reqItem.ID, 10)
+	}
+	adminUser := auth.UsernameFromContext(r.Context())
+	tx, _ := h.txs.Record(r.Context(), wallet.Transaction{
+		Admin:        adminUser,
+		Target:       reqItem.Username,
+		Amount:       reqItem.Amount,
+		Note:         note,
+		BalanceAfter: newBal,
+		CreatedAt:    time.Now().UTC(),
+	})
+
+	httpx.JSON(w, http.StatusOK, map[string]any{
+		"request":     reqItem,
+		"balance":     newBal,
+		"transaction": tx,
+	})
 }

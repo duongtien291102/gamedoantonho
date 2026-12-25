@@ -1,0 +1,124 @@
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  background: #120b09;
+  color: #faf3eb;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+.gold-border {
+  border: 1px solid rgba(234, 179, 8, 0.45);
+}
+
+.gold-btn {
+  background: linear-gradient(180deg, #facc15 0%, #eab308 48%, #b45309 100%);
+  color: #1c1004;
+  font-weight: 800;
+  transition: transform 100ms ease-out, filter 150ms ease;
+}
+
+.gold-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.gold-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.gold-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.felt-btn {
+  background: linear-gradient(180deg, #059669 0%, #0b3b2e 100%);
+  color: #ecfdf5;
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  font-weight: 700;
+  transition: transform 100ms ease-out, filter 150ms ease;
+}
+
+.felt-btn:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.felt-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.vip-card {
+  background: #19100d;
+  border: 1px solid rgba(234, 179, 8, 0.32);
+  border-radius: 16px;
+}
+
+.felt-panel {
+  background: radial-gradient(circle at 50% 25%, #0f4c3a 0%, #0b3b2e 55%, #07271e 100%);
+  border: 1px solid rgba(234, 179, 8, 0.45);
+}
+
+/* Poker Chips 3D */
+.chip-btn {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: 9999px;
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 700;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px dashed rgba(255, 255, 255, 0.72);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55), inset 0 2px 4px rgba(255, 255, 255, 0.25);
+  transition: transform 100ms ease-out, box-shadow 150ms ease;
+  cursor: pointer;
+}
+
+.chip-btn:hover {
+  transform: translateY(-2px);
+}
+
+.chip-btn.active {
+  transform: translateY(-4px) scale(1.08);
+  box-shadow: 0 0 0 3px #facc15, 0 8px 16px rgba(234, 179, 8, 0.45);
+}
+
+.chip-1k { background: radial-gradient(circle at 35% 30%, #4b5563, #111827); color: #f8fafc; }
+.chip-5k { background: radial-gradient(circle at 35% 30%, #10b981, #064e3b); color: #ecfdf5; }
+.chip-10k { background: radial-gradient(circle at 35% 30%, #facc15, #b45309); color: #1c1004; }
+.chip-50k { background: radial-gradient(circle at 35% 30%, #f87171, #991b1b); color: #ffffff; }
+.chip-100k { background: radial-gradient(circle at 35% 30%, #38bdf8, #1e3a8a); color: #f8fafc; }
+
+/* Slim dark scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #120b09;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #4a362d;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #eab308;
+}

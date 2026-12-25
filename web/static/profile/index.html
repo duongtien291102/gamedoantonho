@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hồ sơ &amp; Cấp xu — Lộc Xúc Xắc VIP</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/shared/tailwind-theme.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/vip.css" />
+</head>
+<body class="bg-dark-surface text-dark-on-surface min-h-screen">
+  <div id="vipShell"></div>
+
+  <main class="max-w-[1360px] mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <section class="lg:col-span-5 space-y-5">
+      <div class="vip-card p-6 flex items-center gap-4">
+        <img src="/assets/avatar-default.jpg" alt="Avatar" class="w-16 h-16 rounded-full object-cover border-2 border-gold" />
+        <div class="space-y-1 min-w-0">
+          <h1 class="font-display font-extrabold text-xl truncate" id="profileName">--</h1>
+          <div class="text-xs font-mono text-dark-on-surface-variant" id="profileRole">role: player</div>
+        </div>
+      </div>
+
+      <div class="vip-card p-6 border-gold/60 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-dark-on-surface-variant">Ví Xu Giải Trí</span>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-gold-container text-gold border border-gold/40">Do Admin cấp</span>
+        </div>
+        <div class="font-mono font-extrabold text-3xl text-gold" id="profileBalance">-- xu</div>
+        <button id="openReqBtn" type="button" class="gold-btn w-full py-3 rounded-xl text-sm">
+          Gửi yêu cầu Admin cấp thêm Xu
+        </button>
+
+        <form id="reqForm" hidden class="space-y-3 pt-3 border-t border-dark-outline-variant">
+          <div>
+            <label for="reqAmount" class="text-xs text-dark-on-surface-variant">Số xu muốn xin cấp</label>
+            <input id="reqAmount" type="number" min="1" step="1" value="5000" required
+              class="w-full mt-1 rounded-xl bg-dark-surface-container border border-dark-outline-variant focus:border-gold text-sm font-mono px-3 py-2" />
+          </div>
+          <div>
+            <label for="reqNote" class="text-xs text-dark-on-surface-variant">Ghi chú cho Admin</label>
+            <input id="reqNote" type="text" placeholder="vd: Hết xu chơi cùng hội bạn"
+              class="w-full mt-1 rounded-xl bg-dark-surface-container border border-dark-outline-variant focus:border-gold text-sm px-3 py-2" />
+          </div>
+          <div class="flex gap-2">
+            <button id="submitReqBtn" type="submit" class="felt-btn flex-1 py-2.5 rounded-xl text-xs">Gửi yêu cầu</button>
+            <button id="cancelReqBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs bg-dark-surface-container border border-dark-outline-variant">Hủy</button>
+          </div>
+        </form>
+        <p id="reqMsg" class="text-xs min-h-[18px]"></p>
+      </div>
+    </section>
+
+    <section class="lg:col-span-7 space-y-5">
+      <div class="grid grid-cols-3 gap-3">
+        <div class="vip-card p-4 text-center space-y-1">
+          <div class="font-mono font-extrabold text-2xl" id="statRounds">0</div>
+          <div class="text-xs text-dark-on-surface-variant">Số phiên đã chơi</div>
+        </div>
+        <div class="vip-card p-4 text-center space-y-1">
+          <div class="font-mono font-extrabold text-2xl text-dark-secondary" id="statWinRate">0%</div>
+          <div class="text-xs text-dark-on-surface-variant">Tỷ lệ thắng</div>
+        </div>
+        <div class="vip-card p-4 text-center space-y-1">
+          <div class="font-mono font-extrabold text-2xl text-gold" id="statStreak">0</div>
+          <div class="text-xs text-dark-on-surface-variant">Chuỗi thắng dài nhất</div>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <h2 class="font-display font-bold text-lg text-gold">Lịch sử nhận Xu từ Admin</h2>
+        <div class="vip-card divide-y divide-dark-outline-variant" id="txList">
+          <div class="p-4 text-sm text-dark-on-surface-variant">Đang tải lịch sử...</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./profile.js"></script>
+</body>
+</html>

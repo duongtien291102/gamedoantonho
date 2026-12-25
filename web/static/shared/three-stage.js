@@ -50,24 +50,24 @@ export function createStage(container, options = {}) {
   rimLight.position.set(-5, 4, -4);
   scene.add(rimLight);
 
-  // Mặt bàn nhận bóng
+  // Mặt bàn nỉ xanh ngọc lục bảo nhận bóng
   const tableGeo = new THREE.CylinderGeometry(4.6, 4.8, 0.3, 48);
   const tableMat = new THREE.MeshStandardMaterial({
-    color: 0x132238,
-    roughness: 0.75,
-    metalness: 0.12,
+    color: 0x0b3b2e,
+    roughness: 0.85,
+    metalness: 0.08,
   });
   const table = new THREE.Mesh(tableGeo, tableMat);
   table.position.y = -0.15;
   table.receiveShadow = true;
   scene.add(table);
 
-  // Viền bàn tạo chiều sâu
-  const ringGeo = new THREE.TorusGeometry(4.62, 0.08, 12, 64);
+  // Viền vàng đồng tạo chiều sâu VIP
+  const ringGeo = new THREE.TorusGeometry(4.62, 0.09, 12, 64);
   const ringMat = new THREE.MeshStandardMaterial({
-    color: 0x38bdf8,
-    roughness: 0.35,
-    metalness: 0.5,
+    color: 0xeab308,
+    roughness: 0.3,
+    metalness: 0.72,
   });
   const ring = new THREE.Mesh(ringGeo, ringMat);
   ring.rotation.x = Math.PI / 2;

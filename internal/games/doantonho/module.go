@@ -15,8 +15,9 @@ type Module struct {
 
 func NewModule(w wallet.Store, rounds RoundStore, guard *auth.Guard) *Module {
 	engine := NewEngine(w, rounds)
+	chat := NewChatHub()
 	return &Module{
-		handler: NewHandler(engine),
+		handler: NewHandler(engine, chat),
 		guard:   guard,
 	}
 }
@@ -24,8 +25,8 @@ func NewModule(w wallet.Store, rounds RoundStore, guard *auth.Guard) *Module {
 func (m *Module) Meta() games.Meta {
 	return games.Meta{
 		ID:          "doantonho",
-		Name:        "Đoán To Nhỏ 3D",
-		Description: "Tung 3 xúc xắc 3D: Nhỏ (3–10) hoặc To (11–18), thắng nhận x2 xu.",
+		Name:        "Tài Xỉu Săn Hũ 3D",
+		Description: "Tung 3 xúc xắc 3D: Tài/Xỉu, Chẵn/Lẻ, Bộ đôi, Bão, Tổng điểm và Đơn/Đôi/Ba.",
 		Path:        "/games/doantonho/",
 		Status:      "ready",
 	}
@@ -34,4 +35,7 @@ func (m *Module) Meta() games.Meta {
 func (m *Module) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/games/doantonho/play", m.guard.RequireAuth(m.handler.handlePlay))
 	mux.HandleFunc("GET /api/games/doantonho/history", m.guard.RequireAuth(m.handler.handleHistory))
+	mux.HandleFunc("GET /api/games/doantonho/stats", m.guard.RequireAuth(m.handler.handleStats))
+	mux.HandleFunc("GET /api/games/doantonho/chat", m.guard.RequireAuth(m.handler.handleListChat))
+	mux.HandleFunc("POST /api/games/doantonho/chat", m.guard.RequireAuth(m.handler.handlePostChat))
 }

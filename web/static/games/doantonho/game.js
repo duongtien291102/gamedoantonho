@@ -1,129 +1,241 @@
-import { apiRequest, formatCoins, mountUserBar } from "/shared/api.js";
+import { apiRequest, formatCoins, requireSession } from "/shared/api.js";
+import { escapeHtml } from "/shared/shell.js";
 import { createDiceStage } from "./dice-stage.js";
+import { betLabel, renderSicBoBoard, syncBoardBadges } from "./board.js";
 
-const userEl = document.getElementById("userName");
+const params = new URLSearchParams(window.location.search);
+const roomCode = params.get("room");
+const mode = params.get("mode");
+
+const tableTitleEl = document.getElementById("tableTitle");
 const balanceEl = document.getElementById("balance");
+const userNameEl = document.getElementById("userName");
 const adminLinkEl = document.getElementById("adminLink");
-const logoutBtn = document.getElementById("logoutBtn");
-const betInput = document.getElementById("betInput");
-const btnSmall = document.getElementById("btnSmall");
-const btnBig = document.getElementById("btnBig");
-const statusText = document.getElementById("statusText");
-const diceReadout = document.getElementById("diceReadout");
-const historyList = document.getElementById("historyList");
-const canvasHost = document.getElementById("diceCanvasHost");
+const roundBadgeEl = document.getElementById("roundBadge");
+const phaseBadgeEl = document.getElementById("phaseBadge");
+const statusTextEl = document.getElementById("statusText");
+const diceReadoutEl = document.getElementById("diceReadout");
+const roadmapStripEl = document.getElementById("roadmapStrip");
+const cardTaiEl = document.getElementById("cardTai");
+const cardXiuEl = document.getElementById("cardXiu");
+const taiMyBetEl = document.getElementById("taiMyBet");
+const xiuMyBetEl = document.getElementById("xiuMyBet");
+const confirmBetBtn = document.getElementById("confirmBetBtn");
+const clearBetBtn = document.getElementById("clearBetBtn");
+const repeatBetBtn = document.getElementById("repeatBetBtn");
+const openBowlBtn = document.getElementById("openBowlBtn");
+const chatMessagesEl = document.getElementById("chatMessages");
+const chatForm = document.getElementById("chatForm");
+const chatInput = document.getElementById("chatInput");
+
+if (roomCode) tableTitleEl.textContent = `PHÒNG RIÊNG #${roomCode.toUpperCase()}`;
+else if (mode === "fast") tableTitleEl.textContent = "TÀI XỈU SIÊU TỐC 3D";
+else if (mode === "vip") tableTitleEl.textContent = "BÀN ĐẠI GIA XU 3D";
 
 let diceStage = null;
 try {
-  diceStage = createDiceStage(canvasHost);
+  diceStage = createDiceStage(document.getElementById("diceCanvasHost"));
 } catch (err) {
-  canvasHost.innerHTML = `<div style="display:grid;place-items:center;height:100%;" class="muted">WebGL không khả dụng (${err.message})</div>`;
+  document.getElementById("diceCanvasHost").innerHTML = `<div class="h-full grid place-items-center text-xs text-dark-on-surface-variant px-3 text-center">WebGL không khả dụng</div>`;
 }
 
-document.querySelectorAll(".quick-bet").forEach((btn) => {
+let currentUser = null;
+let selectedChip = 1000;
+let busy = false;
+const bets = new Map();
+let lastBets = [];
+
+function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+function totalBetAmount() {
+  let sum = 0;
+  for (const v of bets.values()) sum += v;
+  return sum;
+}
+
+function syncBetUI() {
+  syncBoardBadges(bets);
+  const taiAmt = bets.get("tai") || 0;
+  const xiuAmt = bets.get("xiu") || 0;
+  cardTaiEl.classList.toggle("has-bet", taiAmt > 0);
+  cardXiuEl.classList.toggle("has-bet", xiuAmt > 0);
+  taiMyBetEl.textContent = taiAmt > 0 ? `Bạn đặt: ${formatCoins(taiAmt)}` : "Tổng 11 – 17 điểm";
+  xiuMyBetEl.textContent = xiuAmt > 0 ? `Bạn đặt: ${formatCoins(xiuAmt)}` : "Tổng 4 – 10 điểm";
+  confirmBetBtn.textContent = `Xác nhận (${formatCoins(totalBetAmount())})`;
+}
+
+function addBet(type) {
+  if (busy) return;
+  bets.set(type, (bets.get(type) || 0) + selectedChip);
+  syncBetUI();
+  statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-gold min-h-[20px]";
+  statusTextEl.textContent = `Đã đặt +${formatCoins(selectedChip)} vào cửa ${betLabel(type)}`;
+}
+
+renderSicBoBoard(document.getElementById("sicboBoardHost"), addBet);
+
+document.querySelectorAll("[data-quick-bet]").forEach((btn) => {
+  btn.addEventListener("click", () => addBet(btn.dataset.quickBet));
+});
+
+document.querySelectorAll(".chip-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
-    betInput.value = btn.dataset.bet;
+    document.querySelectorAll(".chip-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    selectedChip = Number(btn.dataset.chip);
   });
 });
 
-function setBusy(busy) {
-  btnSmall.disabled = busy;
-  btnBig.disabled = busy;
-}
+clearBetBtn.addEventListener("click", () => {
+  if (busy) return;
+  bets.clear();
+  syncBetUI();
+  statusTextEl.textContent = "Đã xóa các cửa cược đang chọn.";
+});
 
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
+repeatBetBtn.addEventListener("click", () => {
+  if (busy || lastBets.length === 0) return;
+  bets.clear();
+  for (const b of lastBets) bets.set(b.type, b.amount);
+  syncBetUI();
+  statusTextEl.textContent = "Đã nạp lại cược phiên trước.";
+});
 
-function renderHistory(items) {
+function renderRoadmap(items) {
   if (!items || items.length === 0) {
-    historyList.innerHTML = `<li class="muted">Chưa có ván chơi nào.</li>`;
+    roadmapStripEl.innerHTML = `<span class="text-xs text-dark-on-surface-variant">Chưa có phiên nào</span>`;
     return;
   }
-
-  historyList.innerHTML = items
-    .map((item) => {
-      const sideLabel = item.outcome === "to" ? "TO" : "NHỎ";
-      const choiceLabel = item.choice === "to" ? "TO" : "NHỎ";
-      const statusHtml = item.won
-        ? `<span class="tag-win">+${formatCoins(item.payout - item.bet)}</span>`
-        : `<span class="tag-lose">-${formatCoins(item.bet)}</span>`;
-      return `
-        <li class="history-item">
-          <span>#${item.id} · Chọn <b>${choiceLabel}</b> · Ra [${item.dice.join(", ")}] = <b>${item.total} (${sideLabel})</b></span>
-          ${statusHtml}
-        </li>
-      `;
+  const latest = items[0];
+  roundBadgeEl.textContent = `Phiên #${latest.id}`;
+  const seq = items.slice(0, 14).reverse();
+  roadmapStripEl.innerHTML = seq
+    .map((r) => {
+      const triple = r.isTriple || (r.dice[0] === r.dice[1] && r.dice[1] === r.dice[2]);
+      if (triple) return `<span title="#${r.id} Bão" class="w-6 h-6 rounded-full bg-gold text-on-gold text-[10px] font-extrabold grid place-items-center">B</span>`;
+      if (r.outcome === "tai" || r.outcome === "to") return `<span title="#${r.id} Tài" class="w-6 h-6 rounded-full bg-tai text-white text-[10px] font-extrabold grid place-items-center">T</span>`;
+      return `<span title="#${r.id} Xỉu" class="w-6 h-6 rounded-full bg-xiu text-white text-[10px] font-extrabold grid place-items-center">X</span>`;
     })
     .join("");
 }
 
 async function loadHistory() {
   const { history } = await apiRequest("/api/games/doantonho/history");
-  renderHistory(history);
+  renderRoadmap(history || []);
 }
 
-async function play(choice) {
-  const bet = Number(betInput.value);
-  if (!Number.isInteger(bet) || bet <= 0) {
-    statusText.className = "result-banner lose";
-    statusText.textContent = "Mức cược phải là số nguyên dương";
+const CHAT_COLORS = ["text-dark-secondary", "text-gold", "text-dark-tertiary", "text-sky-300", "text-emerald-300"];
+function renderChat(messages) {
+  chatMessagesEl.innerHTML = (messages || [])
+    .map((m, idx) => {
+      const cls = m.username === currentUser?.username ? "text-white" : CHAT_COLORS[idx % CHAT_COLORS.length];
+      return `<div><b class="${cls}">${escapeHtml(m.username)}:</b> <span class="text-dark-on-surface/90">${escapeHtml(m.message)}</span></div>`;
+    })
+    .join("");
+  chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+}
+
+async function loadChat() {
+  const { messages } = await apiRequest("/api/games/doantonho/chat");
+  renderChat(messages);
+}
+
+chatForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = chatInput.value.trim();
+  if (!msg) return;
+  chatInput.value = "";
+  try {
+    await apiRequest("/api/games/doantonho/chat", { method: "POST", body: { message: msg } });
+    await loadChat();
+  } catch (err) {
+    statusTextEl.textContent = err.message;
+  }
+});
+
+async function submitPlay() {
+  if (busy) return;
+  const payload = Array.from(bets.entries()).map(([type, amount]) => ({ type, amount }));
+  if (payload.length === 0) {
+    statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-dark-error min-h-[20px]";
+    statusTextEl.textContent = "Bạn chưa chọn cửa cược nào! Bấm vào Tài/Xỉu hoặc ô bất kỳ trên bảng.";
     return;
   }
 
-  setBusy(true);
-  statusText.className = "result-banner";
-  statusText.textContent = "Đang tung xúc xắc 3D...";
-  diceReadout.textContent = "Đang tung...";
+  busy = true;
+  confirmBetBtn.disabled = true;
+  openBowlBtn.disabled = true;
+  phaseBadgeEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-gold"></span> ĐANG MỞ BÁT`;
+  statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-gold min-h-[20px]";
+  statusTextEl.textContent = "Đang lắc xúc xắc 3D...";
+  diceReadoutEl.textContent = "Đang tung...";
 
-  if (diceStage) {
-    diceStage.startSpin();
-  }
+  if (diceStage) diceStage.startSpin();
 
   try {
     const [res] = await Promise.all([
       apiRequest("/api/games/doantonho/play", {
         method: "POST",
-        body: { choice, bet },
+        body: { bets: payload },
       }),
-      sleep(450),
+      sleep(500),
     ]);
 
-    if (diceStage) {
-      await diceStage.landOn(res.dice);
-    }
+    if (diceStage) await diceStage.landOn(res.dice);
 
-    diceReadout.textContent = `Xúc xắc: ${res.dice.join(" · ")}  (Tổng ${res.total})`;
+    lastBets = payload;
+    bets.clear();
+    syncBetUI();
+
+    const net = res.payout - res.totalBet;
+    const outcomeLabel = res.isTriple
+      ? `BÃO ${res.total}`
+      : res.outcome === "tai"
+      ? `TÀI ${res.total}`
+      : `XỈU ${res.total}`;
     balanceEl.textContent = formatCoins(res.balance);
-
-    const outcomeLabel = res.outcome === "to" ? "TO" : "NHỎ";
-    if (res.won) {
-      statusText.className = "result-banner win";
-      statusText.textContent = `Tổng ${res.total} (${outcomeLabel}) — Bạn thắng +${formatCoins(res.payout - res.bet)}!`;
-    } else {
-      statusText.className = "result-banner lose";
-      statusText.textContent = `Tổng ${res.total} (${outcomeLabel}) — Tiếc quá, thua ${formatCoins(res.bet)}.`;
-    }
+    diceReadoutEl.textContent = `Xúc xắc: ${res.dice.join(" · ")} (${outcomeLabel})`;
+    statusTextEl.className = `text-center text-xs sm:text-sm font-semibold min-h-[20px] ${
+      net > 0 ? "text-dark-secondary" : net === 0 ? "text-gold" : "text-dark-error"
+    }`;
+    statusTextEl.textContent =
+      net > 0
+        ? `Kết quả: ${outcomeLabel} — Thắng +${formatCoins(net)} (trả về ${formatCoins(res.payout)})`
+        : net === 0
+        ? `Kết quả: ${outcomeLabel} — Hòa vốn (trả về ${formatCoins(res.payout)})`
+        : `Kết quả: ${outcomeLabel} — Lỗ -${formatCoins(-net)}${res.payout > 0 ? ` (trả về ${formatCoins(res.payout)})` : ""}`;
 
     await loadHistory();
   } catch (err) {
-    statusText.className = "result-banner lose";
-    statusText.textContent = err.message;
+    statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-dark-error min-h-[20px]";
+    statusTextEl.textContent = err.message;
   } finally {
-    setBusy(false);
+    busy = false;
+    confirmBetBtn.disabled = false;
+    openBowlBtn.disabled = false;
+    phaseBadgeEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> ĐANG MỞ CƯỢC`;
   }
 }
 
-btnSmall.addEventListener("click", () => play("nho"));
-btnBig.addEventListener("click", () => play("to"));
+confirmBetBtn.addEventListener("click", submitPlay);
+openBowlBtn.addEventListener("click", submitPlay);
 
 async function init() {
-  const me = await mountUserBar({ balanceEl, userEl, adminLinkEl, logoutBtn });
-  if (!me) return;
-  await loadHistory();
+  currentUser = await requireSession("/login/");
+  if (!currentUser) return;
+  userNameEl.textContent = currentUser.username;
+  balanceEl.textContent = formatCoins(currentUser.balance);
+  adminLinkEl.hidden = currentUser.role !== "admin";
+
+  const presetBet = Number(params.get("bet"));
+  if (presetBet > 0) selectedChip = presetBet;
+
+  await Promise.all([loadHistory(), loadChat()]);
+  setInterval(() => loadChat().catch(() => {}), 8000);
 }
 
 init().catch((err) => {
-  statusText.className = "result-banner lose";
-  statusText.textContent = err.message;
+  statusTextEl.textContent = err.message;
 });

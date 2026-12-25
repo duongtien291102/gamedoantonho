@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nhiệm vụ &amp; Quà ngày — Lộc Xúc Xắc VIP</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/shared/tailwind-theme.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/vip.css" />
+</head>
+<body class="bg-dark-surface text-dark-on-surface min-h-screen">
+  <div id="vipShell"></div>
+
+  <main class="max-w-[1360px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <section class="vip-card p-6 space-y-5 border-gold/50">
+      <div class="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <h1 class="font-display font-extrabold text-2xl text-gold">Điểm danh nhận Xu mỗi ngày</h1>
+          <p class="text-sm text-dark-on-surface-variant">Chuỗi đăng nhập liên tiếp nhận quà thưởng Xu ảo (Admin phê duyệt cấp phát).</p>
+        </div>
+        <a href="/profile/" class="gold-btn px-5 py-3 rounded-xl text-sm">Xin Admin cấp thưởng ngày</a>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+        <div class="rounded-xl p-4 text-center bg-felt border border-emerald-400/50 space-y-1">
+          <div class="text-xs text-emerald-200 font-semibold">Ngày 1</div>
+          <span class="material-symbols-outlined text-emerald-300">check_circle</span>
+          <div class="font-mono font-bold text-sm">5.000</div>
+        </div>
+        <div class="rounded-xl p-4 text-center bg-felt border border-emerald-400/50 space-y-1">
+          <div class="text-xs text-emerald-200 font-semibold">Ngày 2</div>
+          <span class="material-symbols-outlined text-emerald-300">check_circle</span>
+          <div class="font-mono font-bold text-sm">10.000</div>
+        </div>
+        <div class="rounded-xl p-4 text-center bg-gradient-to-b from-amber-300 to-amber-500 text-on-gold space-y-1 shadow-lg">
+          <div class="text-xs font-extrabold">Hôm nay</div>
+          <span class="material-symbols-outlined">redeem</span>
+          <div class="font-mono font-extrabold text-sm">20.000</div>
+        </div>
+        <div class="rounded-xl p-4 text-center bg-dark-surface-container border border-dark-outline-variant space-y-1">
+          <div class="text-xs text-dark-on-surface-variant">Ngày 4</div>
+          <span class="material-symbols-outlined text-gold">monetization_on</span>
+          <div class="font-mono font-bold text-sm">30.000</div>
+        </div>
+        <div class="rounded-xl p-4 text-center bg-dark-surface-container border border-dark-outline-variant space-y-1">
+          <div class="text-xs text-dark-on-surface-variant">Ngày 5</div>
+          <span class="material-symbols-outlined text-gold">monetization_on</span>
+          <div class="font-mono font-bold text-sm">40.000</div>
+        </div>
+        <div class="rounded-xl p-4 text-center bg-dark-surface-container border border-dark-outline-variant space-y-1">
+          <div class="text-xs text-dark-on-surface-variant">Ngày 6</div>
+          <span class="material-symbols-outlined text-gold">monetization_on</span>
+          <div class="font-mono font-bold text-sm">50.000</div>
+        </div>
+        <div class="rounded-xl p-4 text-center bg-gold-container/50 border border-gold/50 space-y-1">
+          <div class="text-xs text-gold font-bold">Ngày 7</div>
+          <span class="material-symbols-outlined text-gold">emoji_events</span>
+          <div class="font-mono font-extrabold text-sm text-on-gold-container">100.000</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="space-y-4">
+      <h2 class="font-display font-bold text-xl text-gold">Nhiệm vụ trong ngày</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="questGrid">
+        <div class="vip-card p-5 text-sm text-dark-on-surface-variant">Đang tải tiến độ nhiệm vụ...</div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./quests.js"></script>
+</body>
+</html>

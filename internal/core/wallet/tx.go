@@ -23,6 +23,7 @@ type Transaction struct {
 type TxStore interface {
 	Record(ctx context.Context, tx Transaction) (Transaction, error)
 	ListRecent(ctx context.Context, limit int) ([]Transaction, error)
+	ListByTarget(ctx context.Context, target string, limit int) ([]Transaction, error)
 }
 
 type MemoryTxStore struct {
@@ -60,6 +61,25 @@ func (s *MemoryTxStore) ListRecent(_ context.Context, limit int) ([]Transaction,
 	}
 	out := make([]Transaction, limit)
 	copy(out, s.items[:limit])
+	return out, nil
+}
+
+func (s *MemoryTxStore) ListByTarget(_ context.Context, target string, limit int) ([]Transaction, error) {
+	if limit <= 0 {
+		limit = 20
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	out := make([]Transaction, 0)
+	for _, it := range s.items {
+		if it.Target == target {
+			out = append(out, it)
+			if len(out) >= limit {
+				break
+			}
+		}
+	}
 	return out, nil
 }
 
@@ -124,6 +144,30 @@ func (s *MongoTxStore) ListRecent(ctx context.Context, limit int) ([]Transaction
 		SetLimit(int64(limit))
 
 	cur, err := s.col.Find(qCtx, bson.M{}, opts)
+	if err != nil {
+		return nil, err
+	}
+	defer cur.Close(qCtx)
+
+	out := make([]Transaction, 0, limit)
+	if err := cur.All(qCtx, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *MongoTxStore) ListByTarget(ctx context.Context, target string, limit int) ([]Transaction, error) {
+	if limit <= 0 {
+		limit = 20
+	}
+	qCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	opts := options.Find().
+		SetSort(bson.D{{Key: "createdAt", Value: -1}}).
+		SetLimit(int64(limit))
+
+	cur, err := s.col.Find(qCtx, bson.M{"target": target}, opts)
 	if err != nil {
 		return nil, err
 	}

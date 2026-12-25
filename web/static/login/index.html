@@ -1,89 +1,117 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" class="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Đăng nhập — Mini Game Hub</title>
+  <title>Đăng nhập — Lộc Xúc Xắc VIP</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>" />
-  <link rel="stylesheet" href="/shared/base.css" />
-  <style>
-    .auth-wrap {
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 20px;
-    }
-    .auth-card {
-      width: 100%;
-      max-width: 420px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-    .tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .tab-active {
-      border-color: var(--accent);
-      background: rgba(56, 189, 248, 0.16);
-    }
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .input {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 0.95rem;
-    }
-    .btn-primary {
-      background: var(--accent);
-      color: #0b1220;
-      border-color: var(--accent);
-      padding: 11px 16px;
-      width: 100%;
-    }
-    .msg-err {
-      color: var(--danger);
-      font-size: 0.9rem;
-      min-height: 20px;
-    }
-  </style>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/shared/tailwind-theme.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/vip.css" />
 </head>
-<body>
-  <main class="auth-wrap">
-    <section class="card auth-card">
-      <div>
-        <h1 style="font-size: 1.45rem; margin-bottom: 4px;">Mini Game Hub</h1>
-        <p class="muted">Đăng nhập để chơi game hoặc quản trị nạp xu.</p>
+<body class="bg-dark-surface text-dark-on-surface min-h-screen antialiased">
+  <div class="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12">
+    <!-- Left Showcase -->
+    <aside class="lg:col-span-7 relative flex flex-col justify-between p-6 sm:p-10 bg-dark-surface-dim border-b lg:border-b-0 lg:border-r border-gold/30 overflow-hidden">
+      <div class="relative z-10 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <img src="/assets/table-bowl.jpg" alt="Lộc Xúc Xắc" class="w-11 h-11 rounded-xl object-cover border border-gold/60" />
+          <div>
+            <div class="font-display font-extrabold text-lg text-gold tracking-wide">LỘC XÚC XẮC</div>
+            <div class="text-xs text-dark-on-surface-variant tracking-wider uppercase">Cổng game Tài Xỉu VIP</div>
+          </div>
+        </div>
+        <span class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gold-container/60 text-on-gold-container border border-gold/40">
+          Phiên bản Web 3D
+        </span>
       </div>
 
-      <div class="tabs">
-        <button class="btn tab-active" id="tabLogin" type="button">Đăng nhập</button>
-        <button class="btn" id="tabRegister" type="button">Đăng ký</button>
+      <div class="relative z-10 my-8">
+        <div class="rounded-2xl overflow-hidden border border-gold/40 shadow-2xl">
+          <img src="/assets/lounge-banner.jpg" alt="Sảnh VIP Lộc Xúc Xắc" class="w-full h-[260px] sm:h-[360px] object-cover" />
+        </div>
       </div>
 
-      <form id="authForm" style="display: flex; flex-direction: column; gap: 14px;">
-        <div class="field">
-          <label for="username" class="muted">Tên đăng nhập</label>
-          <input id="username" class="input" type="text" autocomplete="username" placeholder="vd: player01 hoặc admin" required />
+      <div class="relative z-10 space-y-4">
+        <h1 class="font-display font-extrabold text-3xl sm:text-[42px] leading-tight tracking-tight text-dark-on-background">
+          Tài Xỉu Săn Hũ •<br />Đẳng Cấp Hoàng Gia
+        </h1>
+        <p class="text-sm sm:text-base text-dark-on-surface-variant max-w-xl">
+          Trải nghiệm bàn cược trực tuyến sôi động với bảng chat thời gian thực, mở bát xúc xắc 3D chân thật và phòng riêng chơi vui bằng Xu ảo do Admin cấp.
+        </p>
+        <div class="flex flex-wrap gap-4 pt-1 text-xs sm:text-sm font-semibold">
+          <span class="inline-flex items-center gap-1.5 text-on-gold-container">
+            <span class="material-symbols-outlined text-gold text-[18px]">verified</span> Xu ảo Admin cấp
+          </span>
+          <span class="inline-flex items-center gap-1.5 text-dark-secondary">
+            <span class="material-symbols-outlined text-[18px]">groups</span> Phòng riêng 8 người
+          </span>
+          <span class="inline-flex items-center gap-1.5 text-dark-tertiary">
+            <span class="material-symbols-outlined text-[18px]">forum</span> Chat bàn trực tiếp
+          </span>
         </div>
-        <div class="field">
-          <label for="password" class="muted">Mật khẩu</label>
-          <input id="password" class="input" type="password" autocomplete="current-password" placeholder="Ít nhất 4 ký tự" required />
+      </div>
+    </aside>
+
+    <!-- Right Auth Card -->
+    <main class="lg:col-span-5 flex items-center justify-center p-6 sm:p-10 bg-dark-surface">
+      <section class="w-full max-w-[420px] vip-card p-6 sm:p-8 shadow-2xl space-y-5">
+        <div class="space-y-2">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-gold-container/70 text-on-gold-container border border-gold/40">
+            <span class="material-symbols-outlined text-[15px] text-gold">auto_awesome</span>
+            Chào mừng thành viên
+          </span>
+          <h2 id="formTitle" class="font-display font-bold text-2xl sm:text-3xl text-dark-on-background">
+            Đăng nhập vào sảnh
+          </h2>
+          <p id="formSubtitle" class="text-sm text-dark-on-surface-variant">
+            Nhập tài khoản của bạn để vào bàn Tài Xỉu ngay lập tức.
+          </p>
         </div>
-        <div class="msg-err" id="errorMsg"></div>
-        <button class="btn btn-primary" id="submitBtn" type="submit">Đăng nhập</button>
-      </form>
-    </section>
-  </main>
+
+        <form id="authForm" class="space-y-4">
+          <div class="space-y-1.5">
+            <label for="username" class="text-xs font-semibold text-dark-on-surface-variant">Tên tài khoản</label>
+            <input id="username" type="text" autocomplete="username" placeholder="vd: player01 hoặc admin" required
+              class="w-full rounded-xl bg-dark-surface-container border border-dark-outline-variant focus:border-gold focus:ring-gold/30 text-dark-on-surface px-4 py-3 text-sm" />
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label for="password" class="text-xs font-semibold text-dark-on-surface-variant">Mật khẩu</label>
+              <span class="text-xs text-gold/80">Admin hỗ trợ cấp lại xu</span>
+            </div>
+            <input id="password" type="password" autocomplete="current-password" placeholder="Ít nhất 4 ký tự" required
+              class="w-full rounded-xl bg-dark-surface-container border border-dark-outline-variant focus:border-gold focus:ring-gold/30 text-dark-on-surface px-4 py-3 text-sm" />
+          </div>
+
+          <p id="errorMsg" class="text-xs text-dark-error min-h-[18px]"></p>
+
+          <button id="submitBtn" type="submit" class="gold-btn w-full py-3.5 rounded-xl text-sm tracking-wide flex items-center justify-center gap-2">
+            <span class="material-symbols-outlined text-[18px]">login</span>
+            <span id="submitLabel">ĐĂNG NHẬP NGAY</span>
+          </button>
+        </form>
+
+        <div class="flex items-center gap-3 text-xs text-dark-on-surface-variant">
+          <div class="h-px flex-1 bg-dark-outline-variant"></div>
+          <span>hoặc</span>
+          <div class="h-px flex-1 bg-dark-outline-variant"></div>
+        </div>
+
+        <button id="toggleModeBtn" type="button" class="felt-btn w-full py-3.5 rounded-xl text-sm tracking-wide flex items-center justify-center gap-2">
+          <span class="material-symbols-outlined text-[18px]">bolt</span>
+          <span id="toggleModeLabel">ĐĂNG KÝ &amp; NHẬN XU ẢO</span>
+        </button>
+
+        <p class="text-xs text-center text-dark-on-surface-variant/80 pt-1">
+          Trò chơi giải trí bằng Xu ảo do Admin cấp, không quy đổi tiền thật.
+        </p>
+      </section>
+    </main>
+  </div>
 
   <script type="module" src="./login.js"></script>
 </body>

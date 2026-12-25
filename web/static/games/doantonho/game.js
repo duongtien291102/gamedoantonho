@@ -4,6 +4,9 @@ import { createDiceStage } from "./dice-stage.js";
 import { betLabel, renderSicBoBoard, syncBoardBadges } from "./board.js";
 import { flyChipToTarget, renderChipStack } from "./chips.js";
 
+const ROUND_SECONDS = 15;
+const LOCK_BEFORE_SEC = 3;
+
 const params = new URLSearchParams(window.location.search);
 const roomCode = params.get("room");
 const mode = params.get("mode");
@@ -23,10 +26,11 @@ const taiMyBetEl = document.getElementById("taiMyBet");
 const xiuMyBetEl = document.getElementById("xiuMyBet");
 const taiChipStackEl = document.getElementById("taiChipStack");
 const xiuChipStackEl = document.getElementById("xiuChipStack");
-const confirmBetBtn = document.getElementById("confirmBetBtn");
+const sicboBoardHostEl = document.getElementById("sicboBoardHost");
+const countdownPillEl = document.getElementById("countdownPill");
+const totalBetPillEl = document.getElementById("totalBetPill");
 const clearBetBtn = document.getElementById("clearBetBtn");
 const repeatBetBtn = document.getElementById("repeatBetBtn");
-const openBowlBtn = document.getElementById("openBowlBtn");
 const chatMessagesEl = document.getElementById("chatMessages");
 const chatForm = document.getElementById("chatForm");
 const chatInput = document.getElementById("chatInput");
@@ -44,11 +48,10 @@ try {
 
 let currentUser = null;
 let selectedChip = 10000;
-let busy = false;
-const confirmedBets = new Map();
-const confirmedChips = new Map();
-const pendingBets = new Map();
-const pendingChips = new Map();
+let remainingSec = ROUND_SECONDS;
+let phase = "betting"; // "betting" | "locked" | "rolling"
+const bets = new Map();
+const betChips = new Map();
 let lastBets = [];
 let lastBetChips = new Map();
 
@@ -56,94 +59,73 @@ function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-function sumMap(map) {
+function totalBetAmount() {
   let sum = 0;
-  for (const v of map.values()) sum += v;
+  for (const v of bets.values()) sum += v;
   return sum;
 }
 
-function totalPendingAmount() {
-  return sumMap(pendingBets);
-}
+function syncPhaseUI() {
+  const locked = phase !== "betting";
+  clearBetBtn.disabled = locked;
+  repeatBetBtn.disabled = locked || lastBets.length === 0;
+  document.querySelectorAll("[data-quick-bet]").forEach((btn) => {
+    btn.disabled = locked;
+  });
+  sicboBoardHostEl.classList.toggle("board-locked", locked);
 
-function totalConfirmedAmount() {
-  return sumMap(confirmedBets);
-}
-
-function totalBetAmount() {
-  return totalConfirmedAmount() + totalPendingAmount();
-}
-
-function combinedBetsMap() {
-  const out = new Map(confirmedBets);
-  for (const [k, v] of pendingBets.entries()) {
-    out.set(k, (out.get(k) || 0) + v);
+  if (phase === "betting") {
+    phaseBadgeEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> ĐANG MỞ CƯỢC`;
+    countdownPillEl.className = "px-5 py-1.5 rounded-full bg-gold-container border border-gold/60 font-mono text-xs sm:text-sm font-extrabold text-on-gold-container";
+    countdownPillEl.textContent = `Đặt cược: ${remainingSec}s`;
+  } else if (phase === "locked") {
+    phaseBadgeEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span> KHÓA CƯỢC`;
+    countdownPillEl.className = "px-5 py-1.5 rounded-full bg-tai/90 border border-red-300/60 font-mono text-xs sm:text-sm font-extrabold text-white animate-pulse";
+    countdownPillEl.textContent = `Ngừng nhận cược: ${remainingSec}s`;
+  } else {
+    phaseBadgeEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-gold animate-pulse"></span> ĐANG MỞ BÁT`;
+    countdownPillEl.className = "px-5 py-1.5 rounded-full gold-btn font-mono text-xs sm:text-sm font-extrabold";
+    countdownPillEl.textContent = "Đang lắc xúc xắc...";
   }
-  return out;
-}
-
-function combinedChipsMap() {
-  const out = new Map();
-  for (const [k, list] of confirmedChips.entries()) {
-    out.set(k, [...list]);
-  }
-  for (const [k, list] of pendingChips.entries()) {
-    const cur = out.get(k) || [];
-    cur.push(...list);
-    out.set(k, cur);
-  }
-  return out;
 }
 
 function syncBetUI() {
-  const allBets = combinedBetsMap();
-  const allChips = combinedChipsMap();
-  syncBoardBadges(allBets, allChips);
-
-  const taiAmt = allBets.get("tai") || 0;
-  const xiuAmt = allBets.get("xiu") || 0;
-  const taiChips = allChips.get("tai") || [];
-  const xiuChips = allChips.get("xiu") || [];
+  syncBoardBadges(bets, betChips);
+  const taiAmt = bets.get("tai") || 0;
+  const xiuAmt = bets.get("xiu") || 0;
+  const taiChips = betChips.get("tai") || [];
+  const xiuChips = betChips.get("xiu") || [];
   renderChipStack(taiChipStackEl, taiChips, { size: "md", maxPerCol: 10, stepPx: 3 });
   renderChipStack(xiuChipStackEl, xiuChips, { size: "md", maxPerCol: 10, stepPx: 3 });
   cardTaiEl.classList.toggle("has-bet", taiAmt > 0);
   cardXiuEl.classList.toggle("has-bet", xiuAmt > 0);
   taiMyBetEl.textContent = taiAmt > 0 ? `Bạn đặt: ${formatCoins(taiAmt)} (${taiChips.length} xu)` : "Tổng 11 – 17 điểm";
   xiuMyBetEl.textContent = xiuAmt > 0 ? `Bạn đặt: ${formatCoins(xiuAmt)} (${xiuChips.length} xu)` : "Tổng 4 – 10 điểm";
+  totalBetPillEl.textContent = `Tổng cược: ${formatCoins(totalBetAmount())}`;
+}
 
-  const pendingAmt = totalPendingAmount();
-  const confirmedAmt = totalConfirmedAmount();
-  const totalAmt = pendingAmt + confirmedAmt;
-
-  if (pendingAmt > 0) {
-    confirmBetBtn.textContent = `Xác nhận (+${formatCoins(pendingAmt)})`;
-  } else if (confirmedAmt > 0) {
-    confirmBetBtn.textContent = `Đã chốt (${formatCoins(confirmedAmt)})`;
-  } else {
-    confirmBetBtn.textContent = "Xác nhận (0 xu)";
+function guardBettingPhase() {
+  if (phase === "locked") {
+    statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-dark-error min-h-[20px]";
+    statusTextEl.textContent = "Đã khóa cược (trước 3s)! Chờ mở bát...";
+    return false;
   }
-
-  if (totalAmt > 0) {
-    openBowlBtn.textContent = `Mở bát ngay (${formatCoins(totalAmt)})`;
-    openBowlBtn.className = "px-5 py-1.5 rounded-full text-xs font-extrabold gold-btn shadow-lg";
-  } else {
-    openBowlBtn.textContent = "Mở bát ngay";
-    openBowlBtn.className = "px-5 py-1.5 rounded-full bg-gold-container border border-gold/60 text-xs font-bold text-on-gold-container hover:bg-gold hover:text-on-gold transition";
-  }
+  if (phase === "rolling") return false;
+  return true;
 }
 
 function addBet(type, targetEl = null) {
-  if (busy) return;
+  if (!guardBettingPhase()) return;
   const avail = currentUser ? currentUser.balance : 0;
   if (totalBetAmount() + selectedChip > avail) {
     statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-dark-error min-h-[20px]";
     statusTextEl.textContent = `Số dư không đủ (còn ${formatCoins(avail)}). Hãy chọn chip nhỏ hơn hoặc nạp thêm xu.`;
     return;
   }
-  pendingBets.set(type, (pendingBets.get(type) || 0) + selectedChip);
-  const list = pendingChips.get(type) || [];
+  bets.set(type, (bets.get(type) || 0) + selectedChip);
+  const list = betChips.get(type) || [];
   list.push(selectedChip);
-  pendingChips.set(type, list);
+  betChips.set(type, list);
 
   const flyTarget =
     targetEl ||
@@ -153,10 +135,10 @@ function addBet(type, targetEl = null) {
 
   syncBetUI();
   statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-gold min-h-[20px]";
-  statusTextEl.textContent = `Đã đặt +${formatCoins(selectedChip)} vào cửa ${betLabel(type)} — có thể cược tiếp hoặc bấm Xác nhận.`;
+  statusTextEl.textContent = `Đã đặt +${formatCoins(selectedChip)} vào cửa ${betLabel(type)} — tự động mở bát khi hết giờ.`;
 }
 
-renderSicBoBoard(document.getElementById("sicboBoardHost"), addBet);
+renderSicBoBoard(sicboBoardHostEl, addBet);
 
 document.querySelectorAll("[data-quick-bet]").forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -177,24 +159,16 @@ document.querySelectorAll(".chip-btn").forEach((btn) => {
 });
 
 clearBetBtn.addEventListener("click", () => {
-  if (busy) return;
-  if (pendingBets.size > 0) {
-    pendingBets.clear();
-    pendingChips.clear();
-    syncBetUI();
-    statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-gold min-h-[20px]";
-    statusTextEl.textContent = "Đã xóa các cược vừa chọn (chưa chốt).";
-  } else if (confirmedBets.size > 0) {
-    confirmedBets.clear();
-    confirmedChips.clear();
-    syncBetUI();
-    statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-gold min-h-[20px]";
-    statusTextEl.textContent = "Đã xóa toàn bộ cược trên bàn.";
-  }
+  if (!guardBettingPhase()) return;
+  bets.clear();
+  betChips.clear();
+  syncBetUI();
+  statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-gold min-h-[20px]";
+  statusTextEl.textContent = "Đã xóa các cửa cược đang chọn.";
 });
 
 repeatBetBtn.addEventListener("click", () => {
-  if (busy || lastBets.length === 0) return;
+  if (!guardBettingPhase() || lastBets.length === 0) return;
   const avail = currentUser ? currentUser.balance : 0;
   const repeatTotal = lastBets.reduce((sum, b) => sum + b.amount, 0);
   if (totalBetAmount() + repeatTotal > avail) {
@@ -203,12 +177,12 @@ repeatBetBtn.addEventListener("click", () => {
     return;
   }
   for (const b of lastBets) {
-    pendingBets.set(b.type, (pendingBets.get(b.type) || 0) + b.amount);
+    bets.set(b.type, (bets.get(b.type) || 0) + b.amount);
   }
   for (const [type, list] of lastBetChips.entries()) {
-    const cur = pendingChips.get(type) || [];
+    const cur = betChips.get(type) || [];
     cur.push(...list);
-    pendingChips.set(type, cur);
+    betChips.set(type, cur);
     if (list.length > 0) {
       const target =
         type === "tai" ? taiChipStackEl : type === "xiu" ? xiuChipStackEl : document.querySelector(`.sicbo-cell[data-bet="${type}"]`);
@@ -218,7 +192,7 @@ repeatBetBtn.addEventListener("click", () => {
   }
   syncBetUI();
   statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-gold min-h-[20px]";
-  statusTextEl.textContent = "Đã nạp lại cược phiên trước (có thể đặt thêm hoặc bấm Xác nhận).";
+  statusTextEl.textContent = "Đã nạp lại cược phiên trước.";
 });
 
 function renderRoadmap(items) {
@@ -273,121 +247,99 @@ chatForm.addEventListener("submit", async (e) => {
   }
 });
 
-function confirmPendingBets() {
-  if (busy) return;
-  if (pendingBets.size === 0) {
-    if (confirmedBets.size > 0) {
-      statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-gold min-h-[20px]";
-      statusTextEl.textContent = `Các cửa đã được chốt (${formatCoins(totalConfirmedAmount())}). Bạn có thể đặt thêm hoặc bấm 'Mở bát ngay'!`;
-    } else {
-      statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-dark-error min-h-[20px]";
-      statusTextEl.textContent = "Bạn chưa chọn cửa cược nào! Bấm vào Tài/Xỉu hoặc ô bất kỳ trên bảng.";
-    }
-    return;
-  }
+async function runAutoRoll() {
+  phase = "rolling";
+  syncPhaseUI();
 
-  for (const [type, amt] of pendingBets.entries()) {
-    confirmedBets.set(type, (confirmedBets.get(type) || 0) + amt);
-  }
-  for (const [type, list] of pendingChips.entries()) {
-    const cur = confirmedChips.get(type) || [];
-    cur.push(...list);
-    confirmedChips.set(type, cur);
-  }
-  pendingBets.clear();
-  pendingChips.clear();
-  syncBetUI();
-
-  statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-dark-secondary min-h-[20px]";
-  statusTextEl.textContent = `Đã chốt cược! Tổng trên bàn: ${formatCoins(totalConfirmedAmount())} (${confirmedBets.size} cửa). Bạn có thể cược thêm hoặc bấm 'Mở bát ngay'.`;
-}
-
-async function submitPlay() {
-  if (busy) return;
-  const allBets = combinedBetsMap();
-  const allChips = combinedChipsMap();
-  const payload = Array.from(allBets.entries()).map(([type, amount]) => ({ type, amount }));
-  if (payload.length === 0) {
-    statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-dark-error min-h-[20px]";
-    statusTextEl.textContent = "Bạn chưa chọn cửa cược nào! Bấm vào Tài/Xỉu hoặc ô bất kỳ trên bảng.";
-    return;
-  }
-
-  const avail = currentUser ? currentUser.balance : 0;
-  if (currentUser && totalBetAmount() > avail) {
-    statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-dark-error min-h-[20px]";
-    statusTextEl.textContent = `Số dư không đủ (còn ${formatCoins(avail)}). Hãy chọn chip nhỏ hơn hoặc nạp thêm xu.`;
-    return;
-  }
-
-  busy = true;
-  confirmBetBtn.disabled = true;
-  openBowlBtn.disabled = true;
-  phaseBadgeEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-gold"></span> ĐANG MỞ BÁT`;
-  statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-gold min-h-[20px]";
-  statusTextEl.textContent = "Đang lắc xúc xắc 3D...";
   const prevReadout = diceReadoutEl.textContent;
   diceReadoutEl.textContent = "Đang tung...";
-
+  statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-gold min-h-[20px]";
+  statusTextEl.textContent = "Đang lắc xúc xắc 3D...";
   if (diceStage) diceStage.startSpin();
 
   try {
-    const [res] = await Promise.all([
-      apiRequest("/api/games/doantonho/play", {
-        method: "POST",
-        body: { bets: payload },
-      }),
-      sleep(500),
-    ]);
+    if (bets.size > 0) {
+      const payload = Array.from(bets.entries()).map(([type, amount]) => ({ type, amount }));
+      const [res] = await Promise.all([
+        apiRequest("/api/games/doantonho/play", {
+          method: "POST",
+          body: { bets: payload },
+        }),
+        sleep(500),
+      ]);
 
-    if (diceStage) await diceStage.landOn(res.dice);
+      if (diceStage) await diceStage.landOn(res.dice);
 
-    lastBets = payload;
-    lastBetChips = new Map();
-    for (const [type, list] of allChips.entries()) {
-      lastBetChips.set(type, [...list]);
+      lastBets = payload;
+      lastBetChips = new Map();
+      for (const [type, list] of betChips.entries()) {
+        lastBetChips.set(type, [...list]);
+      }
+      bets.clear();
+      betChips.clear();
+
+      const net = res.payout - res.totalBet;
+      const outcomeLabel = res.isTriple
+        ? `BÃO ${res.total}`
+        : res.outcome === "tai"
+        ? `TÀI ${res.total}`
+        : `XỈU ${res.total}`;
+      if (currentUser) currentUser.balance = res.balance;
+      balanceEl.textContent = formatCoins(res.balance);
+      diceReadoutEl.textContent = `Xúc xắc: ${res.dice.join(" · ")} (${outcomeLabel})`;
+      statusTextEl.className = `text-center text-xs sm:text-sm font-semibold min-h-[20px] ${
+        net > 0 ? "text-dark-secondary" : net === 0 ? "text-gold" : "text-dark-error"
+      }`;
+      statusTextEl.textContent =
+        net > 0
+          ? `Kết quả: ${outcomeLabel} — Thắng +${formatCoins(net)} (trả về ${formatCoins(res.payout)})`
+          : net === 0
+          ? `Kết quả: ${outcomeLabel} — Hòa vốn (trả về ${formatCoins(res.payout)})`
+          : `Kết quả: ${outcomeLabel} — Lỗ -${formatCoins(-net)}${res.payout > 0 ? ` (trả về ${formatCoins(res.payout)})` : ""}`;
+
+      await loadHistory();
+    } else {
+      const dice = [1, 2, 3].map(() => Math.floor(Math.random() * 6) + 1);
+      await sleep(600);
+      if (diceStage) await diceStage.landOn(dice);
+
+      const total = dice[0] + dice[1] + dice[2];
+      const isTriple = dice[0] === dice[1] && dice[1] === dice[2];
+      const outcomeLabel = isTriple ? `BÃO ${total}` : total >= 11 ? `TÀI ${total}` : `XỈU ${total}`;
+      diceReadoutEl.textContent = `Xúc xắc: ${dice.join(" · ")} (${outcomeLabel})`;
+      statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-dark-on-surface-variant min-h-[20px]";
+      statusTextEl.textContent = `Phiên này bạn không đặt cược — Kết quả: ${outcomeLabel}`;
     }
-    confirmedBets.clear();
-    confirmedChips.clear();
-    pendingBets.clear();
-    pendingChips.clear();
-    syncBetUI();
-
-    const net = res.payout - res.totalBet;
-    const outcomeLabel = res.isTriple
-      ? `BÃO ${res.total}`
-      : res.outcome === "tai"
-      ? `TÀI ${res.total}`
-      : `XỈU ${res.total}`;
-    if (currentUser) currentUser.balance = res.balance;
-    balanceEl.textContent = formatCoins(res.balance);
-    diceReadoutEl.textContent = `Xúc xắc: ${res.dice.join(" · ")} (${outcomeLabel})`;
-    statusTextEl.className = `text-center text-xs sm:text-sm font-semibold min-h-[20px] ${
-      net > 0 ? "text-dark-secondary" : net === 0 ? "text-gold" : "text-dark-error"
-    }`;
-    statusTextEl.textContent =
-      net > 0
-        ? `Kết quả: ${outcomeLabel} — Thắng +${formatCoins(net)} (trả về ${formatCoins(res.payout)})`
-        : net === 0
-        ? `Kết quả: ${outcomeLabel} — Hòa vốn (trả về ${formatCoins(res.payout)})`
-        : `Kết quả: ${outcomeLabel} — Lỗ -${formatCoins(-net)}${res.payout > 0 ? ` (trả về ${formatCoins(res.payout)})` : ""}`;
-
-    await loadHistory();
   } catch (err) {
     if (diceStage) diceStage.stopSpin();
     diceReadoutEl.textContent = prevReadout;
     statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-dark-error min-h-[20px]";
     statusTextEl.textContent = err.message;
   } finally {
-    busy = false;
-    confirmBetBtn.disabled = false;
-    openBowlBtn.disabled = false;
-    phaseBadgeEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> ĐANG MỞ CƯỢC`;
+    remainingSec = ROUND_SECONDS;
+    phase = "betting";
+    syncBetUI();
+    syncPhaseUI();
   }
 }
 
-confirmBetBtn.addEventListener("click", confirmPendingBets);
-openBowlBtn.addEventListener("click", submitPlay);
+function tickRound() {
+  if (phase === "rolling") return;
+  remainingSec -= 1;
+  if (remainingSec <= 0) {
+    runAutoRoll();
+    return;
+  }
+  if (remainingSec <= LOCK_BEFORE_SEC && phase !== "locked") {
+    phase = "locked";
+    statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-dark-error min-h-[20px]";
+    statusTextEl.textContent =
+      bets.size > 0
+        ? `Đã khóa cược (${formatCoins(totalBetAmount())})! Chuẩn bị mở bát...`
+        : "Đã khóa cược! Chuẩn bị mở bát...";
+  }
+  syncPhaseUI();
+}
 
 async function init() {
   currentUser = await requireSession("/login/");
@@ -401,6 +353,9 @@ async function init() {
   else if (currentUser.balance < 10000) selectChip(1000);
 
   await Promise.all([loadHistory(), loadChat()]);
+  syncBetUI();
+  syncPhaseUI();
+  setInterval(tickRound, 1000);
   setInterval(() => loadChat().catch(() => {}), 8000);
 }
 

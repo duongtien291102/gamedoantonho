@@ -1,0 +1,211 @@
+.sim-board-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
+  border-radius: 24px;
+  background: radial-gradient(circle at 50% 45%, #163c31 0%, #0b2920 62%, #071914 100%);
+  border: 1px solid rgba(234, 179, 8, 0.45);
+  box-shadow:
+    inset 0 0 40px rgba(0, 0, 0, 0.55),
+    0 14px 36px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sim-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.sim-guide-line {
+  stroke: rgba(234, 179, 8, 0.16);
+  stroke-width: 2;
+  stroke-dasharray: 4 6;
+  transition: stroke 140ms ease, stroke-width 140ms ease;
+  pointer-events: none;
+}
+
+.sim-edge-hit {
+  stroke: transparent;
+  stroke-width: 22;
+  stroke-linecap: round;
+  cursor: pointer;
+}
+
+.sim-edge-hit.is-disabled {
+  cursor: default;
+}
+
+.sim-edge-group:hover .sim-guide-line.is-available {
+  stroke: rgba(250, 204, 21, 0.65);
+  stroke-width: 3.5;
+  stroke-dasharray: none;
+}
+
+.sim-edge-p1 {
+  stroke: #f59e0b;
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.55));
+  transition: stroke-width 180ms ease;
+  pointer-events: none;
+}
+
+.sim-edge-p2 {
+  stroke: #2dd4bf;
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  stroke-dasharray: 11 7;
+  filter: drop-shadow(0 0 6px rgba(45, 212, 191, 0.5));
+  transition: stroke-width 180ms ease;
+  pointer-events: none;
+}
+
+.sim-edge-preview-p1 {
+  stroke: rgba(245, 158, 11, 0.55);
+  stroke-width: 4;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.sim-edge-preview-p2 {
+  stroke: rgba(45, 212, 191, 0.55);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 11 7;
+  pointer-events: none;
+}
+
+.sim-edge-losing {
+  stroke: #fb7185 !important;
+  stroke-width: 8 !important;
+  filter: drop-shadow(0 0 12px rgba(251, 113, 133, 0.95)) !important;
+  animation: simPulseEdge 1.1s ease-in-out infinite;
+}
+
+.sim-losing-fill {
+  fill: rgba(239, 68, 68, 0.16);
+  stroke: rgba(251, 113, 133, 0.4);
+  stroke-width: 1.5;
+  animation: simPulseFill 1.1s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes simPulseEdge {
+  0%,
+  100% {
+    opacity: 1;
+    stroke-width: 8;
+  }
+  50% {
+    opacity: 0.7;
+    stroke-width: 10;
+  }
+}
+
+@keyframes simPulseFill {
+  0%,
+  100% {
+    fill: rgba(239, 68, 68, 0.18);
+  }
+  50% {
+    fill: rgba(239, 68, 68, 0.32);
+  }
+}
+
+.sim-vertex-group {
+  cursor: pointer;
+}
+
+.sim-vertex-group.is-disabled {
+  cursor: default;
+}
+
+.sim-vertex-ring {
+  fill: none;
+  stroke: rgba(234, 179, 8, 0.35);
+  stroke-width: 2;
+  transition: transform 150ms ease, stroke 150ms ease, stroke-width 150ms ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.sim-vertex-group:hover .sim-vertex-ring {
+  stroke: #facc15;
+  stroke-width: 2.5;
+  transform: scale(1.12);
+}
+
+.sim-vertex-group.is-selected .sim-vertex-ring {
+  stroke: #facc15;
+  stroke-width: 3;
+  transform: scale(1.22);
+}
+
+.sim-vertex-group.is-losing .sim-vertex-ring {
+  stroke: #fb7185;
+  stroke-width: 3.5;
+  transform: scale(1.22);
+}
+
+.sim-vertex-dot {
+  fill: #1c1004;
+  stroke: #eab308;
+  stroke-width: 3;
+  transition: fill 150ms ease, stroke 150ms ease;
+}
+
+.sim-vertex-group.is-selected .sim-vertex-dot {
+  fill: #eab308;
+  stroke: #fef08a;
+}
+
+.sim-vertex-group.is-losing .sim-vertex-dot {
+  fill: #9f1239;
+  stroke: #fb7185;
+}
+
+.sim-vertex-label {
+  fill: #fef08a;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.sim-vertex-group.is-selected .sim-vertex-label {
+  fill: #1c1004;
+}
+
+.mode-pill {
+  padding: 0.45rem 0.9rem;
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 1px solid rgba(234, 179, 8, 0.25);
+  background: #291c17;
+  color: #d6c5b8;
+  transition: all 140ms ease;
+}
+
+.mode-pill:hover {
+  border-color: rgba(234, 179, 8, 0.6);
+  color: #faf3eb;
+}
+
+.mode-pill.is-active {
+  background: linear-gradient(180deg, #facc15 0%, #eab308 55%, #b45309 100%);
+  color: #1c1004;
+  border-color: #facc15;
+}
+
+.sim-history-list {
+  max-height: 280px;
+  overflow-y: auto;
+}

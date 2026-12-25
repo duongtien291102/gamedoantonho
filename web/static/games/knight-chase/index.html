@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>08. Knight Chase — Truy Đuổi Quân Mã</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/shared/tailwind-theme.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/vip.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="bg-dark-surface text-dark-on-surface min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="w-full bg-dark-surface-dim/95 border-b border-gold/30 sticky top-0 z-30">
+    <div class="max-w-[1400px] mx-auto px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-3">
+        <a href="/" class="px-3 py-1.5 rounded-full bg-dark-surface-container border border-gold/30 hover:border-gold text-xs font-bold inline-flex items-center gap-1">
+          ← Về sảnh
+        </a>
+        <div class="w-8 h-8 rounded-lg bg-gold-container/80 border border-gold/60 hidden sm:flex items-center justify-center text-lg">
+          ♞
+        </div>
+        <span class="font-display font-extrabold text-sm sm:text-base text-gold tracking-wide">
+          08. KNIGHT CHASE — TRUY ĐUỔI QUÂN MÃ
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <div class="px-3.5 py-1.5 rounded-full bg-gold-container/70 border border-gold/60 font-mono font-bold text-xs sm:text-sm text-on-gold-container flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-gold text-[16px]">monetization_on</span>
+          <span id="balance">-- xu</span>
+        </div>
+        <a href="/admin/" id="adminLink" hidden class="px-3 py-1.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/50">Admin</a>
+        <a href="/profile/" class="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full bg-dark-surface-container border border-gold/30">
+          <img src="/assets/avatar-default.jpg" alt="user" class="w-6 h-6 rounded-full object-cover border border-gold/50" />
+          <span id="userName" class="text-xs font-semibold">--</span>
+        </a>
+        <button id="logoutBtn" type="button" title="Đăng xuất" class="px-3 py-1.5 rounded-full bg-dark-surface-container hover:bg-tai/20 text-dark-on-surface-variant hover:text-dark-error border border-gold/25 hover:border-tai/60 text-xs font-bold inline-flex items-center gap-1 transition whitespace-nowrap">
+          <span class="material-symbols-outlined text-[15px]">logout</span>
+          <span class="hidden sm:inline">Đăng xuất</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-[1400px] w-full mx-auto px-4 py-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    <!-- Left 8 Cols: Controls + 8x8 Board -->
+    <section class="lg:col-span-8 flex flex-col gap-4">
+      <!-- Top Control Bar -->
+      <div class="vip-card p-3.5 sm:p-4 flex items-center justify-between gap-3 flex-wrap">
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="modePvpBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-extrabold border border-gold/35 bg-dark-surface-container transition">
+            2 Người cùng máy
+          </button>
+          <button id="modeBotBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-extrabold border border-gold/35 bg-dark-surface-container transition">
+            Đấu với Bot
+          </button>
+          <select id="difficultySelect" aria-label="Độ khó Bot" class="rounded-xl bg-dark-surface-container border border-gold/35 text-xs font-bold px-3 py-2 text-dark-on-surface focus:border-gold">
+            <option value="easy">Bot: Dễ</option>
+            <option value="medium" selected>Bot: Trung bình</option>
+            <option value="hard">Bot: Khó</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="rulesBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-dark-surface-container border border-gold/35 hover:border-gold inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[16px] text-gold">menu_book</span>
+            Xem luật chơi
+          </button>
+          <button id="restartBtn" type="button" class="gold-btn px-4 py-2 rounded-xl text-xs inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[16px]">refresh</span>
+            Chơi lại
+          </button>
+        </div>
+      </div>
+
+      <!-- Turn / Status Banner -->
+      <div id="statusBanner" class="vip-card px-4 py-3 flex items-center justify-between gap-3 flex-wrap border-gold/45">
+        <div class="flex items-center gap-2.5">
+          <span id="turnDot" class="w-3 h-3 rounded-full bg-gold"></span>
+          <span id="statusText" class="font-display font-bold text-sm sm:text-base text-gold">
+            Lượt P1 (Mã Vàng) — Chọn ô sáng để di chuyển
+          </span>
+        </div>
+        <span id="legalCountBadge" class="px-3 py-1 rounded-full bg-dark-surface-container border border-gold/30 font-mono text-xs text-dark-secondary">
+          2 nước hợp lệ
+        </span>
+      </div>
+
+      <!-- 8x8 Chessboard -->
+      <div class="board-shell relative">
+        <div id="chessBoard" class="chess-grid" role="grid" aria-label="Bàn cờ Knight Chase 8x8"></div>
+
+        <!-- Winner Overlay -->
+        <div id="winnerOverlay" hidden class="absolute inset-0 bg-black/75 backdrop-blur-sm rounded-[16px] flex items-center justify-center p-4 z-10">
+          <div class="vip-card p-6 max-w-sm w-full text-center space-y-4 border-gold">
+            <div class="text-4xl">🏆</div>
+            <h2 id="winnerTitle" class="font-display font-extrabold text-xl text-gold">P1 CHIẾN THẮNG!</h2>
+            <p id="winnerDesc" class="text-xs sm:text-sm text-dark-on-surface-variant">
+              Đã bắt gọn quân Mã đối thủ.
+            </p>
+            <button id="overlayRestartBtn" type="button" class="gold-btn w-full py-2.5 rounded-xl text-sm">
+              Chơi lại ngay
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right 4 Cols: Players, Stats & Move History -->
+    <aside class="lg:col-span-4 flex flex-col gap-4">
+      <!-- Players Card -->
+      <div class="vip-card p-4 space-y-3">
+        <h3 class="font-display font-extrabold text-sm text-gold tracking-wide uppercase">Thông tin ván đấu</h3>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div id="p1Card" class="rounded-xl p-3 bg-dark-surface-container border border-gold/60 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-display font-extrabold text-xs text-gold">P1 (Mã Vàng)</span>
+              <span class="text-base">♘</span>
+            </div>
+            <div class="font-mono text-xs text-dark-on-surface-variant">Vị trí: <strong id="p1Pos" class="text-dark-on-surface">a1</strong></div>
+          </div>
+
+          <div id="p2Card" class="rounded-xl p-3 bg-dark-surface-container border border-dark-outline-variant space-y-1">
+            <div class="flex items-center justify-between">
+              <span id="p2Label" class="font-display font-extrabold text-xs text-dark-tertiary">P2 (Mã Đỏ)</span>
+              <span class="text-base">♞</span>
+            </div>
+            <div class="font-mono text-xs text-dark-on-surface-variant">Vị trí: <strong id="p2Pos" class="text-dark-on-surface">h8</strong></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+          <div class="rounded-xl bg-dark-surface-container-low p-2.5 border border-dark-outline-variant/60">
+            <div class="text-[11px] text-dark-on-surface-variant">Số lượt</div>
+            <div id="statMoves" class="font-mono font-bold text-sm text-gold">0</div>
+          </div>
+          <div class="rounded-xl bg-dark-surface-container-low p-2.5 border border-dark-outline-variant/60">
+            <div class="text-[11px] text-dark-on-surface-variant">Ô khóa (X)</div>
+            <div id="statLocked" class="font-mono font-bold text-sm text-dark-tertiary">0</div>
+          </div>
+          <div class="rounded-xl bg-dark-surface-container-low p-2.5 border border-dark-outline-variant/60">
+            <div class="text-[11px] text-dark-on-surface-variant">Ô trống</div>
+            <div id="statOpen" class="font-mono font-bold text-sm text-dark-secondary">64</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Move History -->
+      <div class="vip-card flex flex-col overflow-hidden border-gold/45 min-h-[280px] max-h-[430px]">
+        <div class="px-4 py-3 bg-dark-surface-container border-b border-gold/25 flex items-center justify-between">
+          <span class="font-display font-extrabold text-xs sm:text-sm text-gold inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[18px]">history</span> LỊCH SỬ NƯỚC ĐI
+          </span>
+          <span class="text-[11px] font-mono text-dark-on-surface-variant">8×8</span>
+        </div>
+        <div id="moveHistory" class="flex-1 p-3 space-y-1.5 overflow-y-auto font-mono text-xs">
+          <p class="text-dark-on-surface-variant text-center py-6">Chưa có nước đi nào.</p>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Rules Modal -->
+  <div id="rulesModal" hidden class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="vip-card max-w-lg w-full p-5 sm:p-6 space-y-4 border-gold/60">
+      <div class="flex items-center justify-between border-b border-gold/25 pb-3">
+        <h2 class="font-display font-extrabold text-base sm:text-lg text-gold flex items-center gap-2">
+          <span class="material-symbols-outlined">menu_book</span>
+          Luật chơi 08. Knight Chase
+        </h2>
+        <button id="closeRulesBtn" type="button" class="p-1 rounded-lg hover:bg-dark-surface-container text-dark-on-surface-variant">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <ul class="space-y-2.5 text-xs sm:text-sm text-dark-on-surface-variant leading-relaxed list-disc pl-5">
+        <li>Bàn cờ kích thước <strong class="text-dark-on-surface">8×8</strong>. P1 (Mã Vàng) xuất phát tại <strong class="text-gold">a1</strong> (góc dưới-trái), P2 (Mã Đỏ) xuất phát tại <strong class="text-dark-tertiary">h8</strong> (góc trên-phải).</li>
+        <li>Mỗi lượt, người chơi di chuyển quân Mã của mình theo hình <strong class="text-dark-on-surface">chữ L (2+1)</strong> chuẩn cờ vua.</li>
+        <li>Ô vừa rời khỏi sẽ bị <strong class="text-dark-tertiary">đánh dấu X và khóa vĩnh viễn</strong>: không quân nào được đáp xuống ô X, nhưng quân Mã vẫn được phép <em>nhảy qua</em> ô X.</li>
+        <li>Bạn <strong class="text-dark-secondary">thắng ngay lập tức</strong> nếu:
+          <ul class="list-circle pl-5 mt-1 space-y-1">
+            <li>Đáp trúng vào ô đang có quân Mã của đối thủ (ăn quân).</li>
+            <li>Đối thủ không còn bất kỳ nước đi chữ L hợp lệ nào khi đến lượt họ.</li>
+          </ul>
+        </li>
+      </ul>
+
+      <button id="confirmRulesBtn" type="button" class="gold-btn w-full py-2.5 rounded-xl text-sm">
+        Đã hiểu, vào chơi!
+      </button>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

@@ -17,7 +17,19 @@ import (
 	"github.com/duongtien291102/gamedoantonho/internal/core/middleware"
 	"github.com/duongtien291102/gamedoantonho/internal/core/wallet"
 	"github.com/duongtien291102/gamedoantonho/internal/games"
+	blackhole "github.com/duongtien291102/gamedoantonho/internal/games/black-hole"
+	"github.com/duongtien291102/gamedoantonho/internal/games/bridges"
+	"github.com/duongtien291102/gamedoantonho/internal/games/dandelion"
 	"github.com/duongtien291102/gamedoantonho/internal/games/doantonho"
+	"github.com/duongtien291102/gamedoantonho/internal/games/grapes"
+	knightchase "github.com/duongtien291102/gamedoantonho/internal/games/knight-chase"
+	"github.com/duongtien291102/gamedoantonho/internal/games/lasso"
+	"github.com/duongtien291102/gamedoantonho/internal/games/nim"
+	numberchain "github.com/duongtien291102/gamedoantonho/internal/games/number-chain"
+	orderchaos "github.com/duongtien291102/gamedoantonho/internal/games/order-chaos"
+	rowcall "github.com/duongtien291102/gamedoantonho/internal/games/row-call"
+	"github.com/duongtien291102/gamedoantonho/internal/games/sim"
+	ultimatettt "github.com/duongtien291102/gamedoantonho/internal/games/ultimate-ttt"
 	"github.com/duongtien291102/gamedoantonho/web"
 )
 
@@ -101,6 +113,18 @@ func main() {
 	registry := games.NewRegistry()
 	// Thêm game mới sau này chỉ cần đăng ký 1 dòng tại đây:
 	registry.Register(doantonho.NewModule(walletStore, roundStore, guard))
+	registry.Register(lasso.NewModule())
+	registry.Register(sim.NewModule())
+	registry.Register(bridges.NewModule())
+	registry.Register(ultimatettt.NewModule())
+	registry.Register(orderchaos.NewModule())
+	registry.Register(rowcall.NewModule())
+	registry.Register(dandelion.NewModule())
+	registry.Register(knightchase.NewModule())
+	registry.Register(grapes.NewModule())
+	registry.Register(nim.NewModule())
+	registry.Register(blackhole.NewModule())
+	registry.Register(numberchain.NewModule())
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {

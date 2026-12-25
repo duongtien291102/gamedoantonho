@@ -1,0 +1,146 @@
+/* Row Call 4x4 — VIP Dark & Felt Tabletop */
+
+.board-shell {
+  display: grid;
+  grid-template-columns: 56px repeat(4, minmax(60px, 92px));
+  grid-template-rows: 46px repeat(4, minmax(60px, 92px));
+  gap: 8px;
+  justify-content: center;
+  align-items: stretch;
+}
+
+@media (max-width: 480px) {
+  .board-shell {
+    grid-template-columns: 44px repeat(4, minmax(54px, 72px));
+    grid-template-rows: 40px repeat(4, minmax(54px, 72px));
+    gap: 6px;
+  }
+}
+
+.line-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  background: #211612;
+  border: 1px solid rgba(234, 179, 8, 0.35);
+  color: #fde047;
+  cursor: pointer;
+  transition: transform 120ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  user-select: none;
+}
+
+.line-btn:hover:not(:disabled) {
+  background: rgba(234, 179, 8, 0.16);
+  border-color: #eab308;
+  transform: translateY(-1px);
+  box-shadow: 0 0 12px rgba(234, 179, 8, 0.25);
+}
+
+.line-btn.selected {
+  background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+  color: #1c1004;
+  border-color: #fef08a;
+  box-shadow: 0 0 18px rgba(234, 179, 8, 0.5);
+}
+
+.line-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.board-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: #19100d;
+  border: 1.5px solid #4a362d;
+  font-family: "Be Vietnam Pro", sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+  transition: transform 120ms ease, border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  user-select: none;
+}
+
+.board-cell.line-preview {
+  background: rgba(234, 179, 8, 0.08);
+  border-color: rgba(234, 179, 8, 0.55);
+}
+
+.board-cell.line-locked {
+  background: rgba(234, 179, 8, 0.14);
+  border-color: rgba(234, 179, 8, 0.75);
+}
+
+.board-cell.pickable {
+  cursor: pointer;
+  background: rgba(5, 150, 105, 0.18);
+  border: 2px dashed #34d399;
+  box-shadow: inset 0 0 14px rgba(52, 211, 153, 0.2);
+}
+
+.board-cell.pickable:hover {
+  transform: scale(1.04);
+  background: rgba(5, 150, 105, 0.32);
+  border-style: solid;
+  box-shadow: 0 0 16px rgba(52, 211, 153, 0.45);
+}
+
+.board-cell.dimmed {
+  opacity: 0.48;
+}
+
+.board-cell.symbol-X {
+  color: #fb7185;
+  text-shadow: 0 0 14px rgba(251, 113, 133, 0.45);
+}
+
+.board-cell.symbol-O {
+  color: #34d399;
+  text-shadow: 0 0 14px rgba(52, 211, 153, 0.45);
+}
+
+.board-cell.last-move::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: #facc15;
+  box-shadow: 0 0 8px #facc15;
+}
+
+.board-cell.winning-cell {
+  background: rgba(234, 179, 8, 0.24);
+  border: 2px solid #facc15;
+  box-shadow: 0 0 20px rgba(234, 179, 8, 0.55);
+  animation: winPulse 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes winPulse {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.04);
+  }
+}
+
+.phase-banner {
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.mode-btn.active {
+  background: linear-gradient(180deg, #facc15 0%, #eab308 48%, #b45309 100%);
+  color: #1c1004;
+  border-color: #fef08a;
+}

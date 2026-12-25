@@ -1,0 +1,132 @@
+.mode-tab,
+.diff-tab {
+  color: #bba999;
+}
+
+.mode-tab.active,
+.diff-tab.active {
+  background: linear-gradient(180deg, #facc15 0%, #eab308 55%, #b45309 100%);
+  color: #1c1004;
+  box-shadow: 0 2px 8px rgba(234, 179, 8, 0.35);
+}
+
+.player-pill {
+  background: rgba(25, 16, 13, 0.85);
+  border-color: rgba(234, 179, 8, 0.22);
+  opacity: 0.72;
+  transition: opacity 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.player-pill.active {
+  opacity: 1;
+}
+
+.player-pill.player-1.active {
+  border-color: rgba(251, 191, 36, 0.85);
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.22);
+}
+
+.player-pill.player-2.active {
+  border-color: rgba(52, 211, 153, 0.85);
+  box-shadow: 0 0 16px rgba(52, 211, 153, 0.22);
+}
+
+.map-frame {
+  background: radial-gradient(circle at 50% 40%, #0d3a2f 0%, #08231c 70%, #051612 100%);
+  border: 1px solid rgba(234, 179, 8, 0.35);
+}
+
+.region-poly {
+  fill: #12332a;
+  stroke: rgba(234, 179, 8, 0.35);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  transition: fill 140ms ease, stroke 140ms ease, stroke-width 140ms ease, filter 140ms ease;
+  cursor: default;
+}
+
+.region-poly.playable-start {
+  fill: #164437;
+  stroke: rgba(250, 204, 21, 0.45);
+  cursor: pointer;
+}
+
+.region-poly.playable-start:hover {
+  fill: #1d5746;
+  stroke: #facc15;
+  stroke-width: 2.4;
+}
+
+.region-poly.valid-next {
+  fill: #185c49;
+  stroke: #34d399;
+  stroke-width: 2.5;
+  cursor: pointer;
+  animation: pulseRegion 1.5s ease-in-out infinite;
+}
+
+.region-poly.valid-next:hover {
+  fill: #1f755d;
+  stroke: #6ee7b7;
+  stroke-width: 3.2;
+}
+
+.region-poly.selected-p1 {
+  fill: rgba(245, 158, 11, 0.38);
+  stroke: #fbbf24;
+  stroke-width: 3;
+  cursor: pointer;
+}
+
+.region-poly.selected-p2 {
+  fill: rgba(16, 185, 129, 0.38);
+  stroke: #34d399;
+  stroke-width: 3;
+  cursor: pointer;
+}
+
+.region-poly.locked-p1 {
+  fill: rgba(180, 83, 9, 0.34);
+  stroke: rgba(251, 191, 36, 0.55);
+  stroke-width: 1.6;
+}
+
+.region-poly.locked-p2 {
+  fill: rgba(6, 95, 70, 0.45);
+  stroke: rgba(52, 211, 153, 0.55);
+  stroke-width: 1.6;
+}
+
+.region-poly.dead-island {
+  fill: #0e241e;
+  stroke: rgba(148, 163, 184, 0.22);
+  opacity: 0.72;
+}
+
+.region-label {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: 700;
+  fill: rgba(250, 243, 235, 0.65);
+  pointer-events: none;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.region-label.is-selected {
+  fill: #ffffff;
+  font-size: 13px;
+}
+
+.region-label.is-locked {
+  fill: rgba(250, 243, 235, 0.32);
+}
+
+@keyframes pulseRegion {
+  0%, 100% {
+    filter: drop-shadow(0 0 0px rgba(52, 211, 153, 0));
+  }
+  50% {
+    filter: drop-shadow(0 0 7px rgba(52, 211, 153, 0.45));
+  }
+}

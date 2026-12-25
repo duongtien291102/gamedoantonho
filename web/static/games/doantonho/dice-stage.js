@@ -108,6 +108,15 @@ export function createDiceStage(container) {
       });
     },
 
+    stopSpin() {
+      mode = "idle";
+      resolveLanding = null;
+      dice.forEach((d) => {
+        d.mesh.position.y = REST_Y;
+        d.mesh.quaternion.copy(d.targetQuat);
+      });
+    },
+
     landOn(values) {
       return new Promise((resolve) => {
         mode = "landing";

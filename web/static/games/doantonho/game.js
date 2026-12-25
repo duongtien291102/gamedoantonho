@@ -68,6 +68,12 @@ function syncBetUI() {
 
 function addBet(type) {
   if (busy) return;
+  const avail = currentUser ? currentUser.balance : 0;
+  if (totalBetAmount() + selectedChip > avail) {
+    statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-dark-error min-h-[20px]";
+    statusTextEl.textContent = `Số dư không đủ (còn ${formatCoins(avail)}). Hãy chọn chip nhỏ hơn hoặc nạp thêm xu.`;
+    return;
+  }
   bets.set(type, (bets.get(type) || 0) + selectedChip);
   syncBetUI();
   statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-gold min-h-[20px]";
@@ -97,9 +103,17 @@ clearBetBtn.addEventListener("click", () => {
 
 repeatBetBtn.addEventListener("click", () => {
   if (busy || lastBets.length === 0) return;
+  const avail = currentUser ? currentUser.balance : 0;
+  const repeatTotal = lastBets.reduce((sum, b) => sum + b.amount, 0);
+  if (repeatTotal > avail) {
+    statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-dark-error min-h-[20px]";
+    statusTextEl.textContent = `Số dư không đủ (còn ${formatCoins(avail)}). Hãy chọn chip nhỏ hơn hoặc nạp thêm xu.`;
+    return;
+  }
   bets.clear();
   for (const b of lastBets) bets.set(b.type, b.amount);
   syncBetUI();
+  statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-gold min-h-[20px]";
   statusTextEl.textContent = "Đã nạp lại cược phiên trước.";
 });
 
@@ -164,12 +178,20 @@ async function submitPlay() {
     return;
   }
 
+  const avail = currentUser ? currentUser.balance : 0;
+  if (currentUser && totalBetAmount() > avail) {
+    statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-dark-error min-h-[20px]";
+    statusTextEl.textContent = `Số dư không đủ (còn ${formatCoins(avail)}). Hãy chọn chip nhỏ hơn hoặc nạp thêm xu.`;
+    return;
+  }
+
   busy = true;
   confirmBetBtn.disabled = true;
   openBowlBtn.disabled = true;
   phaseBadgeEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-gold"></span> ĐANG MỞ BÁT`;
   statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-gold min-h-[20px]";
   statusTextEl.textContent = "Đang lắc xúc xắc 3D...";
+  const prevReadout = diceReadoutEl.textContent;
   diceReadoutEl.textContent = "Đang tung...";
 
   if (diceStage) diceStage.startSpin();
@@ -195,6 +217,7 @@ async function submitPlay() {
       : res.outcome === "tai"
       ? `TÀI ${res.total}`
       : `XỈU ${res.total}`;
+    if (currentUser) currentUser.balance = res.balance;
     balanceEl.textContent = formatCoins(res.balance);
     diceReadoutEl.textContent = `Xúc xắc: ${res.dice.join(" · ")} (${outcomeLabel})`;
     statusTextEl.className = `text-center text-xs sm:text-sm font-semibold min-h-[20px] ${
@@ -209,6 +232,8 @@ async function submitPlay() {
 
     await loadHistory();
   } catch (err) {
+    if (diceStage) diceStage.stopSpin();
+    diceReadoutEl.textContent = prevReadout;
     statusTextEl.className = "text-center text-xs sm:text-sm font-semibold text-dark-error min-h-[20px]";
     statusTextEl.textContent = err.message;
   } finally {

@@ -1,4 +1,4 @@
-import { apiRequest, formatCoins, requireSession } from "/shared/api.js";
+import { apiRequest, formatCoins, logout, requireSession } from "/shared/api.js";
 import { escapeHtml } from "/shared/shell.js";
 import { createDiceStage } from "./dice-stage.js";
 import { betLabel, renderSicBoBoard, syncBoardBadges } from "./board.js";
@@ -34,6 +34,8 @@ const repeatBetBtn = document.getElementById("repeatBetBtn");
 const chatMessagesEl = document.getElementById("chatMessages");
 const chatForm = document.getElementById("chatForm");
 const chatInput = document.getElementById("chatInput");
+const logoutBtn = document.getElementById("logoutBtn");
+if (logoutBtn) logoutBtn.addEventListener("click", () => logout());
 
 if (roomCode) tableTitleEl.textContent = `PHÒNG RIÊNG #${roomCode.toUpperCase()}`;
 else if (mode === "fast") tableTitleEl.textContent = "TÀI XỈU SIÊU TỐC 3D";

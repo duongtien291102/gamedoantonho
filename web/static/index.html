@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mini Game Hub</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>" />
+  <link rel="stylesheet" href="/shared/base.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <a class="brand" href="/">Mini Game Hub</a>
+      <div class="wallet-bar">
+        <span class="balance-pill" id="balance">-- xu</span>
+        <button class="btn" id="resetBtn" type="button">Reset xu</button>
+      </div>
+    </header>
+
+    <main>
+      <h1 style="margin-bottom: 8px; font-size: 1.5rem;">Chọn game</h1>
+      <p class="muted" style="margin-bottom: 20px;">
+        Danh sách game được nạp tự động từ backend registry.
+      </p>
+      <section class="grid" id="gameList"></section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { apiRequest, mountWallet } from "/shared/api.js";
+
+    const balanceEl = document.getElementById("balance");
+    const resetBtn = document.getElementById("resetBtn");
+    const gameListEl = document.getElementById("gameList");
+
+    async function init() {
+      await mountWallet(balanceEl, resetBtn);
+      const { games } = await apiRequest("/api/games");
+
+      gameListEl.innerHTML = games
+        .map(
+          (g) => `
+            <a class="card game-card" href="${g.path}">
+              <div>
+                <span class="badge">${g.status}</span>
+                <h3 style="margin-top: 8px;">${g.name}</h3>
+                <p class="muted">${g.description}</p>
+              </div>
+              <span style="color: var(--accent); font-weight: 600;">Chơi ngay →</span>
+            </a>
+          `
+        )
+        .join("");
+    }
+
+    init().catch((err) => {
+      gameListEl.innerHTML = `<p class="muted">Không tải được danh sách game: ${err.message}</p>`;
+    });
+  </script>
+</body>
+</html>

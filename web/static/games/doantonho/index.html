@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Đoán To Nhỏ 3D</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>" />
+  <link rel="stylesheet" href="/shared/base.css" />
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <a class="brand" href="/">← Sảnh game</a>
+      <div class="wallet-bar">
+        <span class="balance-pill" id="balance">-- xu</span>
+        <button class="btn" id="resetBtn" type="button">Reset xu</button>
+      </div>
+    </header>
+
+    <main class="arena">
+      <section class="card">
+        <h1 style="font-size: 1.4rem; margin-bottom: 4px;">Đoán To Nhỏ 3D</h1>
+        <p class="muted">Nhỏ: tổng 3–10 &nbsp;|&nbsp; To: tổng 11–18 &nbsp;|&nbsp; Thắng nhận x2</p>
+
+        <div class="stage-3d" id="diceCanvasHost" aria-label="Sân khấu 3 xúc xắc 3D"></div>
+        <div class="dice-readout muted" id="diceReadout">Xúc xắc: ? · ? · ?</div>
+
+        <p class="result-banner" id="statusText">Chọn mức cược và đoán To hoặc Nhỏ</p>
+
+        <div class="bet-row" style="margin: 16px 0;">
+          <label for="betInput" class="muted">Mức cược:</label>
+          <input id="betInput" class="bet-input" type="number" min="1" step="10" value="100" />
+          <button class="btn quick-bet" data-bet="50" type="button">50</button>
+          <button class="btn quick-bet" data-bet="100" type="button">100</button>
+          <button class="btn quick-bet" data-bet="500" type="button">500</button>
+        </div>
+
+        <div class="choice-row">
+          <button class="btn btn-choice btn-small" id="btnSmall" type="button">
+            Đoán NHỎ (3–10)
+          </button>
+          <button class="btn btn-choice btn-big" id="btnBig" type="button">
+            Đoán TO (11–18)
+          </button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 style="font-size: 1.05rem;">Lịch sử gần nhất</h2>
+        <ul class="history-list" id="historyList">
+          <li class="muted">Chưa có ván chơi nào.</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

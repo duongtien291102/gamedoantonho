@@ -1,4 +1,5 @@
 import { formatCoins, logout, requireSession } from "/shared/api.js";
+import { createOnlineRoom } from "/shared/online-room.js";
 import { applyMove, createGameState, getPlayableBoards, isLegalMove } from "./engine.js";
 import { chooseBotMove } from "./ai.js";
 
@@ -24,6 +25,7 @@ const targetBoardBadgeEl = document.getElementById("targetBoardBadge");
 const statusTitleEl = document.getElementById("statusTitle");
 const statusDescEl = document.getElementById("statusDesc");
 const modePvpBtn = document.getElementById("modePvpBtn");
+const modeOnlineBtn = document.getElementById("modeOnlineBtn");
 const modeBotBtn = document.getElementById("modeBotBtn");
 const restartBtn = document.getElementById("restartBtn");
 const rulesBtn = document.getElementById("rulesBtn");
@@ -41,11 +43,57 @@ if (logoutBtn) {
   logoutBtn.addEventListener("click", () => logout());
 }
 
-let mode = "pvp"; // "pvp" | "bot"
+let mode = "pvp"; // "pvp" | "bot" | "online"
 let state = createGameState();
 let botThinking = false;
 let botTimer = null;
 const scores = { X: 0, O: 0, D: 0 };
+
+const online = createOnlineRoom({
+  gameId: "ultimate-ttt",
+  anchorEl: modeOnlineBtn.closest(".vip-card"),
+  onEnterOnline(seat, room) {
+    mode = "online";
+    modePvpBtn.classList.remove("active");
+    modeBotBtn.classList.remove("active");
+    modeOnlineBtn.classList.add("active");
+    scoreOLabelEl.textContent = "Người chơi O";
+    if (botTimer) {
+      clearTimeout(botTimer);
+      botTimer = null;
+    }
+    botThinking = false;
+    state = room?.state ? room.state : createGameState();
+    render();
+  },
+  onRoomUpdate(room, seat, { versionChanged }) {
+    if (room.state && versionChanged) {
+      const prevWinner = state.winner;
+      const prevMoveCount = state.moveCount;
+      state = room.state;
+      if (prevWinner === null && state.winner !== null && state.moveCount > prevMoveCount) {
+        scores[state.winner] += 1;
+      }
+      render();
+    } else if (seat === 1 && !room.state && room.status === "playing") {
+      online.pushState(state);
+    } else {
+      render();
+    }
+  },
+  onExitOnline() {
+    if (mode === "online") {
+      setMode("pvp");
+    }
+  },
+});
+
+function isMyOnlineTurn() {
+  if (!online.isActive()) return true;
+  if (!online.isReady()) return false;
+  const mySymbol = online.getSeat() === 1 ? "X" : "O";
+  return state.currentPlayer === mySymbol;
+}
 
 function resetGame() {
   if (botTimer) {
@@ -55,13 +103,39 @@ function resetGame() {
   botThinking = false;
   state = createGameState();
   render();
+  if (online.isActive() && online.isReady()) {
+    online.pushState(state);
+  }
 }
 
 function setMode(nextMode) {
-  if (mode === nextMode) return;
+  if (nextMode === "online") {
+    if (mode === "online") {
+      online.show();
+      return;
+    }
+    mode = "online";
+    modePvpBtn.classList.remove("active");
+    modeBotBtn.classList.remove("active");
+    modeOnlineBtn.classList.add("active");
+    scoreOLabelEl.textContent = "Người chơi O";
+    if (botTimer) {
+      clearTimeout(botTimer);
+      botTimer = null;
+    }
+    botThinking = false;
+    state = createGameState();
+    online.show();
+    render();
+    return;
+  }
+
+  if (mode === nextMode && !online.isActive()) return;
   mode = nextMode;
   modePvpBtn.classList.toggle("active", mode === "pvp");
   modeBotBtn.classList.toggle("active", mode === "bot");
+  modeOnlineBtn.classList.remove("active");
+  online.hide();
   scoreOLabelEl.textContent = mode === "bot" ? "Bot (O)" : "Người chơi O";
   resetGame();
 }
@@ -79,6 +153,7 @@ function closeRules() {
 function handleCellClick(boardIdx, cellIdx) {
   if (botThinking || state.winner !== null) return;
   if (mode === "bot" && state.currentPlayer === "O") return;
+  if (online.isActive() && !isMyOnlineTurn()) return;
   if (!isLegalMove(state, boardIdx, cellIdx)) return;
 
   advanceMove(boardIdx, cellIdx);
@@ -94,6 +169,10 @@ function advanceMove(boardIdx, cellIdx) {
   }
 
   render();
+
+  if (online.isActive() && online.isReady()) {
+    online.pushState(state);
+  }
 
   if (mode === "bot" && state.winner === null && state.currentPlayer === "O") {
     botThinking = true;
@@ -161,6 +240,7 @@ function renderBoard() {
       const canClick =
         !botThinking &&
         !(mode === "bot" && state.currentPlayer === "O") &&
+        (!online.isActive() || isMyOnlineTurn()) &&
         isPlayable &&
         val === null;
 
@@ -220,11 +300,20 @@ function renderStatus() {
       state.activeBoard === -1
         ? "Bot được tự do chọn bàn nhỏ còn trống."
         : `Bot bắt buộc phải đánh vào bàn ${state.activeBoard + 1} (${BOARD_NAMES[state.activeBoard]}).`;
+  } else if (online.isActive() && !online.isReady()) {
+    turnBadgeEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-gold animate-pulse"></span><span>Chờ đủ 2 người</span>`;
+    statusTitleEl.textContent = "Đang chờ đối thủ vào phòng...";
+    statusTitleEl.className = "font-display font-extrabold text-base sm:text-lg text-gold";
+    statusDescEl.textContent = "Chọn ghép ngẫu nhiên, tạo phòng hoặc nhập mã phòng để bắt đầu.";
+    targetBoardBadgeEl.textContent = "Chưa sẵn sàng";
   } else {
+    const mySymbol = online.isActive() ? (online.getSeat() === 1 ? "X" : "O") : null;
     const playerLabel =
       state.currentPlayer === "O" && mode === "bot"
         ? "Bot (O)"
-        : `Người chơi ${state.currentPlayer}`;
+        : online.isActive()
+          ? `Người chơi ${state.currentPlayer} (${state.currentPlayer === mySymbol ? "Bạn" : "Đối thủ"})`
+          : `Người chơi ${state.currentPlayer}`;
     turnBadgeEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full ${dotClass}"></span><span>Lượt của ${state.currentPlayer}</span>`;
     statusTitleEl.textContent = `Đến lượt ${playerLabel}`;
     statusTitleEl.className = `font-display font-extrabold text-base sm:text-lg ${
@@ -278,6 +367,7 @@ function render() {
 }
 
 modePvpBtn.addEventListener("click", () => setMode("pvp"));
+modeOnlineBtn.addEventListener("click", () => setMode("online"));
 modeBotBtn.addEventListener("click", () => setMode("bot"));
 restartBtn.addEventListener("click", resetGame);
 rulesBtn.addEventListener("click", openRules);
@@ -300,6 +390,7 @@ async function init() {
     if (userNameEl) userNameEl.textContent = me.username;
     if (balanceEl) balanceEl.textContent = formatCoins(me.balance);
     if (adminLinkEl) adminLinkEl.hidden = me.role !== "admin";
+    online.autoJoinFromUrl();
   } catch {
     // Keep game playable if auth check fails transiently
   }

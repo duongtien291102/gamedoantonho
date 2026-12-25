@@ -1,4 +1,5 @@
 import { formatCoins, logout, requireSession } from "/shared/api.js";
+import { createOnlineRoom } from "/shared/online-room.js";
 import {
   ALL_EDGES,
   EMPTY,
@@ -51,6 +52,7 @@ const dom = {
   logoutBtn: document.getElementById("logoutBtn"),
 
   modePvpBtn: document.getElementById("modePvpBtn"),
+  modeOnlineBtn: document.getElementById("modeOnlineBtn"),
   modeBotBtn: document.getElementById("modeBotBtn"),
   difficultyWrap: document.getElementById("difficultyWrap"),
   diffButtons: Array.from(document.querySelectorAll("[data-diff]")),
@@ -85,13 +87,92 @@ const dom = {
   confirmRulesBtn: document.getElementById("confirmRulesBtn"),
 };
 
+function serializeOnlineState() {
+  return {
+    edges: [...state.engine.edges],
+    currentPlayer: state.engine.currentPlayer,
+    moveHistory: state.engine.moveHistory.map((m) => ({ ...m })),
+    isGameOver: state.engine.isGameOver,
+    winner: state.engine.winner,
+    loser: state.engine.loser,
+    losingTriangle: state.engine.losingTriangle
+      ? {
+          vertices: [...state.engine.losingTriangle.vertices],
+          edges: [...state.engine.losingTriangle.edges],
+        }
+      : null,
+    scores: {
+      [PLAYER_1]: state.scores[PLAYER_1],
+      [PLAYER_2]: state.scores[PLAYER_2],
+    },
+  };
+}
+
+function restoreOnlineState(remote) {
+  if (!remote) return;
+  state.engine.edges = Array.isArray(remote.edges)
+    ? [...remote.edges]
+    : new Array(ALL_EDGES.length).fill(EMPTY);
+  state.engine.currentPlayer = remote.currentPlayer ?? PLAYER_1;
+  state.engine.moveHistory = Array.isArray(remote.moveHistory)
+    ? remote.moveHistory.map((m) => ({ ...m }))
+    : [];
+  state.engine.isGameOver = Boolean(remote.isGameOver);
+  state.engine.winner = remote.winner ?? null;
+  state.engine.loser = remote.loser ?? null;
+  state.engine.losingTriangle = remote.losingTriangle ?? null;
+  if (remote.scores) {
+    state.scores = {
+      [PLAYER_1]: remote.scores[PLAYER_1] ?? 0,
+      [PLAYER_2]: remote.scores[PLAYER_2] ?? 0,
+    };
+  }
+  state.selectedVertex = null;
+}
+
+const online = createOnlineRoom({
+  gameId: "sim",
+  anchorEl: dom.modeOnlineBtn.closest(".vip-card"),
+  onEnterOnline(seat, room) {
+    setOnlineModeUI();
+    if (!room?.state) {
+      state.scores = { [PLAYER_1]: 0, [PLAYER_2]: 0 };
+      resetGame();
+    }
+  },
+  onRoomUpdate(room, seat, { versionChanged }) {
+    if (room.state && versionChanged) {
+      restoreOnlineState(room.state);
+      renderAll();
+    } else if (seat === 1 && !room.state && room.status === "playing") {
+      online.pushState(serializeOnlineState());
+    } else {
+      renderAll();
+    }
+  },
+  onExitOnline() {
+    if (state.mode !== "online") return;
+    state.scores = { [PLAYER_1]: 0, [PLAYER_2]: 0 };
+    resetGame();
+  },
+});
+
 function playerLabel(player) {
+  if (online.isActive() || state.mode === "online") {
+    const seat = online.getSeat();
+    const base = player === PLAYER_1 ? "Người chơi 1" : "Người chơi 2";
+    return seat === player ? `${base} (Bạn)` : base;
+  }
   if (player === PLAYER_1) return "Người chơi 1";
   return state.mode === "bot" ? "Bot AI" : "Người chơi 2";
 }
 
 function canHumanInteract() {
   if (state.engine.isGameOver || state.isBotThinking) return false;
+  if (online.isActive()) {
+    if (!online.isReady()) return false;
+    return state.engine.currentPlayer === online.getSeat();
+  }
   if (state.mode === "bot" && state.engine.currentPlayer === PLAYER_2) return false;
   return true;
 }
@@ -289,11 +370,26 @@ function renderStatusAndSidebar() {
     dom.statusSub.textContent = "Bấm \"Chơi lại\" để bắt đầu ván mới.";
     dom.p1Card.classList.toggle("border-amber-400/70", winner === PLAYER_1);
     dom.p2Card.classList.toggle("border-teal-400/70", winner === PLAYER_2);
+  } else if (online.isActive() && !online.isReady()) {
+    dom.turnIndicator.className = "w-3 h-3 rounded-full bg-amber-400 animate-pulse";
+    dom.statusTitle.className = "font-display font-bold text-sm sm:text-base text-gold";
+    dom.statusTitle.textContent = "Đang chờ đối thủ vào phòng...";
+    dom.statusSub.textContent = "Chọn ghép ngẫu nhiên, tạo mã hoặc nhập mã phòng để bắt đầu.";
+    dom.p1Card.classList.remove("border-amber-400/70");
+    dom.p2Card.classList.remove("border-teal-400/70");
   } else if (state.isBotThinking) {
     dom.turnIndicator.className = "w-3 h-3 rounded-full bg-teal-400 animate-pulse";
     dom.statusTitle.className = "font-display font-bold text-sm sm:text-base text-teal-300";
     dom.statusTitle.textContent = "Bot AI đang tính nước đi...";
     dom.statusSub.textContent = "Bot đang tìm cách né tam giác cùng màu.";
+  } else if (online.isActive() && currentPlayer !== online.getSeat()) {
+    const isP1 = currentPlayer === PLAYER_1;
+    dom.turnIndicator.className = `w-3 h-3 rounded-full ${isP1 ? "bg-amber-400" : "bg-teal-400"}`;
+    dom.statusTitle.className = `font-display font-bold text-sm sm:text-base ${isP1 ? "text-amber-400" : "text-teal-300"}`;
+    dom.statusTitle.textContent = `Lượt ${playerLabel(currentPlayer)}`;
+    dom.statusSub.textContent = "Đang chờ đối thủ nối cạnh tiếp theo...";
+    dom.p1Card.classList.toggle("border-amber-400/70", isP1);
+    dom.p2Card.classList.toggle("border-teal-400/70", !isP1);
   } else if (currentPlayer === PLAYER_1) {
     dom.turnIndicator.className = "w-3 h-3 rounded-full bg-amber-400";
     dom.statusTitle.className = "font-display font-bold text-sm sm:text-base text-amber-400";
@@ -363,6 +459,13 @@ function commitMoveByEdge(edgeIdx) {
 
   renderAll();
 
+  if (online.isActive()) {
+    if (online.isReady()) {
+      online.pushState(serializeOnlineState());
+    }
+    return;
+  }
+
   if (!res.isGameOver && state.mode === "bot" && state.engine.currentPlayer === PLAYER_2) {
     scheduleBotTurn();
   }
@@ -423,7 +526,7 @@ function onVertexClick(vertexIdx) {
   }
 }
 
-function resetGame() {
+function resetGame({ pushOnline = false } = {}) {
   if (state.botTimerId !== null) {
     clearTimeout(state.botTimerId);
     state.botTimerId = null;
@@ -432,9 +535,36 @@ function resetGame() {
   state.selectedVertex = null;
   state.engine.reset();
   renderAll();
+  if (pushOnline && online.isActive() && online.isReady()) {
+    online.pushState(serializeOnlineState());
+  }
+}
+
+function setOnlineModeUI() {
+  if (state.botTimerId !== null) {
+    clearTimeout(state.botTimerId);
+    state.botTimerId = null;
+  }
+  state.isBotThinking = false;
+  state.mode = "online";
+  dom.modePvpBtn.classList.remove("is-active");
+  dom.modeBotBtn.classList.remove("is-active");
+  dom.modeOnlineBtn.classList.add("active", "is-active");
+  dom.difficultyWrap.classList.add("hidden");
+  dom.difficultyWrap.classList.remove("flex");
 }
 
 function setMode(mode) {
+  if (mode === "online") {
+    if (state.mode === "online" && online.isActive()) return;
+    setOnlineModeUI();
+    state.scores = { [PLAYER_1]: 0, [PLAYER_2]: 0 };
+    online.show();
+    resetGame();
+    return;
+  }
+  online.hide();
+  dom.modeOnlineBtn.classList.remove("active", "is-active");
   if (state.mode === mode) return;
   state.mode = mode;
   state.scores = { [PLAYER_1]: 0, [PLAYER_2]: 0 };
@@ -464,12 +594,13 @@ function closeRulesModal() {
 
 function bindEvents() {
   dom.modePvpBtn.addEventListener("click", () => setMode("pvp"));
+  dom.modeOnlineBtn.addEventListener("click", () => setMode("online"));
   dom.modeBotBtn.addEventListener("click", () => setMode("bot"));
   dom.diffButtons.forEach((btn) => {
     btn.addEventListener("click", () => setDifficulty(btn.dataset.diff));
   });
 
-  dom.resetBtn.addEventListener("click", resetGame);
+  dom.resetBtn.addEventListener("click", () => resetGame({ pushOnline: true }));
   dom.rulesBtn.addEventListener("click", openRulesModal);
   dom.closeRulesBtn.addEventListener("click", closeRulesModal);
   dom.confirmRulesBtn.addEventListener("click", closeRulesModal);
@@ -494,7 +625,14 @@ async function initAuthBar() {
   }
 }
 
-buildBoardLayers();
-bindEvents();
-renderAll();
-initAuthBar().catch(() => {});
+function init() {
+  buildBoardLayers();
+  bindEvents();
+  if (online.autoJoinFromUrl()) {
+    setOnlineModeUI();
+  }
+  renderAll();
+  initAuthBar().catch(() => {});
+}
+
+init();

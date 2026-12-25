@@ -15,6 +15,7 @@ import (
 	"github.com/duongtien291102/gamedoantonho/internal/core/database"
 	"github.com/duongtien291102/gamedoantonho/internal/core/httpx"
 	"github.com/duongtien291102/gamedoantonho/internal/core/middleware"
+	"github.com/duongtien291102/gamedoantonho/internal/core/rooms"
 	"github.com/duongtien291102/gamedoantonho/internal/core/wallet"
 	"github.com/duongtien291102/gamedoantonho/internal/games"
 	blackhole "github.com/duongtien291102/gamedoantonho/internal/games/black-hole"
@@ -109,6 +110,7 @@ func main() {
 		},
 	)
 	adminHandler := admin.NewHandler(authStore, walletStore, txStore, requestStore, guard)
+	roomsHandler := rooms.NewHandler(rooms.NewStore(), guard)
 
 	registry := games.NewRegistry()
 	// Thêm game mới sau này chỉ cần đăng ký 1 dòng tại đây:
@@ -136,6 +138,7 @@ func main() {
 	authHandler.RegisterRoutes(mux)
 	walletHandler.RegisterRoutes(mux)
 	adminHandler.RegisterRoutes(mux)
+	roomsHandler.RegisterRoutes(mux)
 	registry.MountAll(mux)
 	mux.Handle("/", http.FileServer(http.FS(web.StaticFS())))
 

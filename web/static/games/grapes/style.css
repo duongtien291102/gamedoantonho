@@ -8,9 +8,12 @@
   color: #b7a99a;
 }
 
-.mode-btn.active {
+.mode-btn.active,
+.mode-pill.active {
   background: linear-gradient(180deg, #facc15 0%, #eab308 55%, #b45309 100%);
   color: #1c1004;
+  border-color: #fde047;
+  font-weight: 800;
   box-shadow: 0 2px 8px rgba(234, 179, 8, 0.35);
 }
 

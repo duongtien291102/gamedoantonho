@@ -1,4 +1,5 @@
 import { requireSession, logout, formatCoins } from "/shared/api.js";
+import { createOnlineRoom } from "/shared/online-room.js";
 import {
   BOARD_SIZE,
   CELL_LOCKED,
@@ -19,6 +20,7 @@ const dom = {
   userName: document.getElementById("userName"),
   logoutBtn: document.getElementById("logoutBtn"),
   modePvpBtn: document.getElementById("modePvpBtn"),
+  modeOnlineBtn: document.getElementById("modeOnlineBtn"),
   modeBotBtn: document.getElementById("modeBotBtn"),
   difficultySelect: document.getElementById("difficultySelect"),
   rulesBtn: document.getElementById("rulesBtn"),
@@ -46,9 +48,87 @@ const dom = {
 };
 
 let state = createInitialState();
-let mode = "bot"; // "pvp" | "bot"
+let mode = "bot"; // "pvp" | "bot" | "online"
 let botThinking = false;
 let botTimer = null;
+
+function serializeState(s) {
+  return {
+    board: s.board.map((row) => row.slice()),
+    knights: {
+      1: { ...s.knights[PLAYER_1] },
+      2: { ...s.knights[PLAYER_2] },
+    },
+    turn: s.turn,
+    winner: s.winner,
+    winReason: s.winReason,
+    lockedCount: s.lockedCount,
+    moves: s.moves.map((m) => ({
+      ...m,
+      from: { ...m.from },
+      to: { ...m.to },
+    })),
+  };
+}
+
+function deserializeState(raw) {
+  const base = createInitialState();
+  return {
+    board: Array.isArray(raw?.board) ? raw.board.map((row) => row.slice()) : base.board,
+    knights: {
+      [PLAYER_1]: { ...(raw?.knights?.[PLAYER_1] || raw?.knights?.["1"] || base.knights[PLAYER_1]) },
+      [PLAYER_2]: { ...(raw?.knights?.[PLAYER_2] || raw?.knights?.["2"] || base.knights[PLAYER_2]) },
+    },
+    turn: raw?.turn ?? PLAYER_1,
+    winner: raw?.winner ?? null,
+    winReason: raw?.winReason ?? null,
+    lockedCount: raw?.lockedCount ?? 0,
+    moves: Array.isArray(raw?.moves) ? raw.moves.slice() : [],
+  };
+}
+
+function activateOnlineModeUI() {
+  if (botTimer) {
+    clearTimeout(botTimer);
+    botTimer = null;
+  }
+  botThinking = false;
+  mode = "online";
+  dom.modePvpBtn.classList.remove("mode-btn-active", "active");
+  dom.modeBotBtn.classList.remove("mode-btn-active", "active");
+  dom.modeOnlineBtn.classList.add("active", "mode-btn-active");
+  dom.difficultySelect.hidden = true;
+  dom.p2Label.textContent = "P2 (Mã Đỏ)";
+}
+
+const online = createOnlineRoom({
+  gameId: "knight-chase",
+  anchorEl: dom.modeOnlineBtn.closest(".vip-card"),
+  onEnterOnline(_seat, room) {
+    activateOnlineModeUI();
+    if (!room.state) {
+      state = createInitialState();
+      render();
+    }
+  },
+  onRoomUpdate(room, seat, { versionChanged }) {
+    if (room.state && versionChanged) {
+      state = deserializeState(room.state);
+      render();
+    } else if (seat === 1 && !room.state && room.status === "playing") {
+      state = createInitialState();
+      render();
+      online.pushState(serializeState(state));
+    } else {
+      render();
+    }
+  },
+  onExitOnline() {
+    if (mode === "online") {
+      setMode("pvp");
+    }
+  },
+});
 
 async function initAuthBar() {
   const me = await requireSession("/login/");
@@ -61,11 +141,20 @@ async function initAuthBar() {
 
 function setMode(nextMode) {
   mode = nextMode;
+  online.hide();
+  dom.modeOnlineBtn.classList.remove("active", "mode-btn-active");
   dom.modePvpBtn.classList.toggle("mode-btn-active", mode === "pvp");
   dom.modeBotBtn.classList.toggle("mode-btn-active", mode === "bot");
   dom.difficultySelect.hidden = mode !== "bot";
   dom.p2Label.textContent = mode === "bot" ? "Bot (Mã Đỏ)" : "P2 (Mã Đỏ)";
   resetGame();
+}
+
+function enterOnlineMode() {
+  activateOnlineModeUI();
+  state = createInitialState();
+  online.show();
+  render();
 }
 
 function resetGame() {
@@ -76,17 +165,28 @@ function resetGame() {
   botThinking = false;
   state = createInitialState();
   render();
+  if (online.isActive() && online.isReady()) {
+    online.pushState(serializeState(state));
+  }
 }
 
 function handleSquareClick(r, c) {
   if (state.winner !== null || botThinking) return;
   if (mode === "bot" && state.turn === PLAYER_2) return;
+  if (online.isActive()) {
+    if (!online.isReady() || state.turn !== online.getSeat()) return;
+  }
 
   const res = applyMove(state, r, c);
   if (!res.valid) return;
 
   state = res.state;
   render();
+
+  if (online.isActive()) {
+    online.pushState(serializeState(state));
+    return;
+  }
 
   if (mode === "bot" && state.winner === null && state.turn === PLAYER_2) {
     scheduleBotMove();
@@ -137,6 +237,14 @@ function renderStatus() {
     return;
   }
 
+  if (online.isActive() && !online.isReady()) {
+    dom.winnerOverlay.hidden = true;
+    dom.statusText.textContent = "Đang chờ người chơi thứ 2 vào phòng...";
+    dom.turnDot.className = "w-3 h-3 rounded-full bg-gold animate-pulse";
+    dom.legalCountBadge.textContent = "Đang chờ";
+    return;
+  }
+
   dom.winnerOverlay.hidden = true;
   const legal = getLegalMoves(state, state.turn);
   dom.legalCountBadge.textContent = `${legal.length} nước hợp lệ`;
@@ -144,6 +252,16 @@ function renderStatus() {
   if (botThinking) {
     dom.statusText.textContent = "Bot (Mã Đỏ) đang tính nước đi...";
     dom.turnDot.className = "w-3 h-3 rounded-full bg-dark-tertiary animate-pulse";
+    return;
+  }
+
+  if (online.isActive()) {
+    const isMyTurn = state.turn === online.getSeat();
+    const who = state.turn === PLAYER_1 ? "P1 (Mã Vàng)" : "P2 (Mã Đỏ)";
+    dom.statusText.textContent = isMyTurn
+      ? `Lượt của bạn (${who}) — Chọn ô sáng để di chuyển`
+      : `Lượt đối thủ (${who}) — Đang chờ...`;
+    dom.turnDot.className = `w-3 h-3 rounded-full ${state.turn === PLAYER_1 ? "bg-gold" : "bg-dark-tertiary"}`;
     return;
   }
 
@@ -157,8 +275,11 @@ function renderStatus() {
 }
 
 function renderBoard() {
-  const legal =
-    state.winner === null && !botThinking ? getLegalMoves(state, state.turn) : [];
+  const canLocalMove =
+    state.winner === null &&
+    !botThinking &&
+    (!online.isActive() || (online.isReady() && state.turn === online.getSeat()));
+  const legal = canLocalMove ? getLegalMoves(state, state.turn) : [];
   const legalMap = new Map(legal.map((m) => [`${m.r},${m.c}`, m]));
   const lastMove = state.moves[state.moves.length - 1] || null;
   const p1 = state.knights[PLAYER_1];
@@ -306,6 +427,7 @@ function closeRules() {
 }
 
 dom.modePvpBtn.addEventListener("click", () => setMode("pvp"));
+dom.modeOnlineBtn.addEventListener("click", enterOnlineMode);
 dom.modeBotBtn.addEventListener("click", () => setMode("bot"));
 dom.difficultySelect.addEventListener("change", () => resetGame());
 dom.restartBtn.addEventListener("click", resetGame);
@@ -321,5 +443,14 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !dom.rulesModal.hidden) closeRules();
 });
 
-initAuthBar().catch(() => {});
-setMode("bot");
+function init() {
+  initAuthBar().catch(() => {});
+  if (online.autoJoinFromUrl()) {
+    activateOnlineModeUI();
+    render();
+  } else {
+    setMode("bot");
+  }
+}
+
+init();

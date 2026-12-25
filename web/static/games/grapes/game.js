@@ -1,4 +1,5 @@
 import { formatCoins, logout, requireSession } from "/shared/api.js";
+import { createOnlineRoom } from "/shared/online-room.js";
 import {
   GRAPE_NODES,
   GRAPE_RADIUS,
@@ -21,6 +22,7 @@ if (logoutBtn) logoutBtn.addEventListener("click", () => logout());
 const linksLayerEl = document.getElementById("linksLayer");
 const grapesLayerEl = document.getElementById("grapesLayer");
 const modePvpBtn = document.getElementById("modePvpBtn");
+const modeOnlineBtn = document.getElementById("modeOnlineBtn");
 const modeBotBtn = document.getElementById("modeBotBtn");
 const restartBtn = document.getElementById("restartBtn");
 const rulesBtn = document.getElementById("rulesBtn");
@@ -48,6 +50,81 @@ const moveLogEl = document.getElementById("moveLog");
 
 let state = createInitialState("pvp");
 let botTimer = null;
+
+function serializeState(s) {
+  return {
+    mode: s.mode,
+    phase: s.phase,
+    turn: s.turn,
+    pos: { 1: s.pos[1], 2: s.pos[2] },
+    shaded: Array.from(s.shaded),
+    moves: { 1: s.moves[1], 2: s.moves[2] },
+    winner: s.winner,
+    loser: s.loser,
+    history: s.history.slice(),
+  };
+}
+
+function deserializeState(raw) {
+  return {
+    mode: raw?.mode || "pvp",
+    phase: raw?.phase || "setup_p1",
+    turn: raw?.turn ?? 1,
+    pos: {
+      1: raw?.pos?.[1] ?? raw?.pos?.["1"] ?? null,
+      2: raw?.pos?.[2] ?? raw?.pos?.["2"] ?? null,
+    },
+    shaded: new Set(raw?.shaded || []),
+    moves: {
+      1: raw?.moves?.[1] ?? raw?.moves?.["1"] ?? 0,
+      2: raw?.moves?.[2] ?? raw?.moves?.["2"] ?? 0,
+    },
+    winner: raw?.winner ?? null,
+    loser: raw?.loser ?? null,
+    history: Array.isArray(raw?.history) ? raw.history.slice() : [],
+  };
+}
+
+function activateOnlineModeUI() {
+  if (botTimer) {
+    clearTimeout(botTimer);
+    botTimer = null;
+  }
+  modeOnlineBtn.classList.add("active");
+  modePvpBtn.classList.remove("active");
+  modeBotBtn.classList.remove("active");
+}
+
+const online = createOnlineRoom({
+  gameId: "grapes",
+  anchorEl: modeOnlineBtn.closest(".vip-card"),
+  onEnterOnline(_seat, room) {
+    activateOnlineModeUI();
+    if (!room.state) {
+      state = createInitialState("pvp");
+      renderAll();
+    }
+  },
+  onRoomUpdate(room, seat, { versionChanged }) {
+    if (room.state && versionChanged) {
+      state = deserializeState(room.state);
+      renderAll();
+    } else if (seat === 1 && !room.state && room.status === "playing") {
+      state = createInitialState("pvp");
+      renderAll();
+      online.pushState(serializeState(state));
+    } else {
+      renderAll();
+    }
+  },
+  onExitOnline() {
+    if (modeOnlineBtn.classList.contains("active")) {
+      online.hide();
+      modeOnlineBtn.classList.remove("active");
+      resetGame("pvp");
+    }
+  },
+});
 
 function createSvgEl(tag, attrs = {}) {
   const el = document.createElementNS(SVG_NS, tag);
@@ -93,7 +170,10 @@ function playerLabel(p) {
 
 function renderBoard() {
   grapesLayerEl.innerHTML = "";
-  const legalSet = new Set(isBotTurn() ? [] : getLegalMoves(state, state.turn));
+  const canAct =
+    !isBotTurn() &&
+    (!online.isActive() || (online.isReady() && state.turn === online.getSeat()));
+  const legalSet = new Set(canAct ? getLegalMoves(state, state.turn) : []);
 
   for (const node of GRAPE_NODES) {
     const isP1 = state.pos[1] === node.id;
@@ -222,10 +302,12 @@ function renderBoard() {
 
 function renderStatus() {
   // Mode buttons
-  modePvpBtn.classList.toggle("active", state.mode === "pvp");
-  modeBotBtn.classList.toggle("active", state.mode === "bot");
-  p2TagEl.textContent = state.mode === "bot" ? "BOT" : "P2";
-  p2NameEl.textContent = state.mode === "bot" ? "Bot (AI)" : "Người chơi 2";
+  const isOnline = online.isActive();
+  modePvpBtn.classList.toggle("active", !isOnline && state.mode === "pvp");
+  modeBotBtn.classList.toggle("active", !isOnline && state.mode === "bot");
+  modeOnlineBtn.classList.toggle("active", isOnline);
+  p2TagEl.textContent = !isOnline && state.mode === "bot" ? "BOT" : "P2";
+  p2NameEl.textContent = !isOnline && state.mode === "bot" ? "Bot (AI)" : "Người chơi 2";
 
   // Player cards
   const activeP1 = state.phase !== "gameover" && state.turn === 1;
@@ -249,22 +331,36 @@ function renderStatus() {
   statEmptyEl.textContent = String(total - shaded - occupied);
 
   // Turn banner
-  if (state.phase === "setup_p1") {
+  if (online.isActive() && !online.isReady()) {
+    turnDotEl.className = "w-3 h-3 rounded-full bg-gold animate-pulse";
+    turnTextEl.textContent = "Đang chờ người chơi thứ 2 vào phòng...";
+    phaseBadgeEl.textContent = "CHỜ ĐỐI THỦ";
+  } else if (state.phase === "setup_p1") {
     turnDotEl.className = "w-3 h-3 rounded-full bg-amber-400 animate-pulse";
-    turnTextEl.textContent = "Chọn vị trí: Người chơi 1 chọn quả nho xuất phát";
+    turnTextEl.textContent = online.isActive()
+      ? online.getSeat() === 1
+        ? "Chọn vị trí: Bạn (P1) chọn quả nho xuất phát"
+        : "Chọn vị trí: Đợi Người chơi 1 chọn quả nho xuất phát..."
+      : "Chọn vị trí: Người chơi 1 chọn quả nho xuất phát";
     phaseBadgeEl.textContent = "CHỌN VỊ TRÍ";
   } else if (state.phase === "setup_p2") {
     turnDotEl.className = "w-3 h-3 rounded-full bg-emerald-400 animate-pulse";
-    turnTextEl.textContent =
-      state.mode === "bot"
+    turnTextEl.textContent = online.isActive()
+      ? online.getSeat() === 2
+        ? "Chọn vị trí: Bạn (P2) chọn quả nho xuất phát (P2 đi trước!)"
+        : "Chọn vị trí: Đợi Người chơi 2 chọn quả nho xuất phát..."
+      : state.mode === "bot"
         ? "Bot đang chọn quả nho xuất phát..."
         : "Chọn vị trí: Người chơi 2 chọn quả nho xuất phát (P2 đi trước!)";
     phaseBadgeEl.textContent = "CHỌN VỊ TRÍ";
   } else if (state.phase === "play") {
     const isP1 = state.turn === 1;
     turnDotEl.className = `w-3 h-3 rounded-full ${isP1 ? "bg-amber-400" : "bg-emerald-400"} animate-pulse`;
-    turnTextEl.textContent =
-      state.mode === "bot" && state.turn === 2
+    turnTextEl.textContent = online.isActive()
+      ? state.turn === online.getSeat()
+        ? "Lượt của bạn: chọn quả nho tiếp xúc còn trống"
+        : `Đợi lượt của ${playerLabel(state.turn)}...`
+      : state.mode === "bot" && state.turn === 2
         ? "Lượt của Bot — đang tính nước đi..."
         : `Lượt của ${playerLabel(state.turn)}: chọn quả nho tiếp xúc còn trống`;
     phaseBadgeEl.textContent = "ĐANG ĐẤU";
@@ -324,11 +420,18 @@ function scheduleBotIfNeeded() {
 
 function handleNodeClick(nodeId) {
   if (isBotTurn()) return;
+  if (online.isActive()) {
+    if (!online.isReady() || state.turn !== online.getSeat()) return;
+  }
   const next = applyAction(state, nodeId);
   if (!next) return;
   state = next;
   renderAll();
-  scheduleBotIfNeeded();
+  if (online.isActive()) {
+    online.pushState(serializeState(state));
+  } else {
+    scheduleBotIfNeeded();
+  }
 }
 
 function resetGame(newMode = state.mode) {
@@ -341,9 +444,32 @@ function resetGame(newMode = state.mode) {
 }
 
 // Event listeners
-modePvpBtn.addEventListener("click", () => resetGame("pvp"));
-modeBotBtn.addEventListener("click", () => resetGame("bot"));
-restartBtn.addEventListener("click", () => resetGame(state.mode));
+modePvpBtn.addEventListener("click", () => {
+  modeOnlineBtn.classList.remove("active");
+  online.hide();
+  resetGame("pvp");
+});
+modeOnlineBtn.addEventListener("click", () => {
+  activateOnlineModeUI();
+  state = createInitialState("pvp");
+  online.show();
+  renderAll();
+});
+modeBotBtn.addEventListener("click", () => {
+  modeOnlineBtn.classList.remove("active");
+  online.hide();
+  resetGame("bot");
+});
+restartBtn.addEventListener("click", () => {
+  if (online.isActive()) {
+    resetGame("pvp");
+    if (online.isReady()) {
+      online.pushState(serializeState(state));
+    }
+  } else {
+    resetGame(state.mode);
+  }
+});
 
 rulesBtn.addEventListener("click", () => {
   rulesModal.hidden = false;
@@ -361,6 +487,10 @@ rulesModal.addEventListener("click", (e) => {
 async function init() {
   renderLinks();
   renderAll();
+  if (online.autoJoinFromUrl()) {
+    activateOnlineModeUI();
+    renderAll();
+  }
   try {
     const me = await requireSession("/login/");
     if (!me) return;

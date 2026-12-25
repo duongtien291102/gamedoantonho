@@ -1,4 +1,5 @@
 import { formatCoins, logout, requireSession } from "/shared/api.js";
+import { createOnlineRoom } from "/shared/online-room.js";
 import {
   CELL_EMPTY,
   CELL_FLOWER,
@@ -33,6 +34,7 @@ const els = {
   logoutBtn: document.getElementById("logoutBtn"),
 
   modePvpBtn: document.getElementById("modePvpBtn"),
+  modeOnlineBtn: document.getElementById("modeOnlineBtn"),
   modeBotBtn: document.getElementById("modeBotBtn"),
   botSideWrap: document.getElementById("botSideWrap"),
   sideDandelionBtn: document.getElementById("sideDandelionBtn"),
@@ -65,14 +67,100 @@ const els = {
 };
 
 let state = createInitialState();
-let mode = "pvp"; // "pvp" | "bot"
+let mode = "pvp"; // "pvp" | "bot" | "online"
 let humanSide = "dandelion"; // "dandelion" | "wind" (when mode === "bot")
 let hoveredWindDir = null;
 let botTimer = null;
 
+function serializeState(s) {
+  return {
+    grid: s.grid.map((row) => [...row]),
+    round: s.round,
+    phase: s.phase,
+    usedDirections: [...s.usedDirections],
+    winner: s.winner,
+    history: s.history.map((h) => ({ ...h })),
+    lastPlanted: s.lastPlanted ? { ...s.lastPlanted } : null,
+    lastWindDir: s.lastWindDir,
+    lastSeeds: s.lastSeeds.map((item) => ({ ...item })),
+  };
+}
+
+function deserializeState(raw) {
+  const base = createInitialState();
+  return {
+    grid: Array.isArray(raw?.grid) ? raw.grid.map((row) => [...row]) : base.grid,
+    round: raw?.round ?? base.round,
+    phase: raw?.phase ?? base.phase,
+    usedDirections: Array.isArray(raw?.usedDirections) ? [...raw.usedDirections] : [],
+    winner: raw?.winner ?? null,
+    history: Array.isArray(raw?.history) ? raw.history.map((h) => ({ ...h })) : [],
+    lastPlanted: raw?.lastPlanted ? { ...raw.lastPlanted } : null,
+    lastWindDir: raw?.lastWindDir ?? null,
+    lastSeeds: Array.isArray(raw?.lastSeeds) ? raw.lastSeeds.map((item) => ({ ...item })) : [],
+  };
+}
+
+function activateOnlineModeUI() {
+  clearBotTimer();
+  mode = "online";
+  els.modeOnlineBtn.classList.add("active");
+  els.modePvpBtn.classList.remove("active");
+  els.modeBotBtn.classList.remove("active");
+  els.botSideWrap.hidden = true;
+}
+
+const online = createOnlineRoom({
+  gameId: "dandelion",
+  anchorEl: els.modeOnlineBtn.closest(".vip-card"),
+  onEnterOnline(_seat, room) {
+    activateOnlineModeUI();
+    if (!room.state) {
+      hoveredWindDir = null;
+      state = createInitialState();
+      render();
+    }
+  },
+  onRoomUpdate(room, seat, { versionChanged }) {
+    if (room.state && versionChanged) {
+      state = deserializeState(room.state);
+      hoveredWindDir = null;
+      render();
+    } else if (seat === 1 && !room.state && room.status === "playing") {
+      state = createInitialState();
+      hoveredWindDir = null;
+      render();
+      online.pushState(serializeState(state));
+    } else {
+      render();
+    }
+  },
+  onExitOnline() {
+    if (mode === "online") {
+      mode = "pvp";
+      online.hide();
+      els.modePvpBtn.classList.add("active");
+      els.modeBotBtn.classList.remove("active");
+      els.modeOnlineBtn.classList.remove("active");
+      els.botSideWrap.hidden = true;
+      resetGame();
+    }
+  },
+});
+
 function isBotTurn() {
   if (mode !== "bot" || state.phase === PHASE_OVER) return false;
   return state.phase !== humanSide;
+}
+
+function canLocalAct(targetPhase) {
+  if (state.phase !== targetPhase || state.winner) return false;
+  if (online.isActive()) {
+    if (!online.isReady()) return false;
+    const expectedSeat = targetPhase === PHASE_DANDELION ? 1 : 2;
+    return online.getSeat() === expectedSeat;
+  }
+  return !isBotTurn();
 }
 
 function clearBotTimer() {
@@ -92,33 +180,47 @@ function scheduleBotIfNeeded() {
 
     if (state.phase === PHASE_DANDELION) {
       const move = pickDandelionMove(state);
-      if (move) applyPlantFlower(move.r, move.c);
+      if (move) applyPlantFlower(move.r, move.c, { fromBot: true });
     } else if (state.phase === PHASE_WIND) {
       const dirId = pickWindMove(state);
-      if (dirId) applyBlowWind(dirId);
+      if (dirId) applyBlowWind(dirId, { fromBot: true });
     }
   }, 480);
 }
 
-function applyPlantFlower(r, c) {
+function applyPlantFlower(r, c, { fromBot = false } = {}) {
+  if (!fromBot && online.isActive()) {
+    if (!online.isReady() || online.getSeat() !== 1) return;
+  }
   try {
     const res = plantFlower(state, r, c);
     state = res.nextState;
     hoveredWindDir = null;
     render();
-    scheduleBotIfNeeded();
+    if (online.isActive()) {
+      online.pushState(serializeState(state));
+    } else {
+      scheduleBotIfNeeded();
+    }
   } catch (err) {
     els.boardHint.textContent = err.message;
   }
 }
 
-function applyBlowWind(dirId) {
+function applyBlowWind(dirId, { fromBot = false } = {}) {
+  if (!fromBot && online.isActive()) {
+    if (!online.isReady() || online.getSeat() !== 2) return;
+  }
   try {
     const res = blowWind(state, dirId);
     state = res.nextState;
     hoveredWindDir = null;
     render();
-    scheduleBotIfNeeded();
+    if (online.isActive()) {
+      online.pushState(serializeState(state));
+    } else {
+      scheduleBotIfNeeded();
+    }
   } catch (err) {
     els.boardHint.textContent = err.message;
   }
@@ -129,7 +231,13 @@ function resetGame() {
   hoveredWindDir = null;
   state = createInitialState();
   render();
-  scheduleBotIfNeeded();
+  if (online.isActive()) {
+    if (online.isReady()) {
+      online.pushState(serializeState(state));
+    }
+  } else {
+    scheduleBotIfNeeded();
+  }
 }
 
 function renderHeaderStatus() {
@@ -139,22 +247,47 @@ function renderHeaderStatus() {
   els.coverageText.textContent = `${stats.covered} / ${stats.total} ô (trống ${stats.empty})`;
   els.coverageBar.style.width = `${Math.round((stats.covered / stats.total) * 100)}%`;
 
-  if (state.phase === PHASE_DANDELION) {
-    const botLabel = isBotTurn() ? " (Bot đang nghĩ...)" : "";
+  if (online.isActive() && !online.isReady()) {
+    els.turnBadge.className =
+      "px-4 py-1.5 rounded-full bg-gold-container/70 border border-gold/60 text-xs sm:text-sm font-extrabold text-on-gold-container inline-flex items-center gap-1.5";
+    els.turnBadge.textContent = "⏳ Đang chờ người chơi thứ 2 vào phòng...";
+    els.boardHint.textContent = "Hãy tạo phòng, ghép ngẫu nhiên hoặc chia sẻ mã phòng cho bạn bè.";
+  } else if (state.phase === PHASE_DANDELION) {
+    const suffix = online.isActive()
+      ? online.getSeat() === 1
+        ? " (Lượt của bạn)"
+        : " (Đợi đối thủ...)"
+      : isBotTurn()
+        ? " (Bot đang nghĩ...)"
+        : "";
     els.turnBadge.className =
       "px-4 py-1.5 rounded-full bg-gold-container/80 border border-gold/70 text-xs sm:text-sm font-extrabold text-on-gold-container inline-flex items-center gap-1.5";
-    els.turnBadge.textContent = `🌼 Lượt Bồ Công Anh: Trồng 1 hoa${botLabel}`;
-    els.boardHint.textContent = isBotTurn()
-      ? "Bot Bồ Công Anh đang chọn vị trí trồng hoa..."
-      : "Chọn 1 ô trống trên bàn 6×6 để trồng hoa (*).";
+    els.turnBadge.textContent = `🌼 Lượt Bồ Công Anh: Trồng 1 hoa${suffix}`;
+    els.boardHint.textContent = online.isActive()
+      ? online.getSeat() === 1
+        ? "Chọn 1 ô trống trên bàn 6×6 để trồng hoa (*)."
+        : "Đang chờ Người chơi 1 (Bồ Công Anh) trồng hoa..."
+      : isBotTurn()
+        ? "Bot Bồ Công Anh đang chọn vị trí trồng hoa..."
+        : "Chọn 1 ô trống trên bàn 6×6 để trồng hoa (*).";
   } else if (state.phase === PHASE_WIND) {
-    const botLabel = isBotTurn() ? " (Bot đang nghĩ...)" : "";
+    const suffix = online.isActive()
+      ? online.getSeat() === 2
+        ? " (Lượt của bạn)"
+        : " (Đợi đối thủ...)"
+      : isBotTurn()
+        ? " (Bot đang nghĩ...)"
+        : "";
     els.turnBadge.className =
       "px-4 py-1.5 rounded-full bg-sky-950/80 border border-sky-400/60 text-xs sm:text-sm font-extrabold text-sky-200 inline-flex items-center gap-1.5";
-    els.turnBadge.textContent = `💨 Lượt Gió: Chọn 1 hướng la bàn${botLabel}`;
-    els.boardHint.textContent = isBotTurn()
-      ? "Bot Gió đang chọn hướng thổi..."
-      : "Di chuột và bấm vào 1 hướng chưa dùng trên la bàn để thổi hạt.";
+    els.turnBadge.textContent = `💨 Lượt Gió: Chọn 1 hướng la bàn${suffix}`;
+    els.boardHint.textContent = online.isActive()
+      ? online.getSeat() === 2
+        ? "Di chuột và bấm vào 1 hướng chưa dùng trên la bàn để thổi hạt."
+        : "Đang chờ Người chơi 2 (Gió) chọn hướng thổi..."
+      : isBotTurn()
+        ? "Bot Gió đang chọn hướng thổi..."
+        : "Di chuột và bấm vào 1 hướng chưa dùng trên la bàn để thổi hạt.";
   } else {
     els.turnBadge.className =
       "px-4 py-1.5 rounded-full bg-emerald-950/80 border border-emerald-400/60 text-xs sm:text-sm font-extrabold text-emerald-200 inline-flex items-center gap-1.5";
@@ -191,7 +324,7 @@ function renderBoard() {
   const seedDistMap = new Map(
     state.lastSeeds.map((s) => [`${s.r},${s.c}`, s.dist])
   );
-  const canHumanPlant = state.phase === PHASE_DANDELION && !isBotTurn();
+  const canHumanPlant = canLocalAct(PHASE_DANDELION);
 
   const frag = document.createDocumentFragment();
   for (let r = 0; r < GRID_SIZE; r++) {
@@ -263,7 +396,7 @@ function renderCompass() {
   const unusedCount = DIRECTIONS.length - usedSet.size;
   els.compassUnusedBadge.textContent = `Còn ${unusedCount} hướng`;
 
-  const canHumanWind = state.phase === PHASE_WIND && !isBotTurn();
+  const canHumanWind = canLocalAct(PHASE_WIND);
   const frag = document.createDocumentFragment();
 
   for (const slot of COMPASS_SLOTS) {
@@ -394,16 +527,28 @@ function render() {
 function bindEvents() {
   els.modePvpBtn.addEventListener("click", () => {
     mode = "pvp";
+    online.hide();
     els.modePvpBtn.classList.add("active");
     els.modeBotBtn.classList.remove("active");
+    els.modeOnlineBtn.classList.remove("active");
     els.botSideWrap.hidden = true;
     resetGame();
   });
 
+  els.modeOnlineBtn.addEventListener("click", () => {
+    activateOnlineModeUI();
+    hoveredWindDir = null;
+    state = createInitialState();
+    online.show();
+    render();
+  });
+
   els.modeBotBtn.addEventListener("click", () => {
     mode = "bot";
+    online.hide();
     els.modeBotBtn.classList.add("active");
     els.modePvpBtn.classList.remove("active");
+    els.modeOnlineBtn.classList.remove("active");
     els.botSideWrap.hidden = false;
     resetGame();
   });
@@ -454,6 +599,14 @@ async function initAuthBar() {
   }
 }
 
-bindEvents();
-render();
-initAuthBar();
+function init() {
+  bindEvents();
+  render();
+  if (online.autoJoinFromUrl()) {
+    activateOnlineModeUI();
+    render();
+  }
+  initAuthBar();
+}
+
+init();

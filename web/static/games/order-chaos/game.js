@@ -1,4 +1,5 @@
 import { requireSession, logout, formatCoins } from "/shared/api.js";
+import { createOnlineRoom } from "/shared/online-room.js";
 import {
   ROLES,
   SYMBOLS,
@@ -16,6 +17,7 @@ const els = {
   logoutBtn: document.getElementById("logoutBtn"),
 
   modePvpBtn: document.getElementById("modePvpBtn"),
+  modeOnlineBtn: document.getElementById("modeOnlineBtn"),
   modeBotBtn: document.getElementById("modeBotBtn"),
   botRoleGroup: document.getElementById("botRoleGroup"),
   roleOrderBtn: document.getElementById("roleOrderBtn"),
@@ -50,11 +52,48 @@ const els = {
 };
 
 let gameState = createInitialState();
-let gameMode = "pvp"; // "pvp" | "bot"
+let gameMode = "pvp"; // "pvp" | "bot" | "online"
 let humanRoleInBot = ROLES.ORDER; // ROLES.ORDER | ROLES.CHAOS
 let selectedSymbol = SYMBOLS.X;
 let botTimer = null;
 let isBotThinking = false;
+
+const online = createOnlineRoom({
+  gameId: "order-chaos",
+  anchorEl: els.modeOnlineBtn.closest(".vip-card"),
+  onEnterOnline(seat, room) {
+    gameMode = "online";
+    els.modePvpBtn.classList.remove("active");
+    els.modeBotBtn.classList.remove("active");
+    els.modeOnlineBtn.classList.add("active");
+    els.botRoleGroup.hidden = true;
+    clearBotTimer();
+    gameState = room?.state ? room.state : createInitialState();
+    renderAll();
+  },
+  onRoomUpdate(room, seat, { versionChanged }) {
+    if (room.state && versionChanged) {
+      gameState = room.state;
+      renderAll();
+    } else if (seat === 1 && !room.state && room.status === "playing") {
+      online.pushState(gameState);
+    } else {
+      renderAll();
+    }
+  },
+  onExitOnline() {
+    if (gameMode === "online") {
+      setMode("pvp");
+    }
+  },
+});
+
+function isOnlineTurn() {
+  if (!online.isActive()) return true;
+  if (!online.isReady()) return false;
+  const myRole = online.getSeat() === 1 ? ROLES.ORDER : ROLES.CHAOS;
+  return gameState.turn === myRole;
+}
 
 function getBotRole() {
   return humanRoleInBot === ROLES.ORDER ? ROLES.CHAOS : ROLES.ORDER;
@@ -86,14 +125,37 @@ function resetGame() {
   clearBotTimer();
   gameState = createInitialState();
   renderAll();
+  if (online.isActive() && online.isReady()) {
+    online.pushState(gameState);
+  }
   maybeTriggerBotMove();
 }
 
 function setMode(mode) {
+  if (mode === "online") {
+    if (gameMode === "online") {
+      online.show();
+      return;
+    }
+    gameMode = "online";
+    els.modePvpBtn.classList.remove("active");
+    els.modeBotBtn.classList.remove("active");
+    els.modeOnlineBtn.classList.add("active");
+    els.botRoleGroup.hidden = true;
+    clearBotTimer();
+    gameState = createInitialState();
+    online.show();
+    renderAll();
+    return;
+  }
+
+  if (gameMode === mode && !online.isActive()) return;
   gameMode = mode;
   els.modePvpBtn.classList.toggle("active", mode === "pvp");
   els.modeBotBtn.classList.toggle("active", mode === "bot");
+  els.modeOnlineBtn.classList.remove("active");
   els.botRoleGroup.hidden = mode !== "bot";
+  online.hide();
   resetGame();
 }
 
@@ -106,10 +168,14 @@ function setHumanRole(role) {
 
 function handleCellClick(index) {
   if (gameState.winner || isBotThinking || isBotTurn()) return;
+  if (online.isActive() && !isOnlineTurn()) return;
   if (gameState.board[index] !== null) return;
 
   gameState = applyMove(gameState, index, selectedSymbol);
   renderAll();
+  if (online.isActive() && online.isReady()) {
+    online.pushState(gameState);
+  }
   maybeTriggerBotMove();
 }
 
@@ -136,7 +202,11 @@ function maybeTriggerBotMove() {
 function renderBoard() {
   const winSet = new Set(gameState.winningCells);
   const lastIdx = gameState.lastMove ? gameState.lastMove.index : -1;
-  const boardLocked = Boolean(gameState.winner) || isBotThinking || isBotTurn();
+  const boardLocked =
+    Boolean(gameState.winner) ||
+    isBotThinking ||
+    isBotTurn() ||
+    (online.isActive() && !isOnlineTurn());
 
   els.boardGrid.innerHTML = "";
 
@@ -177,12 +247,18 @@ function renderBoard() {
 function renderStatus() {
   els.moveCounter.textContent = `${gameState.moveCount} / ${TOTAL_CELLS}`;
 
-  // Labels for PvP vs Bot
+  // Labels for PvP vs Bot vs Online
   if (gameMode === "bot") {
     els.chaosPlayerLabel.textContent =
       humanRoleInBot === ROLES.CHAOS ? "Bạn" : "Bot AI";
     els.orderCard.querySelector("span").textContent =
       humanRoleInBot === ROLES.ORDER ? "Bạn" : "Bot AI";
+  } else if (online.isActive() && online.isReady()) {
+    const seat = online.getSeat();
+    els.orderCard.querySelector("span").textContent =
+      seat === 1 ? "Người chơi 1 (Bạn)" : "Người chơi 1 (Đối thủ)";
+    els.chaosPlayerLabel.textContent =
+      seat === 2 ? "Người chơi 2 (Bạn)" : "Người chơi 2 (Đối thủ)";
   } else {
     els.orderCard.querySelector("span").textContent = "Người chơi 1";
     els.chaosPlayerLabel.textContent = "Người chơi 2";
@@ -221,7 +297,10 @@ function renderStatus() {
     els.resultSubtitle.className = "text-xs sm:text-sm text-sky-100";
   } else {
     els.resultBanner.hidden = true;
-    if (isBotThinking) {
+    if (online.isActive() && !online.isReady()) {
+      els.turnStatusText.textContent = "Đang chờ đủ 2 người chơi...";
+      els.turnStatusText.className = "text-xs font-semibold text-amber-300 animate-pulse";
+    } else if (isBotThinking) {
       els.turnStatusText.textContent = "Bot đang tính nước đi...";
       els.turnStatusText.className = "text-xs font-semibold text-amber-300 animate-pulse";
     } else if (gameState.turn === ROLES.ORDER) {
@@ -290,6 +369,7 @@ function closeRulesModal() {
 
 function bindEvents() {
   els.modePvpBtn.addEventListener("click", () => setMode("pvp"));
+  els.modeOnlineBtn.addEventListener("click", () => setMode("online"));
   els.modeBotBtn.addEventListener("click", () => setMode("bot"));
   els.roleOrderBtn.addEventListener("click", () => setHumanRole(ROLES.ORDER));
   els.roleChaosBtn.addEventListener("click", () => setHumanRole(ROLES.CHAOS));
@@ -329,6 +409,7 @@ async function init() {
   if (els.adminLink) {
     els.adminLink.hidden = me.role !== "admin";
   }
+  online.autoJoinFromUrl();
 }
 
 init();

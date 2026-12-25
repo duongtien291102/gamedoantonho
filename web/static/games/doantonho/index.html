@@ -79,9 +79,9 @@
           <div class="md:col-span-4 flex flex-col items-center gap-2">
             <div class="stage-3d max-w-[240px]" id="diceCanvasHost" aria-label="Bát xúc xắc 3D Three.js"></div>
             <div class="font-mono text-xs text-gold font-bold" id="diceReadout">Xúc xắc: ? · ? · ?</div>
-            <button id="openBowlBtn" type="button" class="px-5 py-1.5 rounded-full bg-gold-container border border-gold/60 text-xs font-bold text-on-gold-container hover:bg-gold hover:text-on-gold transition">
-              Mở bát ngay
-            </button>
+            <div id="countdownPill" class="px-5 py-1.5 rounded-full bg-gold-container border border-gold/60 font-mono text-xs sm:text-sm font-extrabold text-on-gold-container">
+              Đặt cược: 15s
+            </div>
           </div>
 
           <!-- XỈU -->
@@ -126,9 +126,11 @@
         </div>
 
         <div class="flex items-center gap-2 flex-wrap ml-auto">
-          <button id="clearBetBtn" type="button" class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-dark-surface-container border border-dark-outline-variant hover:border-gold">Xóa cược</button>
-          <button id="repeatBetBtn" type="button" class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-dark-surface-container border border-gold/35 hover:border-gold">Cược lại</button>
-          <button id="confirmBetBtn" type="button" class="gold-btn px-5 py-2.5 rounded-xl text-xs sm:text-sm">Xác nhận (0 Xu)</button>
+          <button id="clearBetBtn" type="button" class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-dark-surface-container border border-dark-outline-variant hover:border-gold disabled:opacity-45 disabled:cursor-not-allowed">Xóa cược</button>
+          <button id="repeatBetBtn" type="button" class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-dark-surface-container border border-gold/35 hover:border-gold disabled:opacity-45 disabled:cursor-not-allowed">Cược lại</button>
+          <div id="totalBetPill" class="px-4 py-2.5 rounded-xl bg-gold-container/70 border border-gold/50 font-mono font-bold text-xs sm:text-sm text-on-gold-container">
+            Tổng cược: 0 xu
+          </div>
         </div>
       </div>
     </section>

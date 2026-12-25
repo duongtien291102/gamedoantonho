@@ -1,26 +1,40 @@
 import { apiRequest } from "/shared/api.js";
 
-const tabLogin = document.getElementById("tabLogin");
-const tabRegister = document.getElementById("tabRegister");
 const form = document.getElementById("authForm");
 const usernameEl = document.getElementById("username");
 const passwordEl = document.getElementById("password");
 const submitBtn = document.getElementById("submitBtn");
+const submitLabel = document.getElementById("submitLabel");
+const toggleModeBtn = document.getElementById("toggleModeBtn");
+const toggleModeLabel = document.getElementById("toggleModeLabel");
+const formTitle = document.getElementById("formTitle");
+const formSubtitle = document.getElementById("formSubtitle");
 const errorMsg = document.getElementById("errorMsg");
 
 let mode = "login";
 
-function setMode(next) {
+function applyMode(next) {
   mode = next;
   errorMsg.textContent = "";
-  tabLogin.classList.toggle("tab-active", mode === "login");
-  tabRegister.classList.toggle("tab-active", mode === "register");
-  submitBtn.textContent = mode === "login" ? "Đăng nhập" : "Tạo tài khoản";
-  passwordEl.autocomplete = mode === "login" ? "current-password" : "new-password";
+  if (mode === "login") {
+    formTitle.textContent = "Đăng nhập vào sảnh";
+    formSubtitle.textContent = "Nhập tài khoản của bạn để vào bàn Tài Xỉu ngay lập tức.";
+    submitLabel.textContent = "ĐĂNG NHẬP NGAY";
+    toggleModeLabel.textContent = "ĐĂNG KÝ & NHẬN XU ẢO";
+    passwordEl.autocomplete = "current-password";
+  } else {
+    formTitle.textContent = "Tạo tài khoản mới";
+    formSubtitle.textContent = "Tên đăng nhập 3–24 ký tự (chữ thường, số, _).";
+    submitLabel.textContent = "TẠO TÀI KHOẢN NGAY";
+    toggleModeLabel.textContent = "ĐÃ CÓ TÀI KHOẢN? ĐĂNG NHẬP";
+    passwordEl.autocomplete = "new-password";
+  }
 }
 
-tabLogin.addEventListener("click", () => setMode("login"));
-tabRegister.addEventListener("click", () => setMode("register"));
+toggleModeBtn.addEventListener("click", () => {
+  applyMode(mode === "login" ? "register" : "login");
+  usernameEl.focus();
+});
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bảng xếp hạng — Lộc Xúc Xắc VIP</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/shared/tailwind-theme.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/vip.css" />
+</head>
+<body class="bg-dark-surface text-dark-on-surface min-h-screen">
+  <div id="vipShell"></div>
+
+  <main class="max-w-[980px] mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-gold text-center tracking-wide">
+      BẢNG XẾP HẠNG CAO THỦ XU
+    </h1>
+
+    <section id="podium" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end"></section>
+
+    <section class="vip-card overflow-hidden">
+      <div id="rankList" class="divide-y divide-dark-outline-variant">
+        <div class="p-4 text-sm text-dark-on-surface-variant text-center">Đang tải bảng xếp hạng...</div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./leaderboard.js"></script>
+</body>
+</html>

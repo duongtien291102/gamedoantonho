@@ -28,12 +28,13 @@ func main() {
 	defer stop()
 
 	var (
-		mongoConn   *database.Mongo
-		authStore   auth.Store
-		walletStore wallet.Store
-		txStore     wallet.TxStore
-		roundStore  doantonho.RoundStore
-		storageMode = "memory"
+		mongoConn    *database.Mongo
+		authStore    auth.Store
+		walletStore  wallet.Store
+		txStore      wallet.TxStore
+		requestStore wallet.RequestStore
+		roundStore   doantonho.RoundStore
+		storageMode  = "memory"
 	)
 
 	if cfg.MongoURI != "" {
@@ -56,15 +57,21 @@ func main() {
 		if err != nil {
 			log.Fatalf("không thể khởi tạo index transactions MongoDB: %v", err)
 		}
+		rq, err := wallet.NewMongoRequestStore(ctx, conn.DB)
+		if err != nil {
+			log.Fatalf("không thể khởi tạo index requests MongoDB: %v", err)
+		}
 		authStore = auth.NewMongoStore(conn.DB)
 		walletStore = wallet.NewMongoStore(conn.DB, cfg.InitialBalance)
 		txStore = ts
+		requestStore = rq
 		roundStore = rs
 		storageMode = "mongodb:" + cfg.MongoDB
 	} else {
 		authStore = auth.NewMemoryStore()
 		walletStore = wallet.NewMemoryStore(cfg.InitialBalance)
 		txStore = wallet.NewMemoryTxStore()
+		requestStore = wallet.NewMemoryRequestStore()
 		roundStore = doantonho.NewMemoryRoundStore()
 	}
 
@@ -78,10 +85,18 @@ func main() {
 	authHandler := auth.NewHandler(authStore, walletStore, tokens, guard)
 	walletHandler := wallet.NewHandler(
 		walletStore,
+		txStore,
+		requestStore,
 		guard.RequireAuth,
 		func(r *http.Request) string { return auth.UsernameFromContext(r.Context()) },
+		func(r *http.Request) string {
+			if c, ok := auth.ClaimsFromContext(r.Context()); ok {
+				return string(c.Role)
+			}
+			return "player"
+		},
 	)
-	adminHandler := admin.NewHandler(authStore, walletStore, txStore, guard)
+	adminHandler := admin.NewHandler(authStore, walletStore, txStore, requestStore, guard)
 
 	registry := games.NewRegistry()
 	// Thêm game mới sau này chỉ cần đăng ký 1 dòng tại đây:

@@ -133,3 +133,27 @@ func (s *MongoStore) ensurePlayer(ctx context.Context, playerID string) (walletD
 	err := s.col.FindOneAndUpdate(qCtx, bson.M{"_id": playerID}, update, opts).Decode(&doc)
 	return doc, err
 }
+
+func (s *MongoStore) TopBalances(ctx context.Context, limit int) ([]BalanceEntry, error) {
+	if limit <= 0 {
+		limit = 20
+	}
+	qCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	opts := options.Find().
+		SetSort(bson.D{{Key: "balance", Value: -1}, {Key: "_id", Value: 1}}).
+		SetLimit(int64(limit))
+
+	cur, err := s.col.Find(qCtx, bson.M{}, opts)
+	if err != nil {
+		return nil, err
+	}
+	defer cur.Close(qCtx)
+
+	out := make([]BalanceEntry, 0, limit)
+	if err := cur.All(qCtx, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}

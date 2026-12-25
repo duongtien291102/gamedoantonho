@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Phòng riêng bạn bè — Lộc Xúc Xắc VIP</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/shared/tailwind-theme.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/vip.css" />
+</head>
+<body class="bg-dark-surface text-dark-on-surface min-h-screen">
+  <div id="vipShell"></div>
+
+  <main class="max-w-[1360px] mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <!-- Active Private Room -->
+    <section class="lg:col-span-7 felt-panel rounded-2xl p-6 flex flex-col justify-between gap-8 min-h-[420px]">
+      <div class="flex items-start justify-between gap-3 flex-wrap">
+        <div class="space-y-2">
+          <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-gold text-on-gold">
+            Phòng VIP của bạn • Đang chờ
+          </span>
+          <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-on-felt">Phòng Hội Bạn Thân</h1>
+          <p class="font-mono text-sm text-emerald-200/90">Mã phòng: <b id="activeRoomCode">LXX-204</b> &nbsp;•&nbsp; 3/8 người</p>
+        </div>
+        <button id="copyCodeBtn" type="button" class="px-3.5 py-2 rounded-xl bg-dark-surface-dim/80 border border-gold/40 text-xs font-semibold text-on-felt hover:border-gold inline-flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px]">content_copy</span>
+          <span id="copyLabel">Sao chép mã</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="rounded-xl bg-dark-surface-dim/70 border border-emerald-400/35 p-4 flex flex-col items-center gap-2">
+          <img src="/assets/avatar-default.jpg" alt="Chủ phòng" class="w-14 h-14 rounded-full object-cover border-2 border-gold" />
+          <div class="text-sm font-bold truncate max-w-full" id="hostName">Bạn</div>
+          <div class="text-xs text-gold font-semibold">Chủ phòng</div>
+        </div>
+        <div class="rounded-xl bg-dark-surface-dim/70 border border-emerald-400/35 p-4 flex flex-col items-center gap-2">
+          <img src="/assets/avatar-2.jpg" alt="Thùy Linh" class="w-14 h-14 rounded-full object-cover border-2 border-emerald-400" />
+          <div class="text-sm font-bold">Thùy Linh</div>
+          <div class="text-xs text-dark-secondary font-semibold">Sẵn sàng</div>
+        </div>
+        <div class="rounded-xl bg-dark-surface-dim/70 border border-emerald-400/35 p-4 flex flex-col items-center gap-2">
+          <img src="/assets/avatar-3.jpg" alt="Quốc Hùng" class="w-14 h-14 rounded-full object-cover border-2 border-emerald-400" />
+          <div class="text-sm font-bold">Quốc Hùng</div>
+          <div class="text-xs text-dark-secondary font-semibold">Sẵn sàng</div>
+        </div>
+        <button id="inviteBtn" type="button" class="rounded-xl border border-dashed border-gold/50 bg-dark-surface-dim/40 hover:bg-dark-surface-dim/70 p-4 flex flex-col items-center justify-center gap-2 text-gold transition">
+          <span class="material-symbols-outlined text-[28px]">person_add</span>
+          <span class="text-xs font-bold">Mời bạn</span>
+        </button>
+      </div>
+
+      <div class="pt-4 border-t border-emerald-300/20 flex items-center justify-between gap-3 flex-wrap">
+        <p class="text-xs text-emerald-100/80" id="roomInfo">Cược gợi ý: 5.000 Xu • 20 giây / phiên</p>
+        <a id="openRoomBtn" href="/games/doantonho/?room=LXX-204" class="gold-btn px-6 py-3 rounded-xl text-sm">Mở bàn ngay</a>
+      </div>
+    </section>
+
+    <!-- Join / Create Room -->
+    <aside class="lg:col-span-5 space-y-5">
+      <section class="vip-card p-5 space-y-3">
+        <h2 class="font-display font-bold text-lg text-gold">Tham gia bằng mã phòng</h2>
+        <form id="joinForm" class="flex gap-2">
+          <input id="joinCodeInput" type="text" placeholder="NHẬP MÃ (VD: LXX-204)" class="flex-1 rounded-xl bg-dark-surface-container border border-dark-outline-variant focus:border-gold text-sm font-mono uppercase px-3.5 py-2.5" />
+          <button type="submit" class="felt-btn px-4 py-2.5 rounded-xl text-sm whitespace-nowrap">Vào ngay</button>
+        </form>
+      </section>
+
+      <section class="vip-card p-5 space-y-4">
+        <h2 class="font-display font-bold text-lg text-gold">Tạo phòng riêng mới</h2>
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <button type="button" class="chip-btn chip-1k" data-bet="1000">1K</button>
+          <button type="button" class="chip-btn chip-5k active" data-bet="5000">5K</button>
+          <button type="button" class="chip-btn chip-10k" data-bet="10000">10K</button>
+          <button type="button" class="chip-btn chip-50k" data-bet="50000">50K</button>
+          <button type="button" class="chip-btn chip-100k" data-bet="100000">100K</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="rounded-xl bg-dark-surface-container border border-dark-outline-variant p-3">
+            <div class="text-[11px] text-dark-on-surface-variant">Mức cược bàn</div>
+            <div id="selectedBetText" class="font-mono font-bold text-gold text-base">5.000 Xu</div>
+          </div>
+          <div class="rounded-xl bg-dark-surface-container border border-dark-outline-variant p-3">
+            <label for="roundTimeSelect" class="text-[11px] text-dark-on-surface-variant block">Thời gian phiên</label>
+            <select id="roundTimeSelect" class="w-full bg-transparent border-0 p-0 text-sm font-semibold focus:ring-0">
+              <option value="12" class="bg-dark-surface">12 giây</option>
+              <option value="20" selected class="bg-dark-surface">20 giây</option>
+              <option value="30" class="bg-dark-surface">30 giây</option>
+            </select>
+          </div>
+        </div>
+
+        <button id="createRoomBtn" type="button" class="gold-btn w-full py-3.5 rounded-xl text-sm">
+          Tạo phòng mới
+        </button>
+      </section>
+    </aside>
+  </main>
+
+  <script type="module" src="./rooms.js"></script>
+</body>
+</html>

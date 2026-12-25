@@ -17,6 +17,10 @@ coverage.html
 *.sqlite
 *.sqlite3
 
+# Design exports & archives
+design/
+*.zip
+
 # IDE
 .vscode/
 .idea/

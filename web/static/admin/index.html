@@ -1,150 +1,123 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" class="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Quản trị Admin — Nạp xu</title>
+  <title>Quản trị Admin — Lộc Xúc Xắc VIP</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>" />
-  <link rel="stylesheet" href="/shared/base.css" />
-  <style>
-    .admin-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-top: 12px;
-    }
-    @media (max-width: 640px) {
-      .form-grid { grid-template-columns: 1fr; }
-    }
-    .input {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 0.95rem;
-    }
-    .quick-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 10px;
-    }
-    .btn-gold {
-      background: #f59e0b;
-      color: #1c1004;
-      border-color: #f59e0b;
-      padding: 10px 18px;
-    }
-    .table-wrap {
-      overflow-x: auto;
-      margin-top: 12px;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.9rem;
-    }
-    th, td {
-      text-align: left;
-      padding: 10px 8px;
-      border-bottom: 1px solid var(--border);
-    }
-    th { color: var(--muted); font-weight: 600; }
-    .status-ok { color: var(--success); font-weight: 600; }
-    .status-err { color: var(--danger); font-weight: 600; }
-  </style>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/shared/tailwind-theme.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/vip.css" />
 </head>
-<body>
-  <div class="container">
-    <header class="topbar">
-      <a class="brand" href="/">← Sảnh game</a>
-      <div class="wallet-bar">
-        <span class="badge">ADMIN</span>
-        <span class="balance-pill" id="adminName">--</span>
-        <button class="btn" id="logoutBtn" type="button">Đăng xuất</button>
+<body class="bg-dark-surface text-dark-on-surface min-h-screen">
+  <div id="vipShell"></div>
+
+  <main class="max-w-[1360px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Top-up Form -->
+    <section class="vip-card p-6 border-gold/60 space-y-4">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div>
+          <h1 class="font-display font-extrabold text-xl text-gold">Nạp xu cho người chơi</h1>
+          <p class="text-xs text-dark-on-surface-variant">Chọn tài khoản bên dưới hoặc nhập trực tiếp username.</p>
+        </div>
+        <button id="logoutBtn" type="button" class="px-3.5 py-1.5 rounded-full text-xs font-bold border border-dark-error/50 text-dark-error">Đăng xuất</button>
       </div>
-    </header>
 
-    <main class="admin-stack">
-      <section class="card">
-        <h1 style="font-size: 1.3rem;">Nạp xu cho người chơi</h1>
-        <p class="muted">Chọn người chơi từ danh sách bên dưới hoặc nhập trực tiếp username.</p>
-
-        <form id="topupForm">
-          <div class="form-grid">
-            <div>
-              <label for="targetUser" class="muted">Tài khoản nhận xu</label>
-              <input id="targetUser" class="input" type="text" placeholder="vd: player01" required />
-            </div>
-            <div>
-              <label for="amountInput" class="muted">Số xu nạp</label>
-              <input id="amountInput" class="input" type="number" min="1" step="1" value="1000" required />
-            </div>
+      <form id="topupForm" class="space-y-3">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label for="targetUser" class="text-xs text-dark-on-surface-variant">Tài khoản nhận xu</label>
+            <input id="targetUser" type="text" placeholder="vd: player01" required
+              class="w-full mt-1 rounded-xl bg-dark-surface-container border border-dark-outline-variant focus:border-gold text-sm px-3.5 py-2.5" />
           </div>
-
-          <div style="margin-top: 12px;">
-            <label for="noteInput" class="muted">Ghi chú (tuỳ chọn)</label>
-            <input id="noteInput" class="input" type="text" placeholder="vd: Nạp qua chuyển khoản" />
+          <div>
+            <label for="amountInput" class="text-xs text-dark-on-surface-variant">Số xu nạp</label>
+            <input id="amountInput" type="number" min="1" step="1" value="1000" required
+              class="w-full mt-1 rounded-xl bg-dark-surface-container border border-dark-outline-variant focus:border-gold text-sm font-mono px-3.5 py-2.5" />
           </div>
-
-          <div class="quick-row">
-            <button class="btn quick-amt" data-amt="500" type="button">+500</button>
-            <button class="btn quick-amt" data-amt="1000" type="button">+1.000</button>
-            <button class="btn quick-amt" data-amt="5000" type="button">+5.000</button>
-            <button class="btn quick-amt" data-amt="10000" type="button">+10.000</button>
-            <button class="btn btn-gold" id="topupBtn" type="submit" style="margin-left: auto;">Nạp xu ngay</button>
+          <div>
+            <label for="noteInput" class="text-xs text-dark-on-surface-variant">Ghi chú (tuỳ chọn)</label>
+            <input id="noteInput" type="text" placeholder="vd: Cấp xu sự kiện"
+              class="w-full mt-1 rounded-xl bg-dark-surface-container border border-dark-outline-variant focus:border-gold text-sm px-3.5 py-2.5" />
           </div>
-          <p id="topupMsg" style="margin-top: 10px; min-height: 22px;"></p>
-        </form>
-      </section>
+        </div>
 
-      <section class="card">
-        <h2 style="font-size: 1.1rem;">Danh sách tài khoản</h2>
-        <div class="table-wrap">
-          <table>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" class="quick-amt px-3 py-1.5 rounded-lg bg-dark-surface-container border border-gold/30 text-xs font-mono hover:border-gold" data-amt="1000">+1.000</button>
+          <button type="button" class="quick-amt px-3 py-1.5 rounded-lg bg-dark-surface-container border border-gold/30 text-xs font-mono hover:border-gold" data-amt="5000">+5.000</button>
+          <button type="button" class="quick-amt px-3 py-1.5 rounded-lg bg-dark-surface-container border border-gold/30 text-xs font-mono hover:border-gold" data-amt="10000">+10.000</button>
+          <button type="button" class="quick-amt px-3 py-1.5 rounded-lg bg-dark-surface-container border border-gold/30 text-xs font-mono hover:border-gold" data-amt="50000">+50.000</button>
+          <button id="topupBtn" type="submit" class="gold-btn px-5 py-2.5 rounded-xl text-sm ml-auto">Nạp xu ngay</button>
+        </div>
+        <p id="topupMsg" class="text-xs min-h-[18px]"></p>
+      </form>
+    </section>
+
+    <!-- Pending Topup Requests -->
+    <section class="vip-card p-6 space-y-3">
+      <h2 class="font-display font-bold text-lg text-gold">Yêu cầu xin cấp xu từ người chơi</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left text-xs text-dark-on-surface-variant border-b border-dark-outline-variant">
+              <th class="py-2 pr-3">#</th>
+              <th class="py-2 pr-3">Người chơi</th>
+              <th class="py-2 pr-3">Số xu</th>
+              <th class="py-2 pr-3">Ghi chú</th>
+              <th class="py-2 pr-3">Trạng thái</th>
+              <th class="py-2 text-right">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="reqBody" class="divide-y divide-dark-outline-variant">
+            <tr><td colspan="6" class="py-4 text-dark-on-surface-variant">Đang tải...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <section class="vip-card p-6 space-y-3">
+        <h2 class="font-display font-bold text-lg text-gold">Danh sách tài khoản</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
             <thead>
-              <tr>
-                <th>Username</th>
-                <th>Quyền</th>
-                <th>Số dư hiện tại</th>
-                <th>Thao tác</th>
+              <tr class="text-left text-xs text-dark-on-surface-variant border-b border-dark-outline-variant">
+                <th class="py-2 pr-3">Username</th>
+                <th class="py-2 pr-3">Quyền</th>
+                <th class="py-2 pr-3">Số dư</th>
+                <th class="py-2 text-right">Chọn</th>
               </tr>
             </thead>
-            <tbody id="usersBody">
-              <tr><td colspan="4" class="muted">Đang tải...</td></tr>
+            <tbody id="usersBody" class="divide-y divide-dark-outline-variant">
+              <tr><td colspan="4" class="py-4 text-dark-on-surface-variant">Đang tải...</td></tr>
             </tbody>
           </table>
         </div>
       </section>
 
-      <section class="card">
-        <h2 style="font-size: 1.1rem;">Lịch sử nạp xu gần nhất</h2>
-        <div class="table-wrap">
-          <table>
+      <section class="vip-card p-6 space-y-3">
+        <h2 class="font-display font-bold text-lg text-gold">Lịch sử nạp xu gần nhất</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
             <thead>
-              <tr>
-                <th>#</th>
-                <th>Người nhận</th>
-                <th>Số xu</th>
-                <th>Số dư sau nạp</th>
-                <th>Ghi chú</th>
+              <tr class="text-left text-xs text-dark-on-surface-variant border-b border-dark-outline-variant">
+                <th class="py-2 pr-3">#</th>
+                <th class="py-2 pr-3">Người nhận</th>
+                <th class="py-2 pr-3">Số xu</th>
+                <th class="py-2 pr-3">Sau nạp</th>
+                <th class="py-2">Ghi chú</th>
               </tr>
             </thead>
-            <tbody id="txBody">
-              <tr><td colspan="5" class="muted">Chưa có giao dịch nào.</td></tr>
+            <tbody id="txBody" class="divide-y divide-dark-outline-variant">
+              <tr><td colspan="5" class="py-4 text-dark-on-surface-variant">Đang tải...</td></tr>
             </tbody>
           </table>
         </div>
       </section>
-    </main>
-  </div>
+    </div>
+  </main>
 
   <script type="module" src="./admin.js"></script>
 </body>

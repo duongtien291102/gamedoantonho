@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Luật chơi &amp; Cài đặt — Lộc Xúc Xắc VIP</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/shared/tailwind-theme.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/vip.css" />
+</head>
+<body class="bg-dark-surface text-dark-on-surface min-h-screen">
+  <div id="vipShell"></div>
+
+  <main class="max-w-[1360px] mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <section class="lg:col-span-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h1 class="font-display font-bold text-lg text-gold">Âm thanh &amp; Giao diện</h1>
+        <button id="logoutBtn" type="button" class="px-3.5 py-1.5 rounded-full text-xs font-bold border border-dark-error/50 text-dark-error hover:bg-red-950/50">
+          Đăng xuất
+        </button>
+      </div>
+
+      <div class="vip-card divide-y divide-dark-outline-variant" id="toggleList"></div>
+    </section>
+
+    <section class="lg:col-span-7 space-y-4">
+      <h2 class="font-display font-bold text-lg text-gold">Luật chơi &amp; Tỷ lệ thưởng</h2>
+      <div class="vip-card divide-y divide-dark-outline-variant text-sm">
+        <div class="px-5 py-3.5 flex justify-between items-center">
+          <span>Tài (Tổng 3 viên xúc xắc từ 11 – 17, trừ Bão)</span>
+          <span class="font-mono font-bold text-dark-tertiary">1 : 1</span>
+        </div>
+        <div class="px-5 py-3.5 flex justify-between items-center">
+          <span>Xỉu (Tổng 3 viên xúc xắc từ 4 – 10, trừ Bão)</span>
+          <span class="font-mono font-bold text-dark-secondary">1 : 1</span>
+        </div>
+        <div class="px-5 py-3.5 flex justify-between items-center">
+          <span>Chẵn / Lẻ (trừ Bão)</span>
+          <span class="font-mono font-bold text-gold">1 : 1</span>
+        </div>
+        <div class="px-5 py-3.5 flex justify-between items-center">
+          <span>Cặp đồng nhất (2 viên giống nhau)</span>
+          <span class="font-mono font-bold text-gold">1 : 10</span>
+        </div>
+        <div class="px-5 py-3.5 flex justify-between items-center">
+          <span>Hai xúc xắc (Pair cụ thể)</span>
+          <span class="font-mono font-bold text-gold">1 : 5</span>
+        </div>
+        <div class="px-5 py-3.5 flex justify-between items-center">
+          <span>Bão bất kỳ (3 viên giống nhau)</span>
+          <span class="font-mono font-bold text-gold">1 : 30</span>
+        </div>
+        <div class="px-5 py-3.5 flex justify-between items-center">
+          <span>Bộ ba cụ thể (111 – 666)</span>
+          <span class="font-mono font-bold text-gold">1 : 180</span>
+        </div>
+        <div class="px-5 py-3.5 flex justify-between items-center">
+          <span>Tổng điểm chính xác (4 – 17)</span>
+          <span class="font-mono font-bold text-gold">6:1 → 60:1</span>
+        </div>
+        <div class="px-5 py-3.5 flex justify-between items-center">
+          <span>Đơn / Đôi / Ba mặt cụ thể</span>
+          <span class="font-mono font-bold text-gold">1:1 / 2:1 / 3:1</span>
+        </div>
+      </div>
+      <p class="text-xs text-dark-on-surface-variant">
+        Lưu ý: Trò chơi sử dụng Xu ảo do Admin cấp cho mục đích giải trí cùng bạn bè, không có giá trị quy đổi tiền thật.
+      </p>
+    </section>
+  </main>
+
+  <script type="module" src="./settings.js"></script>
+</body>
+</html>

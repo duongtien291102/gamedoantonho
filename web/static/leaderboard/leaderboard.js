@@ -1,0 +1,82 @@
+import { apiRequest, formatCoins } from "/shared/api.js";
+import { escapeHtml, mountVipShell } from "/shared/shell.js";
+
+const podiumEl = document.getElementById("podium");
+const rankListEl = document.getElementById("rankList");
+
+const AVATARS = ["/assets/avatar-2.jpg", "/assets/avatar-3.jpg", "/assets/avatar-default.jpg"];
+
+function podiumCard(entry, rank, style) {
+  if (!entry) return `<div></div>`;
+  const avatar = AVATARS[(rank - 1) % AVATARS.length];
+  return `
+    <article class="vip-card p-6 text-center space-y-3 ${style.card}">
+      <div class="font-mono font-extrabold ${style.rankCls}">#${rank}</div>
+      ${rank === 1 ? `<span class="material-symbols-outlined text-gold text-[28px]">workspace_premium</span>` : ""}
+      <img src="${avatar}" alt="${escapeHtml(entry.username)}" class="${style.img} mx-auto rounded-full object-cover border-4 ${style.ring}" />
+      <div class="font-display font-bold text-lg truncate">${escapeHtml(entry.username)}</div>
+      <div class="font-mono font-extrabold ${style.balCls}">${formatCoins(entry.balance)}</div>
+    </article>
+  `;
+}
+
+async function init() {
+  const me = await mountVipShell("leaderboard");
+  if (!me) return;
+
+  const { leaderboard } = await apiRequest("/api/leaderboard");
+  const list = leaderboard || [];
+
+  const first = list[0];
+  const second = list[1];
+  const third = list[2];
+
+  podiumEl.innerHTML = [
+    podiumCard(second, 2, {
+      card: "border-emerald-400/50 order-2 md:order-1",
+      rankCls: "text-dark-secondary text-sm",
+      img: "w-16 h-16",
+      ring: "border-dark-secondary",
+      balCls: "text-dark-secondary text-lg",
+    }),
+    podiumCard(first, 1, {
+      card: "border-gold bg-gold-container/35 md:py-8 order-1 md:order-2 shadow-xl",
+      rankCls: "text-gold text-base",
+      img: "w-20 h-20",
+      ring: "border-gold",
+      balCls: "text-gold text-2xl",
+    }),
+    podiumCard(third, 3, {
+      card: "border-amber-600/50 order-3",
+      rankCls: "text-amber-400 text-sm",
+      img: "w-16 h-16",
+      ring: "border-amber-500",
+      balCls: "text-amber-300 text-lg",
+    }),
+  ].join("");
+
+  const rest = list.slice(3);
+  if (rest.length === 0) {
+    rankListEl.innerHTML = `<div class="p-4 text-sm text-dark-on-surface-variant text-center">${list.length === 0 ? "Chưa có dữ liệu xếp hạng." : "Mới có Top " + list.length + " cao thủ."}</div>`;
+    return;
+  }
+
+  rankListEl.innerHTML = rest
+    .map((u, idx) => {
+      const rank = String(idx + 4).padStart(2, "0");
+      return `
+        <div class="px-5 py-3.5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-4">
+            <span class="font-mono text-sm text-dark-on-surface-variant w-7">${rank}</span>
+            <span class="font-bold text-sm">${escapeHtml(u.username)}</span>
+          </div>
+          <span class="font-mono font-bold text-sm text-gold">${formatCoins(u.balance)}</span>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+init().catch((err) => {
+  rankListEl.innerHTML = `<div class="p-4 text-sm text-dark-error text-center">${err.message}</div>`;
+});

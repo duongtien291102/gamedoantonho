@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>06. Row Call — Bạn Chọn Hàng, Tôi Chọn Ô</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/shared/tailwind-theme.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/vip.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="bg-dark-surface text-dark-on-surface min-h-screen flex flex-col">
+  <!-- Minimal Game Header (matching doantonho) -->
+  <header class="w-full bg-dark-surface-dim/95 border-b border-gold/30 sticky top-0 z-30">
+    <div class="max-w-[1400px] mx-auto px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-3">
+        <a href="/" class="px-3 py-1.5 rounded-full bg-dark-surface-container border border-gold/30 hover:border-gold text-xs font-bold inline-flex items-center gap-1">
+          ← Về sảnh
+        </a>
+        <span class="w-8 h-8 rounded-lg bg-gold-container/70 border border-gold/60 hidden sm:inline-flex items-center justify-center text-base">🎯</span>
+        <span class="font-display font-extrabold text-sm sm:text-base text-gold tracking-wide" id="tableTitle">06. ROW CALL — BẠN CHỌN HÀNG, TÔI CHỌN Ô</span>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <div class="px-3.5 py-1.5 rounded-full bg-gold-container/70 border border-gold/60 font-mono font-bold text-xs sm:text-sm text-on-gold-container flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-gold text-[16px]">monetization_on</span>
+          <span id="balance">-- xu</span>
+        </div>
+        <a href="/admin/" id="adminLink" hidden class="px-3 py-1.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/50">Admin</a>
+        <a href="/profile/" class="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full bg-dark-surface-container border border-gold/30">
+          <img src="/assets/avatar-default.jpg" alt="user" class="w-6 h-6 rounded-full object-cover border border-gold/50" />
+          <span id="userName" class="text-xs font-semibold">--</span>
+        </a>
+        <button id="logoutBtn" type="button" title="Đăng xuất" class="px-3 py-1.5 rounded-full bg-dark-surface-container hover:bg-tai/20 text-dark-on-surface-variant hover:text-dark-error border border-gold/25 hover:border-tai/60 text-xs font-bold inline-flex items-center gap-1 transition whitespace-nowrap">
+          <span class="material-symbols-outlined text-[15px]">logout</span>
+          <span class="hidden sm:inline">Đăng xuất</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-[1200px] w-full mx-auto px-4 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <!-- Left 8 Cols: Arena -->
+    <section class="lg:col-span-8 vip-card p-4 sm:p-6 border-gold/50 space-y-5">
+      <!-- Top Controls: Mode + Actions -->
+      <div class="flex items-center justify-between gap-3 flex-wrap">
+        <div class="inline-flex rounded-xl bg-dark-surface-container p-1 border border-gold/25 gap-1">
+          <button type="button" id="modeBotBtn" data-mode="bot" class="mode-btn active px-3.5 py-1.5 rounded-lg text-xs font-bold border border-transparent transition">
+            🤖 Đấu với Bot
+          </button>
+          <button type="button" id="modePvpBtn" data-mode="pvp" class="mode-btn px-3.5 py-1.5 rounded-lg text-xs font-bold border border-transparent text-dark-on-surface-variant hover:text-white transition">
+            👥 2 Người cùng máy
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" id="rulesBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-dark-surface-container border border-gold/35 hover:border-gold inline-flex items-center gap-1.5 transition">
+            <span class="material-symbols-outlined text-[16px] text-gold">menu_book</span>
+            Xem luật chơi
+          </button>
+          <button type="button" id="resetBtn" class="gold-btn px-4 py-2 rounded-xl text-xs inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[16px]">refresh</span>
+            Chơi lại
+          </button>
+        </div>
+      </div>
+
+      <!-- Clear Phase Banner -->
+      <div id="phaseBanner" class="phase-banner rounded-2xl bg-dark-surface-container border border-gold/40 px-4 py-3.5 flex items-center justify-between gap-3 flex-wrap">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span id="phaseBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-extrabold bg-gold-container text-on-gold-container border border-gold/60">
+              PHA A
+            </span>
+            <span id="turnBadge" class="text-xs font-mono text-dark-on-surface-variant">Lượt 1</span>
+          </div>
+          <p id="phaseTitle" class="font-display font-bold text-sm sm:text-base text-white">
+            P1 (X) chọn 1 Hàng (H1–H4) hoặc Cột (C1–C4)
+          </p>
+          <p id="phaseSubtitle" class="text-xs text-dark-on-surface-variant">
+            Sau đó đối thủ sẽ chọn ô trống trên hàng/cột đó để đặt quân X cho bạn.
+          </p>
+        </div>
+
+        <div id="activeSymbolPill" class="px-4 py-2 rounded-xl bg-dark-surface-dim border border-gold/30 font-display font-extrabold text-lg text-dark-tertiary">
+          Quân: X
+        </div>
+      </div>
+
+      <!-- 4x4 Board with H1..H4 & C1..C4 selectors -->
+      <div class="felt-panel rounded-2xl p-4 sm:p-6 flex flex-col items-center gap-4">
+        <div id="boardShell" class="board-shell" aria-label="Bàn cờ Row Call 4x4"></div>
+        <p id="boardHint" class="text-xs text-emerald-200/85 text-center min-h-[18px]">
+          Bấm vào nút H1–H4 hoặc C1–C4 còn ô trống để bắt đầu lượt.
+        </p>
+      </div>
+    </section>
+
+    <!-- Right 4 Cols: Scoreboard & History -->
+    <aside class="lg:col-span-4 flex flex-col gap-4">
+      <!-- Scoreboard -->
+      <div class="vip-card p-4 border-gold/40 space-y-3">
+        <h2 class="font-display font-extrabold text-sm text-gold flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[18px]">leaderboard</span>
+          BẢNG TỈ SỐ
+        </h2>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="rounded-xl bg-dark-surface-container border border-rose-400/30 p-3">
+            <div class="text-[11px] font-bold text-dark-tertiary" id="p1Label">P1 (X)</div>
+            <div id="scoreX" class="font-mono font-extrabold text-2xl text-white mt-1">0</div>
+          </div>
+          <div class="rounded-xl bg-dark-surface-container border border-gold/25 p-3">
+            <div class="text-[11px] font-bold text-gold">HÒA</div>
+            <div id="scoreDraw" class="font-mono font-extrabold text-2xl text-white mt-1">0</div>
+          </div>
+          <div class="rounded-xl bg-dark-surface-container border border-emerald-400/30 p-3">
+            <div class="text-[11px] font-bold text-dark-secondary" id="p2Label">Bot (O)</div>
+            <div id="scoreO" class="font-mono font-extrabold text-2xl text-white mt-1">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Rule Reminder -->
+      <div class="vip-card p-4 border-gold/30 space-y-2 text-xs text-dark-on-surface-variant">
+        <div class="font-display font-bold text-gold text-xs">TÓM TẮT LUẬT CHƠI</div>
+        <ul class="space-y-1.5 list-disc pl-4">
+          <li><strong>Pha A:</strong> Người đang giữ lượt chọn 1 hàng (<code class="text-gold">H1–H4</code>) hoặc cột (<code class="text-gold">C1–C4</code>) còn ô trống.</li>
+          <li><strong>Pha B:</strong> Đối thủ chọn ô trống trên hàng/cột đó để đặt quân cho người giữ lượt, rồi đổi vai.</li>
+          <li><strong>Thắng:</strong> Tạo được <strong>3 quân liên tiếp</strong> theo hàng <strong>ngang</strong> hoặc <strong>dọc</strong> (không tính chéo).</li>
+        </ul>
+      </div>
+
+      <!-- Move History -->
+      <div class="vip-card p-4 border-gold/35 flex flex-col gap-2.5 max-h-[340px]">
+        <div class="flex items-center justify-between">
+          <h2 class="font-display font-extrabold text-sm text-gold flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[18px]">history</span>
+            NHẬT KÝ NƯỚC ĐI
+          </h2>
+          <span id="moveCountBadge" class="text-[11px] font-mono text-dark-on-surface-variant">0 nước</span>
+        </div>
+        <div id="moveHistory" class="flex-1 overflow-y-auto space-y-1.5 text-xs pr-1">
+          <p class="text-dark-on-surface-variant/70 italic">Chưa có nước đi nào.</p>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Rules Modal -->
+  <div id="rulesModal" hidden class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="vip-card max-w-lg w-full p-5 sm:p-6 border-gold/60 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-gold/25 pb-3">
+        <h3 class="font-display font-extrabold text-base sm:text-lg text-gold">
+          🎯 Luật chơi 06. Row Call
+        </h3>
+        <button type="button" id="closeRulesBtn" class="p-1.5 rounded-lg bg-dark-surface-container hover:border-gold border border-gold/25 text-dark-on-surface-variant hover:text-white">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm text-dark-on-surface-variant leading-relaxed">
+        <p>
+          <strong>Row Call</strong> là trò chơi đấu trí trên bàn <strong>4×4</strong> nơi bạn không tự đặt quân vào ô mình muốn — bạn chọn <em>hàng hoặc cột</em>, còn đối thủ sẽ quyết định <em>ô cụ thể</em>!
+        </p>
+        <div class="rounded-xl bg-dark-surface-container border border-gold/25 p-3 space-y-2">
+          <p><strong class="text-gold">1. Hai pha trong mỗi lượt:</strong></p>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>Pha A (Chọn hàng/cột):</strong> Người giữ lượt (P1 = <span class="text-dark-tertiary font-bold">X</span>, P2 = <span class="text-dark-secondary font-bold">O</span>) chọn một hàng (<code>H1..H4</code>) hoặc cột (<code>C1..C4</code>) còn ít nhất 1 ô trống.</li>
+            <li><strong>Pha B (Đối thủ chọn ô):</strong> Đối thủ chọn một ô trống bất kỳ trên hàng/cột vừa được chọn để đặt quân của người giữ lượt. Sau đó hai bên đổi vai.</li>
+          </ul>
+        </div>
+        <div class="rounded-xl bg-dark-surface-container border border-gold/25 p-3 space-y-1">
+          <p><strong class="text-gold">2. Điều kiện thắng &amp; hòa:</strong></p>
+          <ul class="list-disc pl-5 space-y-1">
+            <li>Người đầu tiên có <strong>3 quân liên tiếp theo hàng ngang hoặc cột dọc</strong> sẽ thắng ngay lập tức.</li>
+            <li><strong>Lưu ý:</strong> Đường chéo <strong>không</strong> được tính là thắng!</li>
+            <li>Nếu cả 16 ô đều đầy mà chưa có ai thắng thì ván đấu <strong>Hòa</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-1">
+        <button type="button" id="confirmRulesBtn" class="gold-btn px-5 py-2 rounded-xl text-xs">
+          Đã hiểu, vào chơi!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

@@ -1,0 +1,230 @@
+/* Mode & Role tabs */
+.mode-tab,
+.role-tab {
+  color: #d6c5b8;
+}
+
+.mode-tab.active,
+.role-tab.active {
+  background: linear-gradient(180deg, #facc15 0%, #eab308 55%, #b45309 100%);
+  color: #1c1004;
+  box-shadow: 0 2px 8px rgba(234, 179, 8, 0.25);
+}
+
+/* Active Player Card highlight */
+.player-card.active-order {
+  border-color: rgba(234, 179, 8, 0.85);
+  box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.35), 0 8px 20px rgba(234, 179, 8, 0.12);
+}
+
+.player-card.active-chaos {
+  border-color: rgba(56, 189, 248, 0.85);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35), 0 8px 20px rgba(56, 189, 248, 0.12);
+}
+
+/* Symbol Selector Buttons */
+.sym-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: 1.5px solid #4a362d;
+  background: #19100d;
+  color: #d6c5b8;
+  transition: transform 100ms ease, border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  cursor: pointer;
+}
+
+.sym-btn:hover {
+  border-color: rgba(234, 179, 8, 0.6);
+}
+
+.sym-btn:active {
+  transform: scale(0.97);
+}
+
+.sym-btn .sym-glyph {
+  font-family: "Be Vietnam Pro", sans-serif;
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.sym-btn.sym-x .sym-glyph {
+  color: #fb7185;
+}
+
+.sym-btn.sym-o .sym-glyph {
+  color: #34d399;
+}
+
+.sym-btn.sym-x.active {
+  border-color: #fb7185;
+  background: rgba(220, 38, 38, 0.18);
+  color: #fff1f2;
+  box-shadow: 0 0 14px rgba(251, 113, 133, 0.25);
+}
+
+.sym-btn.sym-o.active {
+  border-color: #34d399;
+  background: rgba(5, 150, 105, 0.2);
+  color: #ecfdf5;
+  box-shadow: 0 0 14px rgba(52, 211, 153, 0.25);
+}
+
+/* 6x6 Board */
+.board-shell {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.board-col-labels {
+  display: grid;
+  grid-template-columns: 20px repeat(6, minmax(44px, 64px));
+  gap: 6px;
+  text-align: center;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(234, 179, 8, 0.75);
+}
+
+.board-with-rows {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.board-row-labels {
+  display: grid;
+  grid-template-rows: repeat(6, minmax(44px, 64px));
+  gap: 6px;
+  width: 20px;
+  align-items: center;
+  justify-items: center;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(234, 179, 8, 0.75);
+}
+
+.board-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(44px, 64px));
+  grid-template-rows: repeat(6, minmax(44px, 64px));
+  gap: 6px;
+}
+
+.cell-btn {
+  position: relative;
+  border-radius: 12px;
+  background: rgba(18, 11, 9, 0.84);
+  border: 1.5px solid rgba(234, 179, 8, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Be Vietnam Pro", sans-serif;
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1;
+  user-select: none;
+  cursor: pointer;
+  transition: transform 100ms ease, border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.cell-btn:hover:not(:disabled) {
+  border-color: rgba(234, 179, 8, 0.8);
+  background: rgba(41, 28, 23, 0.92);
+  transform: translateY(-1px);
+}
+
+.cell-btn:disabled {
+  cursor: default;
+}
+
+.cell-btn.cell-x {
+  color: #fb7185;
+  text-shadow: 0 0 12px rgba(251, 113, 133, 0.35);
+}
+
+.cell-btn.cell-o {
+  color: #34d399;
+  text-shadow: 0 0 12px rgba(52, 211, 153, 0.35);
+}
+
+.cell-btn.last-move {
+  border-color: rgba(234, 179, 8, 0.95);
+  box-shadow: inset 0 0 0 1px rgba(234, 179, 8, 0.45);
+}
+
+.cell-btn.winning-cell {
+  background: rgba(234, 179, 8, 0.22);
+  border-color: #facc15;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.5), inset 0 0 0 1px #fde047;
+  animation: winPulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes winPulse {
+  from {
+    transform: scale(1);
+    box-shadow: 0 0 12px rgba(250, 204, 21, 0.4);
+  }
+  to {
+    transform: scale(1.04);
+    box-shadow: 0 0 22px rgba(250, 204, 21, 0.75);
+  }
+}
+
+/* Ghost preview on hover for empty cells */
+.cell-btn.empty-cell::after {
+  content: attr(data-preview);
+  opacity: 0;
+  font-size: 20px;
+  transition: opacity 120ms ease;
+}
+
+.cell-btn.empty-cell[data-preview="X"]::after {
+  color: rgba(251, 113, 133, 0.35);
+}
+
+.cell-btn.empty-cell[data-preview="O"]::after {
+  color: rgba(52, 211, 153, 0.35);
+}
+
+.cell-btn.empty-cell:hover:not(:disabled)::after {
+  opacity: 1;
+}
+
+/* Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(7, 4, 3, 0.78);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 520px) {
+  .board-col-labels {
+    grid-template-columns: 16px repeat(6, minmax(38px, 1fr));
+    gap: 4px;
+  }
+  .board-row-labels {
+    grid-template-rows: repeat(6, minmax(38px, 46px));
+    gap: 4px;
+    width: 16px;
+  }
+  .board-grid {
+    grid-template-columns: repeat(6, minmax(38px, 46px));
+    grid-template-rows: repeat(6, minmax(38px, 46px));
+    gap: 4px;
+  }
+  .cell-btn {
+    font-size: 20px;
+    border-radius: 9px;
+  }
+}

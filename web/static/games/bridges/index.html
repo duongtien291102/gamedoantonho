@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>03. Bridges — Bắc Cầu | Lộc Xúc Xắc VIP</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌉</text></svg>" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/shared/tailwind-theme.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/vip.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="bg-dark-surface text-dark-on-surface min-h-screen flex flex-col">
+  <!-- Minimal Game Header -->
+  <header class="w-full bg-dark-surface-dim/95 border-b border-gold/30 sticky top-0 z-30">
+    <div class="max-w-[1400px] mx-auto px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-3">
+        <a href="/" class="px-3 py-1.5 rounded-full bg-dark-surface-container border border-gold/30 hover:border-gold text-xs font-bold inline-flex items-center gap-1 transition">
+          ← Về sảnh
+        </a>
+        <div class="w-8 h-8 rounded-lg bg-gold-container/80 border border-gold/60 hidden sm:flex items-center justify-center text-lg">
+          🌉
+        </div>
+        <span class="font-display font-extrabold text-sm sm:text-base text-gold tracking-wide">03. BRIDGES — BẮC CẦU</span>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <div class="px-3.5 py-1.5 rounded-full bg-gold-container/70 border border-gold/60 font-mono font-bold text-xs sm:text-sm text-on-gold-container flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-gold text-[16px]">monetization_on</span>
+          <span id="balance">-- xu</span>
+        </div>
+        <a href="/admin/" id="adminLink" hidden class="px-3 py-1.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/50">Admin</a>
+        <a href="/profile/" class="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full bg-dark-surface-container border border-gold/30">
+          <img src="/assets/avatar-default.jpg" alt="user" class="w-6 h-6 rounded-full object-cover border border-gold/50" />
+          <span id="userName" class="text-xs font-semibold">--</span>
+        </a>
+        <button id="logoutBtn" type="button" title="Đăng xuất" class="px-3 py-1.5 rounded-full bg-dark-surface-container hover:bg-tai/20 text-dark-on-surface-variant hover:text-dark-error border border-gold/25 hover:border-tai/60 text-xs font-bold inline-flex items-center gap-1 transition whitespace-nowrap">
+          <span class="material-symbols-outlined text-[15px]">logout</span>
+          <span class="hidden sm:inline">Đăng xuất</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-[1400px] w-full mx-auto px-4 py-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <!-- Left 9 Cols: Map & Controls -->
+    <section class="lg:col-span-9 flex flex-col gap-3">
+      <!-- Top Control & Score Bar -->
+      <div class="vip-card p-3 sm:p-4 border-gold/50 flex flex-wrap items-center justify-between gap-3">
+        <!-- Mode & Difficulty -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="inline-flex rounded-xl bg-dark-surface-container p-1 border border-gold/25" role="group" aria-label="Chế độ chơi">
+            <button id="modeBotBtn" type="button" class="mode-tab active px-3 py-1.5 rounded-lg text-xs font-bold transition">
+              🤖 Đấu với Bot
+            </button>
+            <button id="modePvpBtn" type="button" class="mode-tab px-3 py-1.5 rounded-lg text-xs font-bold transition">
+              👥 2 Người cùng máy
+            </button>
+          </div>
+
+          <div id="difficultyWrap" class="inline-flex rounded-xl bg-dark-surface-container p-1 border border-gold/25" role="group" aria-label="Độ khó Bot">
+            <button id="diffEasyBtn" type="button" class="diff-tab px-2.5 py-1.5 rounded-lg text-xs font-bold transition">Dễ</button>
+            <button id="diffHardBtn" type="button" class="diff-tab active px-2.5 py-1.5 rounded-lg text-xs font-bold transition">Khó</button>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="rulesBtn" type="button" class="px-3.5 py-2 rounded-xl bg-dark-surface-container border border-gold/35 hover:border-gold text-xs font-bold inline-flex items-center gap-1.5 transition">
+            <span class="material-symbols-outlined text-[16px] text-gold">menu_book</span>
+            Xem luật chơi
+          </button>
+          <button id="resetBtn" type="button" class="gold-btn px-4 py-2 rounded-xl text-xs inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[16px]">refresh</span>
+            Chơi lại
+          </button>
+        </div>
+      </div>
+
+      <!-- Turn & Step Status Strip -->
+      <div class="vip-card px-4 py-3 border-gold/40 flex flex-wrap items-center justify-between gap-3">
+        <!-- Player 1 -->
+        <div id="p1Card" class="player-pill player-1 active flex items-center gap-2.5 px-3 py-1.5 rounded-xl border">
+          <span class="w-3 h-3 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>
+          <div>
+            <div class="text-xs font-extrabold text-amber-300" id="p1Label">Người chơi 1</div>
+            <div class="text-[11px] font-mono text-dark-on-surface-variant">Số cầu: <span id="p1Score" class="text-white font-bold">0</span></div>
+          </div>
+        </div>
+
+        <!-- Center Step Prompt -->
+        <div class="flex flex-col items-center text-center gap-1 flex-1 min-w-[200px]">
+          <div class="flex items-center gap-2">
+            <span id="stepBadge" class="px-2.5 py-0.5 rounded-full bg-gold-container/70 border border-gold/50 font-mono text-[11px] font-bold text-gold">
+              BƯỚC 1 / 3
+            </span>
+            <button id="cancelStepBtn" type="button" hidden class="px-2.5 py-0.5 rounded-full bg-tai/20 border border-tai/50 text-red-200 text-[11px] font-bold hover:bg-tai/30 transition">
+              Hủy chọn
+            </button>
+          </div>
+          <div id="turnPrompt" class="text-xs sm:text-sm font-semibold text-dark-on-surface">
+            Chọn vùng xuất phát để bắt đầu bắc cầu
+          </div>
+        </div>
+
+        <!-- Player 2 / Bot -->
+        <div id="p2Card" class="player-pill player-2 flex items-center gap-2.5 px-3 py-1.5 rounded-xl border">
+          <div class="text-right">
+            <div class="text-xs font-extrabold text-emerald-300" id="p2Label">Bot (Khó)</div>
+            <div class="text-[11px] font-mono text-dark-on-surface-variant">Số cầu: <span id="p2Score" class="text-white font-bold">0</span></div>
+          </div>
+          <span class="w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+        </div>
+      </div>
+
+      <!-- Interactive Map Canvas -->
+      <div class="vip-card p-2 sm:p-3 border-gold/50 relative overflow-hidden">
+        <div class="map-frame rounded-xl overflow-hidden relative">
+          <svg id="mapSvg" viewBox="0 0 920 580" class="w-full h-auto block select-none" role="img" aria-label="Bản đồ trò chơi Bắc Cầu">
+            <defs>
+              <pattern id="lockPatternP1" width="10" height="10" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+                <line x1="0" y1="0" x2="0" y2="10" stroke="rgba(251, 191, 36, 0.22)" stroke-width="2" />
+              </pattern>
+              <pattern id="lockPatternP2" width="10" height="10" patternTransform="rotate(-45 0 0)" patternUnits="userSpaceOnUse">
+                <line x1="0" y1="0" x2="0" y2="10" stroke="rgba(52, 211, 153, 0.22)" stroke-width="2" />
+              </pattern>
+              <filter id="bridgeShadow" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000000" flood-opacity="0.65" />
+              </filter>
+            </defs>
+            <g id="layerRegions"></g>
+            <g id="layerLocks"></g>
+            <g id="layerBridges"></g>
+            <g id="layerPreview"></g>
+            <g id="layerLabels"></g>
+          </svg>
+        </div>
+
+        <!-- Legend Bar -->
+        <div class="mt-2.5 px-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-dark-on-surface-variant">
+          <div class="flex items-center gap-3 flex-wrap">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-sm bg-[#164e3f] border border-emerald-400/50"></span> Vùng hợp lệ tiếp theo
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-sm bg-amber-500/35 border border-amber-400"></span> Đã chọn / Cầu P1
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-sm bg-emerald-500/35 border border-emerald-400"></span> Cầu P2 / Bot
+            </span>
+          </div>
+          <div class="font-mono text-gold font-bold" id="mapStats">
+            Vùng trống: -- / -- · Cầu khả dụng: --
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right 3 Cols: Move History & Quick Info -->
+    <aside class="lg:col-span-3 flex flex-col gap-3">
+      <div class="vip-card flex-1 flex flex-col overflow-hidden border-gold/45 min-h-[300px] lg:max-h-[760px]">
+        <div class="px-4 py-3 bg-gradient-to-r from-amber-500 to-amber-700 text-on-gold flex items-center justify-between">
+          <span class="font-display font-extrabold text-sm inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[18px]">timeline</span> NHẬT KÝ BẮC CẦU
+          </span>
+          <span id="turnCountBadge" class="px-2 py-0.5 rounded-full bg-dark-surface-dim/85 text-gold text-[11px] font-mono font-bold">
+            0 lượt
+          </span>
+        </div>
+
+        <div id="moveLog" class="flex-1 overflow-y-auto p-3 space-y-2 text-xs">
+          <div class="text-dark-on-surface-variant text-center py-6">
+            Chưa có cây cầu nào được xây. Hãy chọn 3 vùng liền kề để bắt đầu!
+          </div>
+        </div>
+
+        <div class="p-3 border-t border-gold/25 bg-dark-surface-container/60 text-[11px] text-dark-on-surface-variant space-y-1">
+          <div class="font-bold text-gold">Mẹo nhanh:</div>
+          <p>Mỗi cây cầu khóa vĩnh viễn đúng 3 vùng. Hãy cô lập các cụm nhỏ (&lt; 3 vùng) để đối thủ hết nước đi!</p>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Rules Modal -->
+  <div id="rulesModal" hidden class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="vip-card max-w-lg w-full p-5 sm:p-6 border-gold/60 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-gold/25 pb-3">
+        <h2 class="font-display font-extrabold text-lg text-gold flex items-center gap-2">
+          <span>🌉</span> Luật chơi 03. Bridges — Bắc Cầu
+        </h2>
+        <button id="closeRulesBtn" type="button" class="w-8 h-8 rounded-full bg-dark-surface-container border border-gold/30 hover:border-gold flex items-center justify-center text-sm font-bold">
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-3 text-sm text-dark-on-surface leading-relaxed">
+        <p><strong>Bản đồ:</strong> Gồm 40–48 vùng đa giác tự nhiên liền kề nhau.</p>
+        <div class="p-3 rounded-xl bg-dark-surface-container border border-gold/25 space-y-1.5">
+          <div class="font-bold text-gold text-xs uppercase tracking-wider">Mỗi lượt bắc đúng 1 cây cầu qua 3 vùng:</div>
+          <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm">
+            <li><strong>Bước 1:</strong> Chọn <strong>Vùng xuất phát (A)</strong> chưa bị khóa.</li>
+            <li><strong>Bước 2:</strong> Chọn <strong>Vùng trung gian (B)</strong> liền kề với A và chưa bị khóa.</li>
+            <li><strong>Bước 3:</strong> Chọn <strong>Vùng đích (C)</strong> liền kề với B (khác A) và chưa bị khóa.</li>
+          </ul>
+        </div>
+        <p><strong>Khóa vĩnh viễn:</strong> Sau khi bắc cầu xong, cả 3 vùng <strong>A, B, C</strong> bị khóa vĩnh viễn — không thể sử dụng hay đi xuyên qua nữa.</p>
+        <p><strong>Điều kiện thắng:</strong> Người chơi cuối cùng còn bắc được một cây cầu hợp lệ sẽ giành chiến thắng (nếu đến lượt bạn mà không còn bộ 3 vùng liền kề nào trống, bạn thua).</p>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button id="confirmRulesBtn" type="button" class="gold-btn px-5 py-2.5 rounded-xl text-xs sm:text-sm">
+          Đã hiểu, vào chơi!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameOverModal" hidden class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="vip-card max-w-md w-full p-6 border-gold/70 text-center space-y-4 shadow-2xl">
+      <div class="text-4xl" id="winnerIcon">🏆</div>
+      <h2 class="font-display font-extrabold text-xl text-gold" id="winnerTitle">CHIẾN THẮNG!</h2>
+      <p class="text-sm text-dark-on-surface" id="winnerDesc">Đối thủ không còn nước đi hợp lệ.</p>
+
+      <div class="grid grid-cols-2 gap-3 p-3 rounded-xl bg-dark-surface-container border border-gold/25 text-xs">
+        <div>
+          <div class="text-amber-300 font-bold" id="finalP1Name">Người chơi 1</div>
+          <div class="font-mono text-lg font-extrabold mt-0.5" id="finalP1Score">0 cầu</div>
+        </div>
+        <div>
+          <div class="text-emerald-300 font-bold" id="finalP2Name">Bot</div>
+          <div class="font-mono text-lg font-extrabold mt-0.5" id="finalP2Score">0 cầu</div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-center gap-3 pt-1">
+        <button id="inspectBoardBtn" type="button" class="px-4 py-2.5 rounded-xl bg-dark-surface-container border border-gold/35 hover:border-gold text-xs font-bold">
+          Xem lại bàn cờ
+        </button>
+        <button id="playAgainModalBtn" type="button" class="gold-btn px-5 py-2.5 rounded-xl text-xs sm:text-sm">
+          Chơi ván mới
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

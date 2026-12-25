@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>11. Black Hole — Hố Đen | Lộc Xúc Xắc VIP</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕳️</text></svg>" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/shared/tailwind-theme.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/vip.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="bg-dark-surface text-dark-on-surface min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="w-full bg-dark-surface-dim/95 border-b border-gold/30 sticky top-0 z-30">
+    <div class="max-w-[1400px] mx-auto px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-3">
+        <a href="/" class="px-3 py-1.5 rounded-full bg-dark-surface-container border border-gold/30 hover:border-gold text-xs font-bold inline-flex items-center gap-1 transition">
+          ← Về sảnh
+        </a>
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-700 via-indigo-950 to-black border border-purple-400/60 flex items-center justify-center text-base hidden sm:flex">
+          🕳️
+        </div>
+        <span class="font-display font-extrabold text-sm sm:text-base text-gold tracking-wide">11. BLACK HOLE — HỐ ĐEN</span>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <div class="px-3.5 py-1.5 rounded-full bg-gold-container/70 border border-gold/60 font-mono font-bold text-xs sm:text-sm text-on-gold-container flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-gold text-[16px]">monetization_on</span>
+          <span id="balance">-- xu</span>
+        </div>
+        <a href="/admin/" id="adminLink" hidden class="px-3 py-1.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/50">Admin</a>
+        <a href="/profile/" class="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full bg-dark-surface-container border border-gold/30">
+          <img src="/assets/avatar-default.jpg" alt="user" class="w-6 h-6 rounded-full object-cover border border-gold/50" />
+          <span id="userName" class="text-xs font-semibold">--</span>
+        </a>
+        <button id="logoutBtn" type="button" title="Đăng xuất" class="px-3 py-1.5 rounded-full bg-dark-surface-container hover:bg-tai/20 text-dark-on-surface-variant hover:text-dark-error border border-gold/25 hover:border-tai/60 text-xs font-bold inline-flex items-center gap-1 transition whitespace-nowrap">
+          <span class="material-symbols-outlined text-[15px]">logout</span>
+          <span class="hidden sm:inline">Đăng xuất</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-[1200px] w-full mx-auto px-4 py-5 flex-1 flex flex-col gap-4">
+    <!-- Toolbar -->
+    <section class="vip-card px-4 py-3 border-gold/40 flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-2 flex-wrap" role="group" aria-label="Chế độ chơi">
+        <button id="modePvpBtn" type="button" class="mode-btn active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition">
+          <span class="material-symbols-outlined text-[17px]">group</span>
+          2 Người cùng máy
+        </button>
+        <button id="modeBotBtn" type="button" class="mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition">
+          <span class="material-symbols-outlined text-[17px]">smart_toy</span>
+          Đấu với Bot
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="rulesBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-dark-surface-container border border-gold/35 hover:border-gold text-dark-on-surface inline-flex items-center gap-1.5 transition">
+          <span class="material-symbols-outlined text-[17px] text-gold">menu_book</span>
+          Xem luật chơi
+        </button>
+        <button id="resetBtn" type="button" class="gold-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[17px]">refresh</span>
+          Chơi lại
+        </button>
+      </div>
+    </section>
+
+    <!-- Game Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- Pyramid Board (Left 7 cols) -->
+      <section class="lg:col-span-7 vip-card p-4 sm:p-6 border-gold/50 flex flex-col items-center gap-4">
+        <div class="w-full flex items-center justify-between gap-2 flex-wrap">
+          <div id="turnBanner" class="px-4 py-2 rounded-full bg-dark-surface-container border border-gold/40 text-xs sm:text-sm font-bold flex items-center gap-2">
+            <span id="turnDot" class="w-3 h-3 rounded-full bg-amber-400"></span>
+            <span id="turnText">Lượt Người 1 — Đặt số 1</span>
+          </div>
+          <div class="px-3.5 py-1.5 rounded-full bg-dark-surface-container border border-dark-outline-variant font-mono text-xs text-dark-on-surface-variant">
+            Nước: <span id="moveCounter" class="text-gold font-bold">0 / 20</span>
+          </div>
+        </div>
+
+        <!-- 6-Row Pyramid -->
+        <div id="pyramidBoard" class="pyramid-board w-full py-2" aria-label="Bàn kim tự tháp 21 ô Black Hole"></div>
+
+        <p id="boardHint" class="text-xs text-dark-on-surface-variant text-center">
+          Chọn một ô tròn trống trên kim tự tháp để đặt số hiện tại.
+        </p>
+      </section>
+
+      <!-- Side Info & Score Breakdown (Right 5 cols) -->
+      <aside class="lg:col-span-5 flex flex-col gap-4">
+        <!-- Players & Number Racks -->
+        <section class="vip-card p-4 border-gold/40 space-y-4">
+          <h2 class="font-display font-extrabold text-sm text-gold tracking-wide uppercase">Bộ số 1 – 10 của hai bên</h2>
+
+          <!-- Player 1 -->
+          <div id="p1Card" class="p-3 rounded-xl bg-dark-surface-container border border-amber-500/40 space-y-2 transition">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.8)]"></span>
+                <span id="p1Label" class="font-bold text-sm text-amber-300">Người 1</span>
+              </div>
+              <span id="p1TurnTag" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40">Đang đi</span>
+            </div>
+            <div id="p1Rack" class="grid grid-cols-5 gap-1.5"></div>
+          </div>
+
+          <!-- Player 2 / Bot -->
+          <div id="p2Card" class="p-3 rounded-xl bg-dark-surface-container border border-emerald-500/30 space-y-2 transition">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
+                <span id="p2Label" class="font-bold text-sm text-emerald-300">Người 2</span>
+              </div>
+              <span id="p2TurnTag" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-dark-surface-dim text-dark-on-surface-variant border border-dark-outline-variant">Chờ</span>
+            </div>
+            <div id="p2Rack" class="grid grid-cols-5 gap-1.5"></div>
+          </div>
+        </section>
+
+        <!-- End-game Breakdown / Live Status -->
+        <section id="resultCard" class="vip-card p-4 border-gold/40 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display font-extrabold text-sm text-gold tracking-wide uppercase">Phân tích Hố Đen</h2>
+            <span id="resultBadge" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant">Đang đấu</span>
+          </div>
+
+          <div id="resultBody" class="text-xs sm:text-sm text-dark-on-surface-variant space-y-2">
+            <p>Khi cả 20 số được đặt xong, ô trống duy nhất còn lại sẽ hóa thành <strong class="text-purple-300">Hố Đen</strong> và hút toàn bộ các ô kề cạnh trực tiếp.</p>
+            <p>Bên nào có <strong class="text-gold">tổng điểm bị hút thấp hơn</strong> sẽ giành chiến thắng.</p>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Rules Modal -->
+  <div id="rulesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="vip-card max-w-lg w-full p-5 sm:p-6 border-gold/60 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-gold/25 pb-3">
+        <h3 id="rulesTitle" class="font-display font-extrabold text-base sm:text-lg text-gold flex items-center gap-2">
+          <span>🕳️</span> Luật chơi 11. Black Hole — Hố Đen
+        </h3>
+        <button id="closeRulesBtn" type="button" class="w-8 h-8 rounded-full bg-dark-surface-container border border-gold/30 hover:border-gold flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+      <ul class="space-y-2.5 text-xs sm:text-sm text-dark-on-surface-variant leading-relaxed list-disc pl-5">
+        <li>Bàn chơi là <strong>kim tự tháp 6 hàng gồm 21 ô tròn</strong> (từ đỉnh 1 ô đến đáy 6 ô).</li>
+        <li>Mỗi người chơi sở hữu bộ số từ <strong>1 đến 10</strong> mang màu riêng.</li>
+        <li>Hai bên luân phiên đặt số theo thứ tự tăng dần: <strong>Người 1 đặt 1 → Người 2 đặt 1 → Người 1 đặt 2 → Người 2 đặt 2 ...</strong> cho đến số <strong>10</strong>.</li>
+        <li>Sau 20 lượt, <strong>1 ô trống duy nhất còn lại</strong> sẽ biến thành <strong>Hố Đen</strong>.</li>
+        <li>Hố Đen sẽ hút tất cả các ô <strong>kề cạnh trực tiếp</strong> với nó (tối đa 6 ô xung quanh).</li>
+        <li>Cộng tổng các số bị hút của mỗi người chơi. <strong class="text-gold">Người có tổng điểm bị hút THẤP HƠN sẽ thắng</strong> (nếu bằng nhau là hòa).</li>
+      </ul>
+      <div class="pt-2 flex justify-end">
+        <button id="okRulesBtn" type="button" class="gold-btn px-5 py-2 rounded-xl text-xs sm:text-sm font-extrabold">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

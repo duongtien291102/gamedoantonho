@@ -1,0 +1,67 @@
+.grape-stage {
+  background: radial-gradient(circle at 50% 28%, #261436 0%, #160c1f 62%, #0f0814 100%);
+  border: 1px solid rgba(234, 179, 8, 0.3);
+  box-shadow: inset 0 0 45px rgba(0, 0, 0, 0.65);
+}
+
+.mode-btn {
+  color: #b7a99a;
+}
+
+.mode-btn.active {
+  background: linear-gradient(180deg, #facc15 0%, #eab308 55%, #b45309 100%);
+  color: #1c1004;
+  box-shadow: 0 2px 8px rgba(234, 179, 8, 0.35);
+}
+
+.player-card.active-turn {
+  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.75), 0 6px 20px rgba(234, 179, 8, 0.18);
+  background: #231712;
+}
+
+/* SVG Grape Node States */
+.grape-node {
+  transition: transform 140ms ease-out, filter 140ms ease-out;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.grape-node.clickable {
+  cursor: pointer;
+}
+
+.grape-node.clickable:hover {
+  transform: scale(1.09);
+  filter: brightness(1.18);
+}
+
+.grape-node.legal-target .grape-ring {
+  stroke: #22d3ee;
+  stroke-width: 3.5;
+  stroke-dasharray: 5 3;
+  animation: pulseRing 1.25s linear infinite;
+}
+
+.grape-node.p1-here .grape-ring {
+  stroke: #facc15;
+  stroke-width: 4;
+}
+
+.grape-node.p2-here .grape-ring {
+  stroke: #34d399;
+  stroke-width: 4;
+}
+
+@keyframes pulseRing {
+  0% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.65;
+  }
+  100% {
+    stroke-dashoffset: 16;
+    opacity: 1;
+  }
+}

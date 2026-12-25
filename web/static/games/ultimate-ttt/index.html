@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>04. Ultimate Tic Tac Toe — Siêu Caro</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⭕</text></svg>" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/shared/tailwind-theme.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/vip.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="bg-dark-surface text-dark-on-surface min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="w-full bg-dark-surface-dim/95 border-b border-gold/30 sticky top-0 z-30">
+    <div class="max-w-[1400px] mx-auto px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-3">
+        <a href="/" class="px-3 py-1.5 rounded-full bg-dark-surface-container border border-gold/30 hover:border-gold text-xs font-bold inline-flex items-center gap-1 transition">
+          ← Về sảnh
+        </a>
+        <span class="font-display font-extrabold text-sm sm:text-base text-gold tracking-wide">04. SIÊU CARO — ULTIMATE TIC TAC TOE</span>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <div class="px-3.5 py-1.5 rounded-full bg-gold-container/70 border border-gold/60 font-mono font-bold text-xs sm:text-sm text-on-gold-container flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-gold text-[16px]">monetization_on</span>
+          <span id="balance">-- xu</span>
+        </div>
+        <a href="/admin/" id="adminLink" hidden class="px-3 py-1.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/50">Admin</a>
+        <a href="/profile/" class="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full bg-dark-surface-container border border-gold/30">
+          <img src="/assets/avatar-default.jpg" alt="user" class="w-6 h-6 rounded-full object-cover border border-gold/50" />
+          <span id="userName" class="text-xs font-semibold">--</span>
+        </a>
+        <button id="logoutBtn" type="button" title="Đăng xuất" class="px-3 py-1.5 rounded-full bg-dark-surface-container hover:bg-tai/20 text-dark-on-surface-variant hover:text-dark-error border border-gold/25 hover:border-tai/60 text-xs font-bold inline-flex items-center gap-1 transition whitespace-nowrap">
+          <span class="material-symbols-outlined text-[15px]">logout</span>
+          <span class="hidden sm:inline">Đăng xuất</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-[1320px] w-full mx-auto px-4 py-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <!-- Left 7 Cols: Ultimate 3x3x3x3 Board -->
+    <section class="lg:col-span-7 flex flex-col items-center gap-3">
+      <div class="vip-card w-full max-w-[640px] p-3 sm:p-4 border-gold/50">
+        <!-- Top Bar inside Board Card -->
+        <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+          <div id="turnBadge" class="px-3.5 py-1.5 rounded-full bg-dark-surface-container border border-gold/40 text-xs sm:text-sm font-bold flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-dark-tertiary"></span>
+            <span>Lượt của X</span>
+          </div>
+          <div id="targetBoardBadge" class="px-3 py-1.5 rounded-full bg-gold-container/50 border border-gold/45 text-xs font-mono font-bold text-on-gold-container">
+            Bàn hợp lệ: Tự do
+          </div>
+        </div>
+
+        <!-- 3x3 Meta Board -->
+        <div id="metaBoard" class="meta-board" role="grid" aria-label="Bàn Siêu Caro 9 bàn 3x3"></div>
+      </div>
+    </section>
+
+    <!-- Right 5 Cols: Controls, Scoreboard, History -->
+    <aside class="lg:col-span-5 flex flex-col gap-4">
+      <!-- Mode & Actions -->
+      <div class="vip-card p-4 border-gold/40 space-y-4">
+        <div>
+          <h2 class="font-display font-extrabold text-sm text-gold uppercase tracking-wider mb-2.5">Chế độ chơi</h2>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="modePvpBtn" type="button" class="mode-btn active px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-1.5">
+              <span class="material-symbols-outlined text-[18px]">group</span>
+              2 Người cùng máy
+            </button>
+            <button id="modeBotBtn" type="button" class="mode-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-1.5">
+              <span class="material-symbols-outlined text-[18px]">smart_toy</span>
+              Đấu với Bot
+            </button>
+          </div>
+        </div>
+
+        <!-- Status Banner -->
+        <div id="statusBanner" class="rounded-xl bg-dark-surface-container border border-gold/30 p-3.5 text-center space-y-1">
+          <div id="statusTitle" class="font-display font-extrabold text-base sm:text-lg text-gold">X đi trước</div>
+          <p id="statusDesc" class="text-xs text-dark-on-surface-variant">Chọn một ô bất kỳ trên bàn để bắt đầu ván đấu.</p>
+        </div>
+
+        <!-- Scoreboard -->
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="rounded-xl bg-dark-surface-container border border-dark-tertiary/30 p-2.5">
+            <div class="text-[11px] font-bold text-dark-tertiary uppercase" id="scoreXLabel">Người chơi X</div>
+            <div id="scoreX" class="font-mono font-extrabold text-xl text-dark-on-surface mt-0.5">0</div>
+          </div>
+          <div class="rounded-xl bg-dark-surface-container border border-gold/25 p-2.5">
+            <div class="text-[11px] font-bold text-gold uppercase">Hòa</div>
+            <div id="scoreD" class="font-mono font-extrabold text-xl text-dark-on-surface mt-0.5">0</div>
+          </div>
+          <div class="rounded-xl bg-dark-surface-container border border-dark-secondary/30 p-2.5">
+            <div class="text-[11px] font-bold text-dark-secondary uppercase" id="scoreOLabel">Người chơi O</div>
+            <div id="scoreO" class="font-mono font-extrabold text-xl text-dark-on-surface mt-0.5">0</div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="restartBtn" type="button" class="gold-btn py-2.5 px-4 rounded-xl text-xs sm:text-sm inline-flex items-center justify-center gap-1.5">
+            <span class="material-symbols-outlined text-[18px]">refresh</span>
+            Chơi lại
+          </button>
+          <button id="rulesBtn" type="button" class="felt-btn py-2.5 px-4 rounded-xl text-xs sm:text-sm inline-flex items-center justify-center gap-1.5">
+            <span class="material-symbols-outlined text-[18px]">menu_book</span>
+            Xem luật chơi
+          </button>
+        </div>
+      </div>
+
+      <!-- Move History -->
+      <div class="vip-card p-4 border-gold/30 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="font-display font-bold text-xs text-gold uppercase tracking-wider">Nhật ký nước đi</h3>
+          <span id="moveCountBadge" class="text-[11px] font-mono text-dark-on-surface-variant">0 nước</span>
+        </div>
+        <div id="moveHistory" class="max-h-[210px] overflow-y-auto space-y-1 text-xs font-mono pr-1">
+          <div class="text-dark-on-surface-variant/70 italic">Chưa có nước đi nào.</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Rules Modal -->
+  <div id="rulesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="vip-card w-full max-w-lg p-5 sm:p-6 border-gold/60 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-3 border-b border-gold/25 pb-3">
+        <h2 id="rulesTitle" class="font-display font-extrabold text-lg text-gold">Luật chơi — Ultimate Tic Tac Toe</h2>
+        <button id="closeRulesBtn" type="button" class="w-8 h-8 rounded-full bg-dark-surface-container border border-gold/30 hover:border-gold flex items-center justify-center text-dark-on-surface-variant hover:text-gold transition">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <ul class="space-y-2.5 text-xs sm:text-sm text-dark-on-surface-variant leading-relaxed">
+        <li><strong class="text-gold">1. Bàn cờ 9×9 lồng nhau:</strong> Bàn lớn gồm <strong>9 bàn nhỏ</strong> (3×3), mỗi bàn nhỏ có <strong>9 ô</strong> (3×3).</li>
+        <li><strong class="text-gold">2. Nước đi đầu tiên:</strong> Quân <span class="text-dark-tertiary font-bold">X</span> đi trước và được chọn bất kỳ ô nào trên toàn bàn cờ.</li>
+        <li><strong class="text-gold">3. Quy tắc ép bàn:</strong> Vị trí ô bạn đánh trong một bàn nhỏ sẽ <strong>quyết định bàn nhỏ tiếp theo</strong> mà đối thủ phải đánh (ví dụ: bạn đánh ô góc trên-phải, đối thủ phải đánh vào bàn nhỏ góc trên-phải).</li>
+        <li><strong class="text-gold">4. Quyền tự do:</strong> Nếu bàn nhỏ bị chỉ định đã có người thắng hoặc đã hòa (đầy ô), đối thủ được phép đánh vào <strong>bất kỳ bàn nhỏ nào còn trống</strong>.</li>
+        <li><strong class="text-gold">5. Chiếm bàn &amp; Thắng cuộc:</strong> Thắng 3 ô liên tiếp (ngang, dọc, chéo) trong một bàn nhỏ để chiếm bàn đó bằng ký hiệu X hoặc O lớn. Ai chiếm được <strong>3 bàn nhỏ thẳng hàng</strong> trên bàn lớn trước sẽ thắng! Nếu không còn bàn nào chơi được mà chưa có người thắng 3 hàng, ván đấu hòa.</li>
+      </ul>
+      <div class="pt-2 flex justify-end">
+        <button id="confirmRulesBtn" type="button" class="gold-btn px-5 py-2 rounded-xl text-xs sm:text-sm">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

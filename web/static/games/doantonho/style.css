@@ -89,6 +89,91 @@
   box-shadow: 0 0 0 2px #eab308, 0 8px 20px rgba(234, 179, 8, 0.25);
 }
 
+/* Exact per-denomination chip stacks & flying chip */
+.chip-tray {
+  min-height: 44px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+}
+
+.chip-stack-col {
+  position: relative;
+  width: 34px;
+  flex-shrink: 0;
+}
+
+.chip-stack-col.sm {
+  width: 22px;
+}
+
+.placed-chip {
+  position: absolute;
+  left: 0;
+  isolation: isolate;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: 2px solid var(--chip-rim);
+  background: repeating-conic-gradient(
+    from -7.5deg,
+    var(--chip-stripe-a) 0deg 15deg,
+    var(--chip-stripe-b) 15deg 30deg
+  );
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 800;
+  font-size: 9px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+  user-select: none;
+}
+
+.placed-chip::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 9999px;
+  z-index: -1;
+  background: var(--chip-center);
+  border: 1px dashed var(--chip-dash);
+}
+
+.placed-chip.sm {
+  width: 22px;
+  height: 22px;
+  font-size: 7px;
+  border-width: 1.5px;
+}
+
+.placed-chip.sm::before {
+  inset: 3px;
+}
+
+.cell-chip-stack {
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.flying-chip {
+  position: fixed;
+  z-index: 70;
+  pointer-events: none;
+  margin: 0;
+}
+
 @media (max-width: 768px) {
   .sicbo-board {
     overflow-x: auto;

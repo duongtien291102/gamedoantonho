@@ -1,4 +1,4 @@
-import { formatCoins, requireSession } from "/shared/api.js";
+import { formatCoins, logout, requireSession } from "/shared/api.js";
 
 const NAV_ITEMS = [
   { id: "lobby", label: "Sảnh trực tuyến", href: "/", icon: "casino" },
@@ -76,6 +76,10 @@ export async function mountVipShell(activeNav = "lobby") {
             <img src="/assets/avatar-default.jpg" alt="${escapeHtml(me.username)}" class="w-7 h-7 rounded-full object-cover border border-gold/50" />
             <span class="text-xs sm:text-sm font-semibold max-w-[100px] truncate" id="userName">${escapeHtml(me.username)}</span>
           </a>
+          <button id="shellLogoutBtn" type="button" title="Đăng xuất" class="px-3 py-1.5 rounded-full bg-dark-surface-container hover:bg-tai/20 text-dark-on-surface-variant hover:text-dark-error border border-gold/25 hover:border-tai/60 text-xs font-bold inline-flex items-center gap-1 transition whitespace-nowrap">
+            <span class="material-symbols-outlined text-[15px]">logout</span>
+            <span class="hidden sm:inline">Đăng xuất</span>
+          </button>
         </div>
       </div>
 
@@ -84,6 +88,9 @@ export async function mountVipShell(activeNav = "lobby") {
       </nav>
     </header>
   `;
+
+  const logoutBtn = document.getElementById("shellLogoutBtn");
+  if (logoutBtn) logoutBtn.addEventListener("click", () => logout());
 
   return me;
 }

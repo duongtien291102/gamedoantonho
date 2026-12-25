@@ -20,8 +20,10 @@
     <header class="topbar">
       <a class="brand" href="/">← Sảnh game</a>
       <div class="wallet-bar">
+        <span class="muted" id="userName">--</span>
         <span class="balance-pill" id="balance">-- xu</span>
-        <button class="btn" id="resetBtn" type="button">Reset xu</button>
+        <a class="btn" id="adminLink" href="/admin/" hidden style="text-decoration: none;">Admin</a>
+        <button class="btn" id="logoutBtn" type="button">Đăng xuất</button>
       </div>
     </header>
 
@@ -37,7 +39,7 @@
 
         <div class="bet-row" style="margin: 16px 0;">
           <label for="betInput" class="muted">Mức cược:</label>
-          <input id="betInput" class="bet-input" type="number" min="1" step="10" value="100" />
+          <input id="betInput" class="bet-input" type="number" min="1" step="1" value="100" />
           <button class="btn quick-bet" data-bet="50" type="button">50</button>
           <button class="btn quick-bet" data-bet="100" type="button">100</button>
           <button class="btn quick-bet" data-bet="500" type="button">500</button>

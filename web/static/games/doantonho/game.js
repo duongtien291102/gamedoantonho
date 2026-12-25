@@ -1,8 +1,10 @@
-import { apiRequest, formatCoins, mountWallet } from "/shared/api.js";
+import { apiRequest, formatCoins, mountUserBar } from "/shared/api.js";
 import { createDiceStage } from "./dice-stage.js";
 
+const userEl = document.getElementById("userName");
 const balanceEl = document.getElementById("balance");
-const resetBtn = document.getElementById("resetBtn");
+const adminLinkEl = document.getElementById("adminLink");
+const logoutBtn = document.getElementById("logoutBtn");
 const betInput = document.getElementById("betInput");
 const btnSmall = document.getElementById("btnSmall");
 const btnBig = document.getElementById("btnBig");
@@ -116,7 +118,8 @@ btnSmall.addEventListener("click", () => play("nho"));
 btnBig.addEventListener("click", () => play("to"));
 
 async function init() {
-  await mountWallet(balanceEl, resetBtn);
+  const me = await mountUserBar({ balanceEl, userEl, adminLinkEl, logoutBtn });
+  if (!me) return;
   await loadHistory();
 }
 

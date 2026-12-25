@@ -9,6 +9,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/duongtien291102/gamedoantonho/internal/core/admin"
+	"github.com/duongtien291102/gamedoantonho/internal/core/auth"
 	"github.com/duongtien291102/gamedoantonho/internal/core/config"
 	"github.com/duongtien291102/gamedoantonho/internal/core/database"
 	"github.com/duongtien291102/gamedoantonho/internal/core/httpx"
@@ -27,7 +29,9 @@ func main() {
 
 	var (
 		mongoConn   *database.Mongo
+		authStore   auth.Store
 		walletStore wallet.Store
+		txStore     wallet.TxStore
 		roundStore  doantonho.RoundStore
 		storageMode = "memory"
 	)
@@ -46,21 +50,42 @@ func main() {
 
 		rs, err := doantonho.NewMongoRoundStore(ctx, conn.DB)
 		if err != nil {
-			log.Fatalf("không thể khởi tạo index MongoDB: %v", err)
+			log.Fatalf("không thể khởi tạo index rounds MongoDB: %v", err)
 		}
+		ts, err := wallet.NewMongoTxStore(ctx, conn.DB)
+		if err != nil {
+			log.Fatalf("không thể khởi tạo index transactions MongoDB: %v", err)
+		}
+		authStore = auth.NewMongoStore(conn.DB)
 		walletStore = wallet.NewMongoStore(conn.DB, cfg.InitialBalance)
+		txStore = ts
 		roundStore = rs
 		storageMode = "mongodb:" + cfg.MongoDB
 	} else {
+		authStore = auth.NewMemoryStore()
 		walletStore = wallet.NewMemoryStore(cfg.InitialBalance)
+		txStore = wallet.NewMemoryTxStore()
 		roundStore = doantonho.NewMemoryRoundStore()
 	}
 
-	walletHandler := wallet.NewHandler(walletStore)
+	if err := authStore.EnsureAdmin(ctx, cfg.AdminUsername, cfg.AdminPassword); err != nil {
+		log.Fatalf("không thể khởi tạo tài khoản admin: %v", err)
+	}
+
+	tokens := auth.NewTokenManager(cfg.JWTSecret)
+	guard := auth.NewGuard(tokens)
+
+	authHandler := auth.NewHandler(authStore, walletStore, tokens, guard)
+	walletHandler := wallet.NewHandler(
+		walletStore,
+		guard.RequireAuth,
+		func(r *http.Request) string { return auth.UsernameFromContext(r.Context()) },
+	)
+	adminHandler := admin.NewHandler(authStore, walletStore, txStore, guard)
 
 	registry := games.NewRegistry()
 	// Thêm game mới sau này chỉ cần đăng ký 1 dòng tại đây:
-	registry.Register(doantonho.NewModule(walletStore, roundStore))
+	registry.Register(doantonho.NewModule(walletStore, roundStore, guard))
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {
@@ -69,7 +94,9 @@ func main() {
 			"storage": storageMode,
 		})
 	})
+	authHandler.RegisterRoutes(mux)
 	walletHandler.RegisterRoutes(mux)
+	adminHandler.RegisterRoutes(mux)
 	registry.MountAll(mux)
 	mux.Handle("/", http.FileServer(http.FS(web.StaticFS())))
 

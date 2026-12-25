@@ -9,6 +9,13 @@
   color: #1c1004;
 }
 
+.mode-pill.active {
+  background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+  color: #1c1004;
+  border-color: #fde047;
+  font-weight: 800;
+}
+
 .board-shell {
   width: 100%;
   max-width: 390px;

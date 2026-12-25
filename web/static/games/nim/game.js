@@ -1,4 +1,5 @@
 import { formatCoins, logout, requireSession } from "/shared/api.js";
+import { createOnlineRoom } from "/shared/online-room.js";
 import {
   applyMove,
   createInitialState,
@@ -15,6 +16,7 @@ const logoutBtn = document.getElementById("logoutBtn");
 
 const modeBotBtn = document.getElementById("modeBotBtn");
 const modePvpBtn = document.getElementById("modePvpBtn");
+const modeOnlineBtn = document.getElementById("modeOnlineBtn");
 const firstTurnBtn = document.getElementById("firstTurnBtn");
 const resetBtn = document.getElementById("resetBtn");
 const rulesBtn = document.getElementById("rulesBtn");
@@ -36,13 +38,56 @@ const moveHistoryListEl = document.getElementById("moveHistoryList");
 
 if (logoutBtn) logoutBtn.addEventListener("click", () => logout());
 
-let gameMode = "bot"; // "bot" | "pvp"
+let gameMode = "bot"; // "bot" | "pvp" | "online"
 let botFirst = false;
 let state = createInitialState(gameMode, botFirst);
 let selectedRow = null;
 let selectedSticks = new Set();
 let botThinking = false;
 let botTimer = null;
+
+function isOnlineMode() {
+  return gameMode === "online" || online.isActive();
+}
+
+const online = createOnlineRoom({
+  gameId: "nim",
+  anchorEl: modeOnlineBtn.closest(".vip-card"),
+  onEnterOnline(_seat, room) {
+    if (botTimer) {
+      clearTimeout(botTimer);
+      botTimer = null;
+    }
+    botThinking = false;
+    gameMode = "online";
+    clearSelection();
+    if (!room.state) {
+      state = createInitialState("pvp", false);
+    }
+    renderAll();
+  },
+  onRoomUpdate(room, seat, { versionChanged }) {
+    if (room.state && versionChanged) {
+      state = room.state;
+      clearSelection();
+      renderAll();
+    } else if (seat === 1 && !room.state && room.status === "playing") {
+      state = createInitialState("pvp", false);
+      clearSelection();
+      renderAll();
+      online.pushState(state);
+    } else {
+      renderAll();
+    }
+  },
+  onExitOnline() {
+    clearSelection();
+    if (gameMode === "online") {
+      state = createInitialState("pvp", false);
+      renderAll();
+    }
+  },
+});
 
 // Slight organic tilt per stick for hand-drawn feel
 const STICK_TILTS = [
@@ -53,6 +98,13 @@ const STICK_TILTS = [
 ];
 
 function playerLabel(playerNum) {
+  if (isOnlineMode()) {
+    const seat = online.getSeat();
+    if (seat) {
+      return playerNum === seat ? `Bạn (P${playerNum})` : `Đối thủ (P${playerNum})`;
+    }
+    return playerNum === 1 ? "Người chơi 1" : "Người chơi 2";
+  }
   if (state.mode === "bot") {
     return playerNum === 1 ? "Bạn" : "Bot";
   }
@@ -61,6 +113,10 @@ function playerLabel(playerNum) {
 
 function isHumanTurn() {
   if (state.winner !== null || botThinking) return false;
+  if (isOnlineMode()) {
+    if (!online.isReady()) return false;
+    return state.currentPlayer === online.getSeat();
+  }
   if (state.mode === "bot" && state.currentPlayer === 2) return false;
   return true;
 }
@@ -176,23 +232,36 @@ function renderStatus() {
 
   modeBotBtn.classList.toggle("active", gameMode === "bot");
   modePvpBtn.classList.toggle("active", gameMode === "pvp");
+  modeOnlineBtn.classList.toggle("active", gameMode === "online");
   firstTurnBtn.hidden = gameMode !== "bot";
   firstTurnBtn.textContent = botFirst ? "Bot đi trước" : "Bạn đi trước";
 
-  if (state.winner !== null) {
+  if (isOnlineMode() && !online.isReady()) {
+    turnDotEl.className = "w-3 h-3 rounded-full bg-amber-400 animate-pulse";
+    turnTitleEl.textContent = "Đang chờ đủ 2 người chơi...";
+    turnTitleEl.className = "font-display font-extrabold text-sm sm:text-base text-gold";
+    turnSubtitleEl.textContent = "Ghép ngẫu nhiên, tạo phòng hoặc nhập mã phòng để bắt đầu.";
+  } else if (state.winner !== null) {
     const winnerName = playerLabel(state.winner);
     const loserName = playerLabel(state.loser);
-    const humanWon = state.mode === "bot" ? state.winner === 1 : true;
+    const humanWon = isOnlineMode()
+      ? state.winner === online.getSeat()
+      : state.mode === "bot"
+        ? state.winner === 1
+        : true;
 
     turnDotEl.className = `w-3 h-3 rounded-full ${humanWon ? "bg-gold" : "bg-tai"}`;
-    turnTitleEl.textContent =
-      state.mode === "bot"
+    turnTitleEl.textContent = isOnlineMode()
+      ? state.winner === online.getSeat()
+        ? "BẠN THẮNG!"
+        : "ĐỐI THỦ THẮNG!"
+      : state.mode === "bot"
         ? state.winner === 1
           ? "BẠN THẮNG!"
           : "BOT THẮNG!"
         : `${winnerName.toUpperCase()} THẮNG!`;
     turnTitleEl.className = `font-display font-extrabold text-sm sm:text-base ${
-      state.mode === "bot" && state.winner === 2 ? "text-dark-tertiary" : "text-gold"
+      (!humanWon && (state.mode === "bot" || isOnlineMode())) ? "text-dark-tertiary" : "text-gold"
     }`;
     turnSubtitleEl.textContent = `${loserName} đã phải gạch que cuối cùng nên thua cuộc.`;
   } else if (botThinking) {
@@ -200,6 +269,14 @@ function renderStatus() {
     turnTitleEl.textContent = "Bot đang tính nước đi...";
     turnTitleEl.className = "font-display font-extrabold text-sm sm:text-base text-amber-300";
     turnSubtitleEl.textContent = "Bot đang tính Nim-sum tối ưu.";
+  } else if (isOnlineMode()) {
+    const isMyTurn = state.currentPlayer === online.getSeat();
+    turnDotEl.className = `w-3 h-3 rounded-full ${isMyTurn ? "bg-emerald-400" : "bg-sky-400"} animate-pulse`;
+    turnTitleEl.textContent = isMyTurn ? "Lượt của bạn" : "Lượt của đối thủ";
+    turnTitleEl.className = "font-display font-extrabold text-sm sm:text-base text-gold";
+    turnSubtitleEl.textContent = isMyTurn
+      ? "Chọn ít nhất 1 que trong 1 hàng rồi bấm Gạch que."
+      : "Vui lòng chờ đối thủ gạch que.";
   } else {
     const actor = playerLabel(state.currentPlayer);
     const isP1 = state.currentPlayer === 1;
@@ -211,13 +288,23 @@ function renderStatus() {
 
   // Selection action bar
   const count = selectedSticks.size;
-  if (state.winner !== null) {
+  if (isOnlineMode() && !online.isReady()) {
+    selectionSummaryEl.textContent = "Đang chờ đủ 2 người chơi trong phòng.";
+    clearSelectionBtn.disabled = true;
+    confirmMoveBtn.disabled = true;
+    confirmMoveLabelEl.textContent = "Gạch que";
+  } else if (state.winner !== null) {
     selectionSummaryEl.textContent = "Ván đấu đã kết thúc. Bấm Chơi lại để bắt đầu ván mới.";
     clearSelectionBtn.disabled = true;
     confirmMoveBtn.disabled = true;
     confirmMoveLabelEl.textContent = "Gạch que";
   } else if (botThinking) {
     selectionSummaryEl.textContent = "Đang chờ Bot đi...";
+    clearSelectionBtn.disabled = true;
+    confirmMoveBtn.disabled = true;
+    confirmMoveLabelEl.textContent = "Gạch que";
+  } else if (isOnlineMode() && state.currentPlayer !== online.getSeat()) {
+    selectionSummaryEl.textContent = "Đang chờ đối thủ thực hiện nước đi...";
     clearSelectionBtn.disabled = true;
     confirmMoveBtn.disabled = true;
     confirmMoveLabelEl.textContent = "Gạch que";
@@ -304,7 +391,11 @@ function commitHumanMove() {
   clearSelection();
   renderAll();
 
-  maybeTriggerBotTurn();
+  if (online.isActive()) {
+    online.pushState(state);
+  } else {
+    maybeTriggerBotTurn();
+  }
 }
 
 function maybeTriggerBotTurn() {
@@ -344,14 +435,44 @@ function resetGame(newMode = gameMode, newBotFirst = botFirst) {
   gameMode = newMode;
   botFirst = newBotFirst;
   clearSelection();
-  state = createInitialState(gameMode, botFirst);
+  const engineMode = newMode === "online" ? "pvp" : newMode;
+  state = createInitialState(engineMode, botFirst);
   renderAll();
-  maybeTriggerBotTurn();
+  if (online.isActive()) {
+    if (online.isReady()) {
+      online.pushState(state);
+    }
+  } else {
+    maybeTriggerBotTurn();
+  }
 }
 
 // Event listeners
-modeBotBtn.addEventListener("click", () => resetGame("bot", botFirst));
-modePvpBtn.addEventListener("click", () => resetGame("pvp", botFirst));
+modeBotBtn.addEventListener("click", () => {
+  online.hide();
+  modeOnlineBtn.classList.remove("active");
+  resetGame("bot", botFirst);
+});
+modePvpBtn.addEventListener("click", () => {
+  online.hide();
+  modeOnlineBtn.classList.remove("active");
+  resetGame("pvp", botFirst);
+});
+modeOnlineBtn.addEventListener("click", () => {
+  if (botTimer) {
+    clearTimeout(botTimer);
+    botTimer = null;
+  }
+  botThinking = false;
+  gameMode = "online";
+  modeBotBtn.classList.remove("active");
+  modePvpBtn.classList.remove("active");
+  modeOnlineBtn.classList.add("active");
+  clearSelection();
+  state = createInitialState("pvp", false);
+  online.show();
+  renderAll();
+});
 firstTurnBtn.addEventListener("click", () => resetGame("bot", !botFirst));
 resetBtn.addEventListener("click", () => resetGame(gameMode, botFirst));
 
@@ -377,6 +498,12 @@ rulesModal.addEventListener("click", (e) => {
 
 // Init auth bar + game
 async function init() {
+  if (online.autoJoinFromUrl()) {
+    gameMode = "online";
+    modeBotBtn.classList.remove("active");
+    modePvpBtn.classList.remove("active");
+    modeOnlineBtn.classList.add("active");
+  }
   renderAll();
   try {
     const me = await requireSession("/login/");

@@ -45,16 +45,18 @@
   <!-- Main Content -->
   <main class="max-w-[1200px] w-full mx-auto px-4 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
     <!-- Left 8 Cols: Arena -->
-    <section class="lg:col-span-8 vip-card p-4 sm:p-6 border-gold/50 space-y-5">
+    <div class="lg:col-span-8 flex flex-col gap-4">
+      <section class="vip-card p-4 sm:p-6 border-gold/50 space-y-5">
       <!-- Top Controls: Mode + Actions -->
       <div class="flex items-center justify-between gap-3 flex-wrap">
-        <div class="inline-flex rounded-xl bg-dark-surface-container p-1 border border-gold/25 gap-1">
+        <div class="inline-flex flex-wrap rounded-xl bg-dark-surface-container p-1 border border-gold/25 gap-1">
           <button type="button" id="modeBotBtn" data-mode="bot" class="mode-btn active px-3.5 py-1.5 rounded-lg text-xs font-bold border border-transparent transition">
             🤖 Đấu với Bot
           </button>
           <button type="button" id="modePvpBtn" data-mode="pvp" class="mode-btn px-3.5 py-1.5 rounded-lg text-xs font-bold border border-transparent text-dark-on-surface-variant hover:text-white transition">
             👥 2 Người cùng máy
           </button>
+          <button id="modeOnlineBtn" type="button" class="mode-pill mode-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-gold/30 bg-dark-surface-container text-dark-on-surface transition">2 Người Online</button>
         </div>
 
         <div class="flex items-center gap-2">
@@ -98,7 +100,8 @@
           Bấm vào nút H1–H4 hoặc C1–C4 còn ô trống để bắt đầu lượt.
         </p>
       </div>
-    </section>
+      </section>
+    </div>
 
     <!-- Right 4 Cols: Scoreboard & History -->
     <aside class="lg:col-span-4 flex flex-col gap-4">

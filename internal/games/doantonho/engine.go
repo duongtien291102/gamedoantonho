@@ -12,10 +12,10 @@ import (
 
 var (
 	ErrInvalidChoice = errors.New("lựa chọn không hợp lệ")
-	ErrTooManyBets   = errors.New("tối đa 30 cửa cược mỗi phiên")
+	ErrTooManyBets   = errors.New("tối đa 100 cửa cược mỗi phiên")
 )
 
-const maxBetsPerRound = 30
+const maxBetsPerRound = 100
 
 type Roller func() ([3]int, error)
 

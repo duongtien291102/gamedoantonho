@@ -75,9 +75,22 @@ const online = createOnlineRoom({
         scores[state.winner] += 1;
       }
       render();
-    } else if (seat === 1 && !room.state && room.status === "playing") {
-      online.pushState(state);
+      if (online.isActive() && room.phase === "playing" && state.winner !== null) {
+        const winnerSeat = state.winner === "X" ? 1 : state.winner === "O" ? 2 : 0;
+        online.reportFinish(winnerSeat);
+      }
+    } else if (online.isActive() && room.phase === "playing" && !room.state) {
+      const firstSeat = online.getFirstSeat();
+      state = createGameState();
+      state.currentPlayer = firstSeat === 2 ? "O" : "X";
+      render();
+      if (seat === 1) {
+        online.pushState(state);
+      }
     } else {
+      if (!room.state && room.phase === "setup" && (state.moveCount > 0 || state.winner !== null)) {
+        state = createGameState();
+      }
       render();
     }
   },
@@ -159,7 +172,7 @@ function handleCellClick(boardIdx, cellIdx) {
   advanceMove(boardIdx, cellIdx);
 }
 
-function advanceMove(boardIdx, cellIdx) {
+async function advanceMove(boardIdx, cellIdx) {
   const next = applyMove(state, boardIdx, cellIdx);
   if (!next) return;
   state = next;
@@ -170,8 +183,15 @@ function advanceMove(boardIdx, cellIdx) {
 
   render();
 
-  if (online.isActive() && online.isReady()) {
-    online.pushState(state);
+  if (online.isActive()) {
+    if (online.isReady()) {
+      await online.pushState(state);
+      if (state.winner !== null) {
+        const winnerSeat = state.winner === "X" ? 1 : state.winner === "O" ? 2 : 0;
+        await online.reportFinish(winnerSeat);
+      }
+    }
+    return;
   }
 
   if (mode === "bot" && state.winner === null && state.currentPlayer === "O") {
@@ -324,7 +344,7 @@ function renderStatus() {
       targetBoardBadgeEl.textContent = "Bàn hợp lệ: Tự do";
       statusDescEl.textContent =
         state.moveCount === 0
-          ? "Nước đi đầu tiên: X được chọn bất kỳ ô nào."
+          ? `Nước đi đầu tiên: ${state.currentPlayer} được chọn bất kỳ ô nào.`
           : "Bàn được chỉ định đã kết thúc — bạn được chọn bất kỳ bàn nhỏ còn trống.";
     } else {
       const bNum = state.activeBoard + 1;
@@ -369,7 +389,13 @@ function render() {
 modePvpBtn.addEventListener("click", () => setMode("pvp"));
 modeOnlineBtn.addEventListener("click", () => setMode("online"));
 modeBotBtn.addEventListener("click", () => setMode("bot"));
-restartBtn.addEventListener("click", resetGame);
+restartBtn.addEventListener("click", () => {
+  if (online.isActive()) {
+    online.requestRematch();
+    return;
+  }
+  resetGame();
+});
 rulesBtn.addEventListener("click", openRules);
 closeRulesBtn.addEventListener("click", closeRules);
 confirmRulesBtn.addEventListener("click", closeRules);

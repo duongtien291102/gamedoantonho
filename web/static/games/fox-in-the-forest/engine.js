@@ -46,12 +46,13 @@ function dealRoundData() {
   return { p1Hand, p2Hand, decree, deck };
 }
 
-export function createInitialState(mode = "bot") {
+export function createInitialState(mode = "bot", firstPlayer = 1) {
+  const first = firstPlayer === 2 ? 2 : 1;
   const { p1Hand, p2Hand, decree, deck } = dealRoundData();
   return {
     mode,
     roundNumber: 1,
-    startingLeader: 1,
+    startingLeader: first,
     scores: { 1: 0, 2: 0 },
     hands: { 1: p1Hand, 2: p2Hand },
     decree,
@@ -60,11 +61,11 @@ export function createInitialState(mode = "bot") {
     tricksWon: { 1: 0, 2: 0 },
     roundTreasure: { 1: 0, 2: 0 },
     trick: {
-      leader: 1,
+      leader: first,
       leadCard: null,
       followCard: null,
     },
-    currentPlayer: 1,
+    currentPlayer: first,
     pending: null, // null | { type: "fox_swap" | "woodcutter_discard", player, afterPhase: "await_follow" | "resolve_trick" }
     lastTrick: null,
     roundResult: null,

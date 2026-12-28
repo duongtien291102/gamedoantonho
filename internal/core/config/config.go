@@ -24,7 +24,7 @@ func Load() Config {
 	return Config{
 		Port:           getEnv("PORT", "8080"),
 		AppEnv:         getEnv("APP_ENV", "development"),
-		InitialBalance: getEnvInt64("INITIAL_BALANCE", 1000),
+		InitialBalance: getEnvInt64("INITIAL_BALANCE", 5000),
 		MongoURI:       os.Getenv("MONGODB_URI"),
 		MongoDB:        getEnv("MONGODB_DB", "gamedoantonho"),
 		JWTSecret:      getEnv("JWT_SECRET", "dev-only-secret-change-in-prod"),

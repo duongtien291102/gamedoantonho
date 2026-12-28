@@ -68,10 +68,13 @@ const online = createOnlineRoom({
     if (room.state && versionChanged) {
       state = room.state;
       render();
-    } else if (seat === 1 && !room.state && room.status === "playing") {
-      state = createInitialState();
+    } else if (online.isActive() && room.phase === "playing" && !room.state && seat === 1) {
+      state = createInitialState(online.getFirstSeat());
       render();
       online.pushState(state);
+    } else if (!room.state && room.phase === "setup") {
+      state = createInitialState(online.getFirstSeat());
+      render();
     } else {
       render();
     }
@@ -108,12 +111,13 @@ function clearBotTimer() {
 }
 
 function resetGame() {
+  if (online.isActive()) {
+    online.requestRematch();
+    return;
+  }
   clearBotTimer();
   state = createInitialState();
   render();
-  if (online.isActive() && online.isReady()) {
-    online.pushState(state);
-  }
 }
 
 function setMode(mode) {
@@ -126,11 +130,11 @@ function setMode(mode) {
   resetGame();
 }
 
-function handleCellClick(cellIndex) {
+async function handleCellClick(cellIndex) {
   if (state.finished || isBotThinking) return;
   if (state.board[cellIndex] !== null) return;
 
-  const turn = getTurnInfo(state.moveCount);
+  const turn = getTurnInfo(state.moveCount, state.startingSeat ?? 1);
   if (isOnlineMode()) {
     if (!online.isReady()) return;
     if (turn.player !== online.getSeat()) return;
@@ -142,9 +146,12 @@ function handleCellClick(cellIndex) {
   render();
 
   if (online.isActive()) {
-    online.pushState(state);
+    await online.pushState(state);
+    if (state.finished && state.result && online.isReady()) {
+      await online.reportFinish(state.result.winner);
+    }
   } else if (!state.finished && gameMode === "bot") {
-    const nextTurn = getTurnInfo(state.moveCount);
+    const nextTurn = getTurnInfo(state.moveCount, state.startingSeat ?? 1);
     if (nextTurn.player === 2) {
       triggerBotTurn();
     }
@@ -168,7 +175,7 @@ function triggerBotTurn() {
 
 function renderBoard() {
   els.pyramidBoard.innerHTML = "";
-  const turn = getTurnInfo(state.moveCount);
+  const turn = getTurnInfo(state.moveCount, state.startingSeat ?? 1);
   const adjacentSet = new Set(state.result ? state.result.adjacentIndices : []);
 
   let cursor = 0;
@@ -238,7 +245,7 @@ function renderTurnHeader() {
     return;
   }
 
-  const turn = getTurnInfo(state.moveCount);
+  const turn = getTurnInfo(state.moveCount, state.startingSeat ?? 1);
   const p2Name = gameMode === "bot" ? "Bot Hố Đen" : "Người 2";
   if (isOnlineMode()) {
     const seat = online.getSeat();
@@ -274,9 +281,12 @@ function renderRacks() {
     els.p1Label.textContent = "Người 1";
     els.p2Label.textContent = gameMode === "bot" ? "Bot Hố Đen" : "Người 2";
   }
-  const turn = getTurnInfo(state.moveCount);
-  const p1PlacedMax = Math.ceil(state.moveCount / 2);
-  const p2PlacedMax = Math.floor(state.moveCount / 2);
+  const startingSeat = state.startingSeat ?? 1;
+  const turn = getTurnInfo(state.moveCount, startingSeat);
+  const firstPlacedMax = Math.ceil(state.moveCount / 2);
+  const secondPlacedMax = Math.floor(state.moveCount / 2);
+  const p1PlacedMax = startingSeat === 1 ? firstPlacedMax : secondPlacedMax;
+  const p2PlacedMax = startingSeat === 2 ? firstPlacedMax : secondPlacedMax;
 
   renderPlayerRack(els.p1Rack, 1, p1PlacedMax, !state.finished && turn.player === 1 ? turn.value : null);
   renderPlayerRack(els.p2Rack, 2, p2PlacedMax, !state.finished && turn.player === 2 ? turn.value : null);

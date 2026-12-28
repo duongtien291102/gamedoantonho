@@ -89,12 +89,25 @@ const online = createOnlineRoom({
       renderAll();
       if (state.gameOver) {
         showGameOverModal();
+        if (online.isActive() && room.phase === "playing") {
+          online.reportFinish(state.winner || 0);
+        }
       } else {
         els.gameOverModal.hidden = true;
       }
-    } else if (seat === 1 && !room.state && room.status === "playing") {
+    } else if (online.isActive() && room.phase === "playing" && !room.state && seat === 1) {
+      hoveredRegionId = null;
+      els.gameOverModal.hidden = true;
+      state = createGameState({ mode: "online", difficulty: state.difficulty });
+      state.currentPlayer = online.getFirstSeat();
+      renderAll();
       online.pushState(state);
     } else {
+      if (!room.state && (room.phase === "setup" || room.phase === "playing") && (state.bridges.length > 0 || state.gameOver)) {
+        hoveredRegionId = null;
+        els.gameOverModal.hidden = true;
+        state = createGameState({ mode: "online", difficulty: state.difficulty });
+      }
       renderAll();
     }
   },
@@ -420,7 +433,7 @@ function renderAll() {
   renderMoveLog();
 }
 
-function handleRegionClick(regionId) {
+async function handleRegionClick(regionId) {
   if (!canLocalInteract()) return;
 
   const sel = state.selected;
@@ -451,7 +464,10 @@ function handleRegionClick(regionId) {
     }
     if (online.isActive()) {
       if (online.isReady()) {
-        online.pushState(state);
+        await online.pushState(state);
+        if (state.gameOver) {
+          await online.reportFinish(state.winner || 0);
+        }
       }
       return;
     }
@@ -478,6 +494,11 @@ function scheduleBotTurn() {
 }
 
 function startNewGame({ mode = state.mode, difficulty = state.difficulty, pushOnline = false } = {}) {
+  if (pushOnline && online.isActive()) {
+    els.gameOverModal.hidden = true;
+    online.requestRematch();
+    return;
+  }
   if (botTimer) {
     clearTimeout(botTimer);
     botTimer = null;

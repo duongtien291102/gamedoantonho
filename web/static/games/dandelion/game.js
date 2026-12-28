@@ -77,6 +77,7 @@ function serializeState(s) {
     grid: s.grid.map((row) => [...row]),
     round: s.round,
     phase: s.phase,
+    dandelionSeat: s.dandelionSeat ?? 1,
     usedDirections: [...s.usedDirections],
     winner: s.winner,
     history: s.history.map((h) => ({ ...h })),
@@ -87,11 +88,12 @@ function serializeState(s) {
 }
 
 function deserializeState(raw) {
-  const base = createInitialState();
+  const base = createInitialState(raw?.dandelionSeat ?? 1);
   return {
     grid: Array.isArray(raw?.grid) ? raw.grid.map((row) => [...row]) : base.grid,
     round: raw?.round ?? base.round,
     phase: raw?.phase ?? base.phase,
+    dandelionSeat: raw?.dandelionSeat ?? 1,
     usedDirections: Array.isArray(raw?.usedDirections) ? [...raw.usedDirections] : [],
     winner: raw?.winner ?? null,
     history: Array.isArray(raw?.history) ? raw.history.map((h) => ({ ...h })) : [],
@@ -126,11 +128,15 @@ const online = createOnlineRoom({
       state = deserializeState(room.state);
       hoveredWindDir = null;
       render();
-    } else if (seat === 1 && !room.state && room.status === "playing") {
-      state = createInitialState();
+    } else if (online.isActive() && room.phase === "playing" && !room.state && seat === 1) {
+      state = createInitialState(online.getFirstSeat());
       hoveredWindDir = null;
       render();
       online.pushState(serializeState(state));
+    } else if (!room.state && room.phase === "setup") {
+      state = createInitialState(online.getFirstSeat());
+      hoveredWindDir = null;
+      render();
     } else {
       render();
     }
@@ -153,11 +159,19 @@ function isBotTurn() {
   return state.phase !== humanSide;
 }
 
+function getDandelionSeat() {
+  return state.dandelionSeat ?? 1;
+}
+
+function getWindSeat() {
+  return getDandelionSeat() === 1 ? 2 : 1;
+}
+
 function canLocalAct(targetPhase) {
   if (state.phase !== targetPhase || state.winner) return false;
   if (online.isActive()) {
     if (!online.isReady()) return false;
-    const expectedSeat = targetPhase === PHASE_DANDELION ? 1 : 2;
+    const expectedSeat = targetPhase === PHASE_DANDELION ? getDandelionSeat() : getWindSeat();
     return online.getSeat() === expectedSeat;
   }
   return !isBotTurn();
@@ -188,9 +202,9 @@ function scheduleBotIfNeeded() {
   }, 480);
 }
 
-function applyPlantFlower(r, c, { fromBot = false } = {}) {
+async function applyPlantFlower(r, c, { fromBot = false } = {}) {
   if (!fromBot && online.isActive()) {
-    if (!online.isReady() || online.getSeat() !== 1) return;
+    if (!online.isReady() || online.getSeat() !== getDandelionSeat()) return;
   }
   try {
     const res = plantFlower(state, r, c);
@@ -198,7 +212,11 @@ function applyPlantFlower(r, c, { fromBot = false } = {}) {
     hoveredWindDir = null;
     render();
     if (online.isActive()) {
-      online.pushState(serializeState(state));
+      await online.pushState(serializeState(state));
+      if (state.winner && online.isReady()) {
+        const winnerSeat = state.winner === WINNER_DANDELION ? getDandelionSeat() : getWindSeat();
+        await online.reportFinish(winnerSeat);
+      }
     } else {
       scheduleBotIfNeeded();
     }
@@ -207,9 +225,9 @@ function applyPlantFlower(r, c, { fromBot = false } = {}) {
   }
 }
 
-function applyBlowWind(dirId, { fromBot = false } = {}) {
+async function applyBlowWind(dirId, { fromBot = false } = {}) {
   if (!fromBot && online.isActive()) {
-    if (!online.isReady() || online.getSeat() !== 2) return;
+    if (!online.isReady() || online.getSeat() !== getWindSeat()) return;
   }
   try {
     const res = blowWind(state, dirId);
@@ -217,7 +235,11 @@ function applyBlowWind(dirId, { fromBot = false } = {}) {
     hoveredWindDir = null;
     render();
     if (online.isActive()) {
-      online.pushState(serializeState(state));
+      await online.pushState(serializeState(state));
+      if (state.winner && online.isReady()) {
+        const winnerSeat = state.winner === WINNER_DANDELION ? getDandelionSeat() : getWindSeat();
+        await online.reportFinish(winnerSeat);
+      }
     } else {
       scheduleBotIfNeeded();
     }
@@ -227,17 +249,15 @@ function applyBlowWind(dirId, { fromBot = false } = {}) {
 }
 
 function resetGame() {
+  if (online.isActive()) {
+    online.requestRematch();
+    return;
+  }
   clearBotTimer();
   hoveredWindDir = null;
   state = createInitialState();
   render();
-  if (online.isActive()) {
-    if (online.isReady()) {
-      online.pushState(serializeState(state));
-    }
-  } else {
-    scheduleBotIfNeeded();
-  }
+  scheduleBotIfNeeded();
 }
 
 function renderHeaderStatus() {
@@ -253,8 +273,9 @@ function renderHeaderStatus() {
     els.turnBadge.textContent = "⏳ Đang chờ người chơi thứ 2 vào phòng...";
     els.boardHint.textContent = "Hãy tạo phòng, ghép ngẫu nhiên hoặc chia sẻ mã phòng cho bạn bè.";
   } else if (state.phase === PHASE_DANDELION) {
+    const dSeat = getDandelionSeat();
     const suffix = online.isActive()
-      ? online.getSeat() === 1
+      ? online.getSeat() === dSeat
         ? " (Lượt của bạn)"
         : " (Đợi đối thủ...)"
       : isBotTurn()
@@ -264,15 +285,16 @@ function renderHeaderStatus() {
       "px-4 py-1.5 rounded-full bg-gold-container/80 border border-gold/70 text-xs sm:text-sm font-extrabold text-on-gold-container inline-flex items-center gap-1.5";
     els.turnBadge.textContent = `🌼 Lượt Bồ Công Anh: Trồng 1 hoa${suffix}`;
     els.boardHint.textContent = online.isActive()
-      ? online.getSeat() === 1
+      ? online.getSeat() === dSeat
         ? "Chọn 1 ô trống trên bàn 6×6 để trồng hoa (*)."
-        : "Đang chờ Người chơi 1 (Bồ Công Anh) trồng hoa..."
+        : `Đang chờ Người chơi ${dSeat} (Bồ Công Anh) trồng hoa...`
       : isBotTurn()
         ? "Bot Bồ Công Anh đang chọn vị trí trồng hoa..."
         : "Chọn 1 ô trống trên bàn 6×6 để trồng hoa (*).";
   } else if (state.phase === PHASE_WIND) {
+    const wSeat = getWindSeat();
     const suffix = online.isActive()
-      ? online.getSeat() === 2
+      ? online.getSeat() === wSeat
         ? " (Lượt của bạn)"
         : " (Đợi đối thủ...)"
       : isBotTurn()
@@ -282,9 +304,9 @@ function renderHeaderStatus() {
       "px-4 py-1.5 rounded-full bg-sky-950/80 border border-sky-400/60 text-xs sm:text-sm font-extrabold text-sky-200 inline-flex items-center gap-1.5";
     els.turnBadge.textContent = `💨 Lượt Gió: Chọn 1 hướng la bàn${suffix}`;
     els.boardHint.textContent = online.isActive()
-      ? online.getSeat() === 2
+      ? online.getSeat() === wSeat
         ? "Di chuột và bấm vào 1 hướng chưa dùng trên la bàn để thổi hạt."
-        : "Đang chờ Người chơi 2 (Gió) chọn hướng thổi..."
+        : `Đang chờ Người chơi ${wSeat} (Gió) chọn hướng thổi...`
       : isBotTurn()
         ? "Bot Gió đang chọn hướng thổi..."
         : "Di chuột và bấm vào 1 hướng chưa dùng trên la bàn để thổi hạt.";

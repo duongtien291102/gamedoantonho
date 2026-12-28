@@ -130,7 +130,7 @@ func main() {
 		},
 	)
 	adminHandler := admin.NewHandler(authStore, walletStore, txStore, requestStore, guard)
-	roomsHandler := rooms.NewHandler(rooms.NewStore(), guard)
+	roomsHandler := rooms.NewHandler(rooms.NewStoreWithWallet(walletStore, txStore), guard)
 
 	registry := games.NewRegistry()
 	// Thêm game mới sau này chỉ cần đăng ký 1 dòng tại đây:

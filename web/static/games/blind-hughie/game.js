@@ -78,15 +78,20 @@ const online = createOnlineRoom({
     }
     renderAll();
   },
-  onRoomUpdate(room, seat, { versionChanged }) {
+  onRoomUpdate(room, seat, { versionChanged, phaseChanged }) {
     if (room.state && versionChanged) {
       clearTimers();
       state = room.state;
       renderAll();
-    } else if (seat === 1 && !room.state && room.status === "playing") {
-      state = createInitialState("pvp", 2);
+    } else if (online.isActive() && room.phase === "playing" && !room.state && seat === 1) {
+      clearTimers();
+      state = createInitialState("pvp", 2, online.getFirstSeat() - 1);
       renderAll();
       online.pushState(state);
+    } else if (phaseChanged && room.phase === "setup" && !room.state) {
+      clearTimers();
+      state = createInitialState("pvp", 2);
+      renderAll();
     } else {
       renderAll();
     }
@@ -125,9 +130,13 @@ function isMyTurn() {
   return true;
 }
 
-function pushOnlineIfActive() {
+async function pushOnlineIfActive() {
   if (online.isActive() && online.isReady()) {
-    online.pushState(state);
+    await online.pushState(state);
+    if (state.phase === "finished" && online.getRoom()?.phase === "playing") {
+      const winnerSeat = state.winnerIds.length === 1 ? state.winnerIds[0] : 0;
+      await online.reportFinish(winnerSeat);
+    }
   }
 }
 
@@ -556,7 +565,13 @@ countBtns.forEach((btn) => {
   });
 });
 
-resetBtn.addEventListener("click", () => resetGame(gameMode, playerCount));
+resetBtn.addEventListener("click", () => {
+  if (online.isActive()) {
+    online.requestRematch();
+    return;
+  }
+  resetGame(gameMode, playerCount);
+});
 flipBtn.addEventListener("click", handleFlipClick);
 chooseLeftBtn.addEventListener("click", () => handleChooseEnd("left"));
 chooseRightBtn.addEventListener("click", () => handleChooseEnd("right"));

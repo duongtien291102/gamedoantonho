@@ -104,18 +104,26 @@ const online = createOnlineRoom({
     pvpNeedsReveal = false;
     setModePill("online");
     if (!room.state) {
-      state = createInitialState("pvp", false);
+      state = createInitialState("pvp", false, online.getFirstSeat());
     }
     renderAll();
   },
-  onRoomUpdate(room, seat, { versionChanged }) {
+  onRoomUpdate(room, seat, { versionChanged, phaseChanged }) {
     if (room.state && versionChanged) {
       state = room.state;
       renderAll();
-    } else if (seat === 1 && !room.state && room.status === "playing") {
-      state = createInitialState("pvp", false);
+      if (room.phase === "playing" && state.winner !== null) {
+        online.reportFinish(state.winner);
+      }
+    } else if (online.isActive() && room.phase === "playing" && !room.state && seat === 1) {
+      state = createInitialState("pvp", false, online.getFirstSeat());
       renderAll();
       online.pushState(state);
+    } else if (phaseChanged && room.phase === "setup" && !room.state) {
+      state = createInitialState("pvp", false, online.getFirstSeat());
+      selectedAccuseKey = null;
+      els.accuseModal.hidden = true;
+      renderAll();
     } else {
       renderAll();
     }
@@ -541,7 +549,12 @@ function commitNextState(nextState) {
   }
   renderAll();
   if (isOnlineMode() && online.isReady()) {
-    online.pushState(state);
+    const winner = state.winner;
+    online.pushState(state).then(() => {
+      if (winner !== null && online.isReady()) {
+        online.reportFinish(winner);
+      }
+    });
   }
   maybeScheduleBot();
 }
@@ -633,6 +646,13 @@ els.firstTurnBtn.addEventListener("click", () => {
 });
 
 els.resetBtn.addEventListener("click", () => {
+  if (online.isActive()) {
+    const room = online.getRoom();
+    if (room && (room.phase === "playing" || room.phase === "finished")) {
+      online.requestRematch();
+    }
+    return;
+  }
   resetGame(gameMode, botFirst);
 });
 

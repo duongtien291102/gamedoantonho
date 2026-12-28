@@ -144,9 +144,22 @@ const online = createOnlineRoom({
     if (room.state && versionChanged) {
       restoreOnlineState(room.state);
       renderAll();
-    } else if (seat === 1 && !room.state && room.status === "playing") {
-      online.pushState(serializeOnlineState());
+      if (online.isActive() && room.phase === "playing" && state.engine.isGameOver) {
+        online.reportFinish(state.engine.winner || 0);
+      }
+    } else if (online.isActive() && room.phase === "playing" && !room.state) {
+      state.selectedVertex = null;
+      state.engine.reset();
+      state.engine.currentPlayer = online.getFirstSeat();
+      renderAll();
+      if (seat === 1) {
+        online.pushState(serializeOnlineState());
+      }
     } else {
+      if (!room.state && room.phase === "setup" && (state.engine.moveHistory.length > 0 || state.engine.isGameOver)) {
+        state.selectedVertex = null;
+        state.engine.reset();
+      }
       renderAll();
     }
   },
@@ -448,7 +461,7 @@ function renderAll() {
   renderStatusAndSidebar();
 }
 
-function commitMoveByEdge(edgeIdx) {
+async function commitMoveByEdge(edgeIdx) {
   const res = state.engine.makeMoveByEdge(edgeIdx);
   if (!res.ok) return;
 
@@ -461,7 +474,10 @@ function commitMoveByEdge(edgeIdx) {
 
   if (online.isActive()) {
     if (online.isReady()) {
-      online.pushState(serializeOnlineState());
+      await online.pushState(serializeOnlineState());
+      if (res.isGameOver) {
+        await online.reportFinish(res.winner || 0);
+      }
     }
     return;
   }
@@ -527,6 +543,10 @@ function onVertexClick(vertexIdx) {
 }
 
 function resetGame({ pushOnline = false } = {}) {
+  if (pushOnline && online.isActive()) {
+    online.requestRematch();
+    return;
+  }
   if (state.botTimerId !== null) {
     clearTimeout(state.botTimerId);
     state.botTimerId = null;

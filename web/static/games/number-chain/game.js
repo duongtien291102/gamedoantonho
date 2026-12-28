@@ -74,10 +74,13 @@ const online = createOnlineRoom({
     if (room.state && versionChanged) {
       state = room.state;
       render();
-    } else if (seat === 1 && !room.state && room.status === "playing") {
-      state = createInitialState();
+    } else if (online.isActive() && room.phase === "playing" && !room.state && seat === 1) {
+      state = createInitialState(online.getFirstSeat());
       render();
       online.pushState(state);
+    } else if (!room.state && room.phase === "setup") {
+      state = createInitialState(online.getFirstSeat());
+      render();
     } else {
       render();
     }
@@ -120,12 +123,13 @@ function playerLabel(player) {
 }
 
 function resetGame() {
+  if (online.isActive()) {
+    online.requestRematch();
+    return;
+  }
   clearBotTimer();
   state = createInitialState();
   render();
-  if (online.isActive() && online.isReady()) {
-    online.pushState(state);
-  }
 }
 
 function setMode(nextMode) {
@@ -134,7 +138,7 @@ function setMode(nextMode) {
   resetGame();
 }
 
-function handleCellClick(r, c) {
+async function handleCellClick(r, c) {
   if (!canLocalPlayerAct()) return;
 
   const cell = state.board[r][c];
@@ -150,7 +154,10 @@ function handleCellClick(r, c) {
         state = next;
         render();
         if (online.isActive()) {
-          online.pushState(state);
+          await online.pushState(state);
+          if (state.gameOver && state.winner !== null && online.isReady()) {
+            await online.reportFinish(state.winner);
+          }
         } else {
           scheduleBotIfNeeded();
         }

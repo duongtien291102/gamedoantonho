@@ -100,9 +100,26 @@ const online = createOnlineRoom({
       hoveredTargetId = null;
       draggingFromStart = false;
       renderAll();
-    } else if (seat === 1 && !room.state && room.status === "playing") {
-      online.pushState(state);
+      if (online.isActive() && room.phase === "playing" && state.winner !== null) {
+        online.reportFinish(state.winner);
+      }
+    } else if (online.isActive() && room.phase === "playing" && !room.state) {
+      selectedStartId = null;
+      hoveredTargetId = null;
+      draggingFromStart = false;
+      state = createInitialState();
+      state.currentPlayer = online.getFirstSeat();
+      renderAll();
+      if (seat === 1) {
+        online.pushState(state);
+      }
     } else {
+      if (!room.state && room.phase === "setup" && (state.moves.length > 0 || state.winner !== null)) {
+        selectedStartId = null;
+        hoveredTargetId = null;
+        draggingFromStart = false;
+        state = createInitialState();
+      }
       renderAll();
     }
   },
@@ -449,7 +466,7 @@ function renderAll() {
   renderStatusAndHistory();
 }
 
-function commitMove(move) {
+async function commitMove(move) {
   selectedStartId = null;
   hoveredTargetId = null;
   draggingFromStart = false;
@@ -458,7 +475,10 @@ function commitMove(move) {
 
   if (online.isActive()) {
     if (online.isReady()) {
-      online.pushState(state);
+      await online.pushState(state);
+      if (state.winner !== null) {
+        await online.reportFinish(state.winner);
+      }
     }
     return;
   }
@@ -532,6 +552,10 @@ svgEl.addEventListener("pointerup", (e) => {
 });
 
 function resetGame({ pushOnline = false } = {}) {
+  if (pushOnline && online.isActive()) {
+    online.requestRematch();
+    return;
+  }
   if (botTimerId !== null) {
     clearTimeout(botTimerId);
     botTimerId = null;

@@ -27,7 +27,7 @@ export const DIRECTION_MAP = Object.fromEntries(
   DIRECTIONS.map((d) => [d.id, d])
 );
 
-export function createInitialState() {
+export function createInitialState(dandelionSeat = 1) {
   const grid = Array.from({ length: GRID_SIZE }, () =>
     Array(GRID_SIZE).fill(CELL_EMPTY)
   );
@@ -35,6 +35,7 @@ export function createInitialState() {
     grid,
     round: 1,
     phase: PHASE_DANDELION,
+    dandelionSeat,
     usedDirections: [],
     winner: null,
     history: [],

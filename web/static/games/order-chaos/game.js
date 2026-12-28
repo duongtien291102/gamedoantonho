@@ -75,9 +75,22 @@ const online = createOnlineRoom({
     if (room.state && versionChanged) {
       gameState = room.state;
       renderAll();
-    } else if (seat === 1 && !room.state && room.status === "playing") {
-      online.pushState(gameState);
+      if (online.isActive() && room.phase === "playing" && gameState.winner) {
+        const winnerSeat = gameState.winner === ROLES.ORDER ? 1 : 2;
+        online.reportFinish(winnerSeat);
+      }
+    } else if (online.isActive() && room.phase === "playing" && !room.state) {
+      const firstSeat = online.getFirstSeat();
+      gameState = createInitialState();
+      gameState.turn = firstSeat === 2 ? ROLES.CHAOS : ROLES.ORDER;
+      renderAll();
+      if (seat === 1) {
+        online.pushState(gameState);
+      }
     } else {
+      if (!room.state && room.phase === "setup" && (gameState.moveCount > 0 || gameState.winner)) {
+        gameState = createInitialState();
+      }
       renderAll();
     }
   },
@@ -166,15 +179,22 @@ function setHumanRole(role) {
   resetGame();
 }
 
-function handleCellClick(index) {
+async function handleCellClick(index) {
   if (gameState.winner || isBotThinking || isBotTurn()) return;
   if (online.isActive() && !isOnlineTurn()) return;
   if (gameState.board[index] !== null) return;
 
   gameState = applyMove(gameState, index, selectedSymbol);
   renderAll();
-  if (online.isActive() && online.isReady()) {
-    online.pushState(gameState);
+  if (online.isActive()) {
+    if (online.isReady()) {
+      await online.pushState(gameState);
+      if (gameState.winner) {
+        const winnerSeat = gameState.winner === ROLES.ORDER ? 1 : 2;
+        await online.reportFinish(winnerSeat);
+      }
+    }
+    return;
   }
   maybeTriggerBotMove();
 }
@@ -376,7 +396,13 @@ function bindEvents() {
 
   els.selectXBtn.addEventListener("click", () => setSymbol(SYMBOLS.X));
   els.selectOBtn.addEventListener("click", () => setSymbol(SYMBOLS.O));
-  els.resetBtn.addEventListener("click", resetGame);
+  els.resetBtn.addEventListener("click", () => {
+    if (online.isActive()) {
+      online.requestRematch();
+      return;
+    }
+    resetGame();
+  });
 
   els.rulesBtn.addEventListener("click", openRulesModal);
   els.closeRulesBtn.addEventListener("click", closeRulesModal);

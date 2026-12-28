@@ -15,15 +15,16 @@ function dealRoundData(playerCount) {
   return { hands, boneyard };
 }
 
-export function createInitialState(mode = "bot", playerCount = 2) {
+export function createInitialState(mode = "bot", playerCount = 2, firstPlayer = 0) {
   const count = Math.min(4, Math.max(2, Number(playerCount) || 2));
+  const startIdx = Math.max(0, Math.min(count - 1, Number(firstPlayer) || 0));
   const { hands, boneyard } = dealRoundData(count);
   return {
     mode,
     playerCount: count,
     round: 1,
-    starter: 0,
-    currentPlayer: 0,
+    starter: startIdx,
+    currentPlayer: startIdx,
     board: [],
     hands,
     boneyard,

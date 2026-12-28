@@ -42,7 +42,7 @@ export function sortCards(cards) {
   });
 }
 
-export function createInitialState(mode = "bot", botFirst = false) {
+export function createInitialState(mode = "bot", botFirst = false, firstPlayer = null) {
   const deck = shuffleCards(createCounterSpyDeck());
   const spyCard = deck[0];
   const clueCards = sortCards([deck[1], deck[2]]);
@@ -59,7 +59,12 @@ export function createInitialState(mode = "bot", botFirst = false) {
       1: p1Hand,
       2: p2Hand,
     },
-    currentPlayer: mode === "bot" && botFirst ? 2 : 1,
+    currentPlayer:
+      firstPlayer === 1 || firstPlayer === 2
+        ? firstPlayer
+        : mode === "bot" && botFirst
+        ? 2
+        : 1,
     turnCount: 0,
     logs: [],
     winner: null,

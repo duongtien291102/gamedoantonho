@@ -54,6 +54,26 @@
       </div>
 
       <div class="vip-card p-6 space-y-3 border-dark-outline-variant">
+        <h2 class="font-display font-bold text-base text-gold">Đổi mật khẩu</h2>
+        <form id="changePwdForm" class="space-y-3">
+          <div>
+            <label for="oldPwd" class="text-xs text-dark-on-surface-variant">Mật khẩu hiện tại</label>
+            <input id="oldPwd" type="password" autocomplete="current-password" required
+              class="w-full mt-1 rounded-xl bg-dark-surface-container border border-dark-outline-variant focus:border-gold text-sm px-3 py-2" />
+          </div>
+          <div>
+            <label for="newPwd" class="text-xs text-dark-on-surface-variant">Mật khẩu mới (tối thiểu 4 ký tự)</label>
+            <input id="newPwd" type="password" autocomplete="new-password" minlength="4" required
+              class="w-full mt-1 rounded-xl bg-dark-surface-container border border-dark-outline-variant focus:border-gold text-sm px-3 py-2" />
+          </div>
+          <button id="changePwdBtn" type="submit" class="felt-btn w-full py-2.5 rounded-xl text-xs font-bold">
+            Cập nhật mật khẩu
+          </button>
+        </form>
+        <p id="pwdMsg" class="text-xs min-h-[16px]"></p>
+      </div>
+
+      <div class="vip-card p-6 space-y-3 border-dark-outline-variant">
         <div class="flex items-center justify-between gap-2">
           <h2 class="font-display font-bold text-base text-gold">Quyền dữ liệu cá nhân</h2>
           <a href="/privacy/" class="text-xs text-gold hover:underline">Xem chính sách</a>

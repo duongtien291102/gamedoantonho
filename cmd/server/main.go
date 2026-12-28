@@ -124,6 +124,7 @@ func main() {
 	guard := auth.NewGuard(tokens)
 
 	authHandler := auth.NewHandler(authStore, walletStore, tokens, guard)
+	authHandler.SetInviteCode(cfg.InviteCode)
 	walletHandler := wallet.NewHandler(
 		walletStore,
 		txStore,
@@ -193,7 +194,12 @@ func main() {
 	registry.MountAll(mux)
 	mux.Handle("/", http.FileServer(http.FS(web.StaticFS())))
 
-	handler := middleware.Recover(middleware.Logger(mux))
+	authLimiter := middleware.RateLimitPaths(
+		[]string{"/api/auth/login", "/api/auth/register", "/api/auth/change-password", "/api/games/doantonho/chat", "/api/games/wheel/spin"},
+		20,
+		time.Minute,
+	)
+	handler := middleware.Recover(middleware.Logger(authLimiter(mux)))
 	srv := &http.Server{
 		Addr:              cfg.Addr(),
 		Handler:           handler,

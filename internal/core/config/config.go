@@ -16,6 +16,7 @@ type Config struct {
 	JWTSecret      string
 	AdminUsername  string
 	AdminPassword  string
+	InviteCode     string
 }
 
 func Load() Config {
@@ -30,6 +31,7 @@ func Load() Config {
 		JWTSecret:      getEnv("JWT_SECRET", "dev-only-secret-change-in-prod"),
 		AdminUsername:  getEnv("ADMIN_USERNAME", "admin"),
 		AdminPassword:  getEnv("ADMIN_PASSWORD", "123456"),
+		InviteCode:     strings.TrimSpace(os.Getenv("INVITE_CODE")),
 	}
 }
 

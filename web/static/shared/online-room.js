@@ -30,7 +30,9 @@ export function createOnlineRoom(opts) {
   let seat = 0; // 1 or 2
   let lastAppliedVersion = 0;
   let pollTimer = null;
+  let eventSource = null;
   let openListTimer = null;
+  const sessionKey = `hv_room_${gameId}`;
   let pushing = false;
   let finishingSentForRound = 0;
   let desiredBet = 0;
@@ -389,6 +391,10 @@ export function createOnlineRoom(opts) {
   }
 
   function stopPolling() {
+    if (eventSource) {
+      try { eventSource.close(); } catch (_) {}
+      eventSource = null;
+    }
     if (pollTimer) {
       clearInterval(pollTimer);
       pollTimer = null;
@@ -595,7 +601,34 @@ export function createOnlineRoom(opts) {
 
   function startPolling() {
     stopPolling();
-    pollTimer = setInterval(pollOnce, 800);
+    if (room && typeof window.EventSource === "function") {
+      try {
+        const es = new EventSource(`/api/rooms/${encodeURIComponent(room.code)}/stream`);
+        eventSource = es;
+        es.onmessage = (ev) => {
+          if (!active || !room || pushing) return;
+          try {
+            const payload = JSON.parse(ev.data);
+            if (payload && payload.room) {
+              applyRoomSnapshot(payload.room, payload.seat || seat);
+            }
+          } catch (_) {}
+        };
+        es.addEventListener("closed", () => {
+          stopPolling();
+        });
+        es.onerror = () => {
+          // Fallback to tighter polling while browser reconnects SSE
+          if (!pollTimer) {
+            pollTimer = setInterval(pollOnce, 1500);
+          }
+        };
+        // Safety slow poll in case proxy drops idle SSE silently
+        pollTimer = setInterval(pollOnce, 5000);
+        return;
+      } catch (_) {}
+    }
+    pollTimer = setInterval(pollOnce, 1000);
   }
 
   async function postRoomAction(path, body = {}) {
@@ -636,7 +669,9 @@ export function createOnlineRoom(opts) {
       const url = new URL(window.location.href);
       url.searchParams.set("room", room.code);
       window.history.replaceState({}, "", url.toString());
+      try { sessionStorage.setItem(sessionKey, room.code); } catch (_) {}
     } catch (err) {
+      try { sessionStorage.removeItem(sessionKey); } catch (_) {}
       statusTextEl.className = "text-xs sm:text-sm font-semibold text-dark-error";
       statusTextEl.textContent = err.message;
     }
@@ -750,6 +785,7 @@ export function createOnlineRoom(opts) {
     const url = new URL(window.location.href);
     url.searchParams.delete("room");
     window.history.replaceState({}, "", url.toString());
+    try { sessionStorage.removeItem(sessionKey); } catch (_) {}
     if (prevCode) {
       await apiRequest(`/api/rooms/${encodeURIComponent(prevCode)}/leave`, { method: "POST" }).catch(() => {});
     }
@@ -814,7 +850,10 @@ export function createOnlineRoom(opts) {
   }
 
   function autoJoinFromUrl() {
-    const code = new URLSearchParams(window.location.search).get("room");
+    let code = new URLSearchParams(window.location.search).get("room");
+    if (!code) {
+      try { code = sessionStorage.getItem(sessionKey); } catch (_) {}
+    }
     if (code) {
       panel.hidden = false;
       active = true;

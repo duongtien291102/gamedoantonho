@@ -19,6 +19,11 @@ const reqMsgEl = document.getElementById("reqMsg");
 const exportDataBtn = document.getElementById("exportDataBtn");
 const deleteAccountBtn = document.getElementById("deleteAccountBtn");
 const privacyMsgEl = document.getElementById("privacyMsg");
+const changePwdForm = document.getElementById("changePwdForm");
+const oldPwdEl = document.getElementById("oldPwd");
+const newPwdEl = document.getElementById("newPwd");
+const changePwdBtn = document.getElementById("changePwdBtn");
+const pwdMsgEl = document.getElementById("pwdMsg");
 
 openReqBtn.addEventListener("click", () => {
   reqForm.hidden = false;
@@ -62,6 +67,30 @@ async function init() {
   if (me.role === "admin" && deleteAccountBtn) {
     deleteAccountBtn.hidden = true;
   }
+
+  changePwdForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    pwdMsgEl.textContent = "";
+    changePwdBtn.disabled = true;
+    try {
+      await apiRequest("/api/auth/change-password", {
+        method: "POST",
+        body: {
+          oldPassword: oldPwdEl.value,
+          newPassword: newPwdEl.value,
+        },
+      });
+      pwdMsgEl.className = "text-xs text-dark-secondary font-semibold";
+      pwdMsgEl.textContent = "Đã cập nhật mật khẩu thành công.";
+      oldPwdEl.value = "";
+      newPwdEl.value = "";
+    } catch (err) {
+      pwdMsgEl.className = "text-xs text-dark-error";
+      pwdMsgEl.textContent = err.message;
+    } finally {
+      changePwdBtn.disabled = false;
+    }
+  });
 
   exportDataBtn.addEventListener("click", async () => {
     privacyMsgEl.textContent = "";

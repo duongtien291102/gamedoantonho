@@ -25,6 +25,8 @@ var (
 	ErrUnauthorized      = errors.New("vui lòng đăng nhập")
 	ErrConsentRequired   = errors.New("vui lòng đồng ý với Chính sách bảo vệ dữ liệu cá nhân")
 	ErrCannotDeleteAdmin = errors.New("không thể xóa tài khoản admin")
+	ErrInvalidInviteCode = errors.New("mã mời không đúng hoặc bị thiếu")
+	ErrWrongOldPassword  = errors.New("mật khẩu hiện tại không đúng")
 )
 
 var usernameRe = regexp.MustCompile(`^[a-z0-9_]{3,24}$`)

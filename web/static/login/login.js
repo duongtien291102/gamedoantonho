@@ -12,8 +12,18 @@ const formSubtitle = document.getElementById("formSubtitle");
 const errorMsg = document.getElementById("errorMsg");
 const consentBox = document.getElementById("consentBox");
 const consentCheck = document.getElementById("consentCheck");
+const inviteBox = document.getElementById("inviteBox");
+const inviteCodeEl = document.getElementById("inviteCode");
 
 let mode = "login";
+let inviteRequired = false;
+
+apiRequest("/api/auth/config")
+  .then((cfg) => {
+    inviteRequired = Boolean(cfg && cfg.inviteRequired);
+    if (mode === "register") inviteBox.hidden = !inviteRequired;
+  })
+  .catch(() => {});
 
 function applyMode(next) {
   mode = next;
@@ -26,6 +36,7 @@ function applyMode(next) {
     passwordEl.autocomplete = "current-password";
     consentBox.hidden = true;
     consentCheck.checked = false;
+    inviteBox.hidden = true;
   } else {
     formTitle.textContent = "Tạo tài khoản mới";
     formSubtitle.textContent = "Tên đăng nhập 3–24 ký tự (chữ thường, số, _).";
@@ -33,6 +44,7 @@ function applyMode(next) {
     toggleModeLabel.textContent = "ĐÃ CÓ TÀI KHOẢN? ĐĂNG NHẬP";
     passwordEl.autocomplete = "new-password";
     consentBox.hidden = false;
+    inviteBox.hidden = !inviteRequired;
   }
 }
 
@@ -59,6 +71,9 @@ form.addEventListener("submit", async (e) => {
     };
     if (mode === "register") {
       payload.consentAccepted = consentCheck.checked;
+      if (inviteRequired) {
+        payload.inviteCode = inviteCodeEl.value.trim();
+      }
     }
     const data = await apiRequest(endpoint, {
       method: "POST",

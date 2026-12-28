@@ -60,6 +60,28 @@ func (s *MongoStore) CreateUserWithConsent(ctx context.Context, username, passwo
 	return user, nil
 }
 
+func (s *MongoStore) UpdatePassword(ctx context.Context, username, newPassword string) error {
+	u := NormalizeUsername(username)
+	if len(newPassword) < 4 || len(newPassword) > 72 {
+		return ErrInvalidPassword
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	qCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	res, err := s.col.UpdateOne(qCtx, bson.M{"_id": u}, bson.M{"$set": bson.M{"passwordHash": string(hash)}})
+	if err != nil {
+		return err
+	}
+	if res.MatchedCount == 0 {
+		return ErrUserNotFound
+	}
+	return nil
+}
+
 func (s *MongoStore) DeleteUser(ctx context.Context, username string) error {
 	u := NormalizeUsername(username)
 	qCtx, cancel := context.WithTimeout(ctx, 5*time.Second)

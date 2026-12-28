@@ -12,6 +12,7 @@ import (
 type Store interface {
 	CreateUser(ctx context.Context, username, password string, role Role) (User, error)
 	CreateUserWithConsent(ctx context.Context, username, password string, role Role, consentVersion string) (User, error)
+	UpdatePassword(ctx context.Context, username, newPassword string) error
 	DeleteUser(ctx context.Context, username string) error
 	Authenticate(ctx context.Context, username, password string) (User, error)
 	FindByUsername(ctx context.Context, username string) (User, error)
@@ -64,6 +65,26 @@ func (s *MemoryStore) CreateUserWithConsent(_ context.Context, username, passwor
 	}
 	s.users[u] = user
 	return user, nil
+}
+
+func (s *MemoryStore) UpdatePassword(_ context.Context, username, newPassword string) error {
+	u := NormalizeUsername(username)
+	if len(newPassword) < 4 || len(newPassword) > 72 {
+		return ErrInvalidPassword
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	user, ok := s.users[u]
+	if !ok {
+		return ErrUserNotFound
+	}
+	user.PasswordHash = string(hash)
+	s.users[u] = user
+	return nil
 }
 
 func (s *MemoryStore) DeleteUser(_ context.Context, username string) error {

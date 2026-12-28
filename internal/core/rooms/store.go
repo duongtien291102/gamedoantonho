@@ -135,10 +135,53 @@ func seatOf(r *Room, username string) int {
 	return 0
 }
 
-func (s *Store) Matchmake(gameID, username string) (Room, int, error) {
+type OpenRoomSummary struct {
+	Code      string    `json:"code"`
+	GameID    string    `json:"gameId"`
+	Host      string    `json:"host"`
+	Bet       int64     `json:"bet"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+func (s *Store) ListOpen(gameID string) []OpenRoomSummary {
+	gameID = strings.TrimSpace(gameID)
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	now := time.Now().UTC()
+	s.cleanupLocked(now)
+
+	out := make([]OpenRoomSummary, 0)
+	for _, r := range s.rooms {
+		if r.Status != StatusWaiting || r.Players[1] != "" {
+			continue
+		}
+		if gameID != "" && r.GameID != gameID {
+			continue
+		}
+		out = append(out, OpenRoomSummary{
+			Code:      r.Code,
+			GameID:    r.GameID,
+			Host:      r.Players[0],
+			Bet:       r.Bet,
+			CreatedAt: r.CreatedAt,
+		})
+	}
+	return out
+}
+
+func (s *Store) Matchmake(gameID, username string, desiredBet ...int64) (Room, int, error) {
 	gameID = strings.TrimSpace(gameID)
 	if gameID == "" {
 		return Room{}, 0, ErrInvalidGame
+	}
+
+	var bet int64
+	hasDesiredBet := false
+	if len(desiredBet) > 0 && desiredBet[0] >= 0 {
+		bet = desiredBet[0]
+		hasDesiredBet = true
 	}
 
 	s.mu.Lock()
@@ -149,20 +192,40 @@ func (s *Store) Matchmake(gameID, username string) (Room, int, error) {
 
 	for _, r := range s.rooms {
 		if r.GameID == gameID && r.Status == StatusWaiting && r.Players[0] == username {
+			if hasDesiredBet {
+				r.Bet = bet
+			}
 			return cloneRoomForSeat(r, 1), 1, nil
 		}
 	}
 
+	// Prefer exact bet match first, otherwise any open room if desiredBet wasn't specified
+	var fallback *Room
 	for _, r := range s.rooms {
 		if r.GameID == gameID && r.Status == StatusWaiting && r.Players[1] == "" && r.Players[0] != username {
-			r.Players[1] = username
-			r.Status = StatusPlaying
-			r.Phase = PhaseSetup
-			r.Version++
-			r.UpdatedBy = username
-			r.UpdatedAt = now
-			return cloneRoomForSeat(r, 2), 2, nil
+			if !hasDesiredBet || r.Bet == bet {
+				r.Players[1] = username
+				r.Status = StatusPlaying
+				r.Phase = PhaseSetup
+				r.Version++
+				r.UpdatedBy = username
+				r.UpdatedAt = now
+				return cloneRoomForSeat(r, 2), 2, nil
+			}
+			if fallback == nil {
+				fallback = r
+			}
 		}
+	}
+
+	if fallback != nil && !hasDesiredBet {
+		fallback.Players[1] = username
+		fallback.Status = StatusPlaying
+		fallback.Phase = PhaseSetup
+		fallback.Version++
+		fallback.UpdatedBy = username
+		fallback.UpdatedAt = now
+		return cloneRoomForSeat(fallback, 2), 2, nil
 	}
 
 	code := s.uniqueCodeLocked()
@@ -172,6 +235,7 @@ func (s *Store) Matchmake(gameID, username string) (Room, int, error) {
 		Players:   [2]string{username, ""},
 		Status:    StatusWaiting,
 		Phase:     PhaseWaiting,
+		Bet:       bet,
 		Version:   1,
 		UpdatedBy: username,
 		CreatedAt: now,
@@ -181,10 +245,15 @@ func (s *Store) Matchmake(gameID, username string) (Room, int, error) {
 	return cloneRoomForSeat(r, 1), 1, nil
 }
 
-func (s *Store) Create(gameID, username, requestedCode string) (Room, int, error) {
+func (s *Store) Create(gameID, username, requestedCode string, desiredBet ...int64) (Room, int, error) {
 	gameID = strings.TrimSpace(gameID)
 	if gameID == "" {
 		return Room{}, 0, ErrInvalidGame
+	}
+
+	var bet int64
+	if len(desiredBet) > 0 && desiredBet[0] > 0 {
+		bet = desiredBet[0]
 	}
 
 	s.mu.Lock()
@@ -206,6 +275,7 @@ func (s *Store) Create(gameID, username, requestedCode string) (Room, int, error
 		Players:   [2]string{username, ""},
 		Status:    StatusWaiting,
 		Phase:     PhaseWaiting,
+		Bet:       bet,
 		Version:   1,
 		UpdatedBy: username,
 		CreatedAt: now,
@@ -323,7 +393,7 @@ func rpsWinner(c1, c2 string) int {
 	return 2
 }
 
-func (s *Store) SubmitRPS(code, username, choice string) (Room, int, error) {
+func (s *Store) SubmitRPS(ctx context.Context, code, username, choice string) (Room, int, error) {
 	choice = strings.ToLower(strings.TrimSpace(choice))
 	if choice != "rock" && choice != "paper" && choice != "scissors" {
 		return Room{}, 0, ErrInvalidRPS
@@ -358,6 +428,11 @@ func (s *Store) SubmitRPS(code, username, choice string) (Room, int, error) {
 		} else {
 			r.FirstSeat = w
 			r.RPSResult = fmt.Sprintf("P1 %s vs P2 %s → P%d (%s) đi trước!", l1, l2, w, r.Players[w-1])
+			if r.Ready[0] && r.Ready[1] {
+				if err := s.tryStartPlayingLocked(ctx, r); err != nil {
+					return cloneRoomForSeat(r, seat), seat, err
+				}
+			}
 		}
 	}
 
@@ -365,6 +440,44 @@ func (s *Store) SubmitRPS(code, username, choice string) (Room, int, error) {
 	r.UpdatedBy = username
 	r.UpdatedAt = time.Now().UTC()
 	return cloneRoomForSeat(r, seat), seat, nil
+}
+
+func (s *Store) tryStartPlayingLocked(ctx context.Context, r *Room) error {
+	if r.Bet > 0 && s.wallet != nil {
+		bal1, err := s.wallet.Debit(ctx, r.Players[0], r.Bet)
+		if err != nil {
+			r.Ready[0] = false
+			return fmt.Errorf("người chơi %s không đủ %d xu", r.Players[0], r.Bet)
+		}
+		bal2, err := s.wallet.Debit(ctx, r.Players[1], r.Bet)
+		if err != nil {
+			_, _ = s.wallet.Credit(context.Background(), r.Players[0], r.Bet)
+			r.Ready[1] = false
+			return fmt.Errorf("người chơi %s không đủ %d xu", r.Players[1], r.Bet)
+		}
+		if s.txs != nil {
+			_, _ = s.txs.Record(ctx, wallet.Transaction{
+				Admin:        "system",
+				Target:       r.Players[0],
+				Amount:       -r.Bet,
+				BalanceAfter: bal1,
+				Note:         fmt.Sprintf("Cược phòng #%s (%s)", r.Code, r.GameID),
+			})
+			_, _ = s.txs.Record(ctx, wallet.Transaction{
+				Admin:        "system",
+				Target:       r.Players[1],
+				Amount:       -r.Bet,
+				BalanceAfter: bal2,
+				Note:         fmt.Sprintf("Cược phòng #%s (%s)", r.Code, r.GameID),
+			})
+		}
+	}
+
+	r.Phase = PhasePlaying
+	r.RoundNum++
+	r.WinnerSeat = 0
+	r.State = nil
+	return nil
 }
 
 func (s *Store) ReadyUp(ctx context.Context, code, username string) (Room, int, error) {
@@ -389,41 +502,9 @@ func (s *Store) ReadyUp(ctx context.Context, code, username string) (Room, int, 
 
 	// Start round only if both players are ready AND firstSeat is decided
 	if r.Ready[0] && r.Ready[1] && r.FirstSeat > 0 {
-		if r.Bet > 0 && s.wallet != nil {
-			bal1, err := s.wallet.Debit(ctx, r.Players[0], r.Bet)
-			if err != nil {
-				r.Ready[0] = false
-				return cloneRoomForSeat(r, seat), seat, fmt.Errorf("người chơi %s không đủ %d xu", r.Players[0], r.Bet)
-			}
-			bal2, err := s.wallet.Debit(ctx, r.Players[1], r.Bet)
-			if err != nil {
-				// Rollback P1 debit cleanly
-				_, _ = s.wallet.Credit(context.Background(), r.Players[0], r.Bet)
-				r.Ready[1] = false
-				return cloneRoomForSeat(r, seat), seat, fmt.Errorf("người chơi %s không đủ %d xu", r.Players[1], r.Bet)
-			}
-			if s.txs != nil {
-				_, _ = s.txs.Record(ctx, wallet.Transaction{
-					Admin:        "system",
-					Target:       r.Players[0],
-					Amount:       -r.Bet,
-					BalanceAfter: bal1,
-					Note:         fmt.Sprintf("Cược phòng #%s (%s)", r.Code, r.GameID),
-				})
-				_, _ = s.txs.Record(ctx, wallet.Transaction{
-					Admin:        "system",
-					Target:       r.Players[1],
-					Amount:       -r.Bet,
-					BalanceAfter: bal2,
-					Note:         fmt.Sprintf("Cược phòng #%s (%s)", r.Code, r.GameID),
-				})
-			}
+		if err := s.tryStartPlayingLocked(ctx, r); err != nil {
+			return cloneRoomForSeat(r, seat), seat, err
 		}
-
-		r.Phase = PhasePlaying
-		r.RoundNum++
-		r.WinnerSeat = 0
-		r.State = nil
 	}
 
 	r.Version++

@@ -19,6 +19,7 @@ func NewHandler(store *Store, guard *auth.Guard) *Handler {
 }
 
 func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/rooms/open", h.guard.RequireAuth(h.handleListOpen))
 	mux.HandleFunc("POST /api/rooms/matchmake", h.guard.RequireAuth(h.handleMatchmake))
 	mux.HandleFunc("POST /api/rooms/create", h.guard.RequireAuth(h.handleCreate))
 	mux.HandleFunc("POST /api/rooms/join", h.guard.RequireAuth(h.handleJoin))
@@ -32,16 +33,32 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/rooms/{code}/leave", h.guard.RequireAuth(h.handleLeave))
 }
 
+func (h *Handler) handleListOpen(w http.ResponseWriter, r *http.Request) {
+	gameID := r.URL.Query().Get("gameId")
+	list := h.store.ListOpen(gameID)
+	httpx.JSON(w, http.StatusOK, map[string]any{"rooms": list})
+}
+
 func (h *Handler) handleMatchmake(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		GameID string `json:"gameId"`
+		Bet    *int64 `json:"bet,omitempty"`
 	}
 	if err := httpx.DecodeJSON(r, &req); err != nil {
 		httpx.Error(w, http.StatusBadRequest, "dữ liệu không hợp lệ")
 		return
 	}
 	username := auth.UsernameFromContext(r.Context())
-	room, seat, err := h.store.Matchmake(req.GameID, username)
+	var (
+		room Room
+		seat int
+		err  error
+	)
+	if req.Bet != nil {
+		room, seat, err = h.store.Matchmake(req.GameID, username, *req.Bet)
+	} else {
+		room, seat, err = h.store.Matchmake(req.GameID, username)
+	}
 	if err != nil {
 		httpx.Error(w, http.StatusBadRequest, err.Error())
 		return
@@ -53,13 +70,14 @@ func (h *Handler) handleCreate(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		GameID string `json:"gameId"`
 		Code   string `json:"code"`
+		Bet    int64  `json:"bet"`
 	}
 	if err := httpx.DecodeJSON(r, &req); err != nil {
 		httpx.Error(w, http.StatusBadRequest, "dữ liệu không hợp lệ")
 		return
 	}
 	username := auth.UsernameFromContext(r.Context())
-	room, seat, err := h.store.Create(req.GameID, username, req.Code)
+	room, seat, err := h.store.Create(req.GameID, username, req.Code, req.Bet)
 	if err != nil {
 		httpx.Error(w, http.StatusBadRequest, err.Error())
 		return
@@ -134,7 +152,7 @@ func (h *Handler) handleRPS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	username := auth.UsernameFromContext(r.Context())
-	room, seat, err := h.store.SubmitRPS(code, username, req.Choice)
+	room, seat, err := h.store.SubmitRPS(r.Context(), code, username, req.Choice)
 	if err != nil {
 		httpx.Error(w, http.StatusBadRequest, err.Error())
 		return

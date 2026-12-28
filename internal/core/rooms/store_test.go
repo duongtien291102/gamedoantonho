@@ -56,18 +56,18 @@ func TestBetRPSEscrowAndLoserFirstRematch(t *testing.T) {
 	}
 
 	// RPS draw then Alice wins (rock vs scissors -> seat 1)
-	if _, _, err := st.SubmitRPS(r1.Code, "alice", "rock"); err != nil {
+	if _, _, err := st.SubmitRPS(ctx, r1.Code, "alice", "rock"); err != nil {
 		t.Fatalf("rps1: %v", err)
 	}
-	drawRoom, _, err := st.SubmitRPS(r1.Code, "bob", "rock")
+	drawRoom, _, err := st.SubmitRPS(ctx, r1.Code, "bob", "rock")
 	if err != nil || drawRoom.FirstSeat != 0 {
 		t.Fatalf("expected RPS draw reset, got %+v err=%v", drawRoom, err)
 	}
 
-	if _, _, err := st.SubmitRPS(r1.Code, "alice", "rock"); err != nil {
+	if _, _, err := st.SubmitRPS(ctx, r1.Code, "alice", "rock"); err != nil {
 		t.Fatalf("rps2: %v", err)
 	}
-	decided, _, err := st.SubmitRPS(r1.Code, "bob", "scissors")
+	decided, _, err := st.SubmitRPS(ctx, r1.Code, "bob", "scissors")
 	if err != nil || decided.FirstSeat != 1 {
 		t.Fatalf("expected alice (seat 1) to go first, got %+v err=%v", decided, err)
 	}

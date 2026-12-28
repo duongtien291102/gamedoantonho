@@ -49,16 +49,16 @@ export async function mountVipShell(activeNav = "lobby") {
     <header class="w-full bg-dark-surface-dim/95 border-b border-gold/30 sticky top-0 z-30 backdrop-blur">
       <div class="max-w-[1360px] mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3 flex-wrap">
         <a href="/" class="flex items-center gap-2.5 shrink-0">
-          <img src="/assets/table-bowl.jpg" alt="Lộc Xúc Xắc" class="w-10 h-10 rounded-lg object-cover border border-gold/60" />
+          <img src="/assets/table-bowl.jpg" alt="Hoằng Viễn" class="w-10 h-10 rounded-lg object-cover border border-gold/60" />
           <div class="leading-tight">
-            <div class="font-display font-extrabold text-sm sm:text-base text-gold tracking-wide">LỘC XÚC XẮC</div>
+            <div class="font-display font-extrabold text-sm sm:text-base text-gold tracking-wide">HOẰNG VIỄN 弘遠</div>
             <div class="text-[10px] sm:text-[11px] text-dark-on-surface-variant tracking-wider uppercase">Cổng game Tài Xỉu VIP</div>
           </div>
         </a>
 
         <div class="hidden xl:flex flex-1 max-w-md mx-2 px-3 py-1.5 rounded-full bg-dark-surface-container border border-gold/25 items-center gap-2 text-xs text-dark-on-surface-variant truncate">
           <span class="material-symbols-outlined text-gold text-[16px] shrink-0">campaign</span>
-          <span class="truncate">Chào mừng đến Lộc Xúc Xắc • Xu ảo do Admin cấp • Chơi vui có trách nhiệm</span>
+          <span class="truncate">Chào mừng đến Hoằng Viễn • Xu ảo do Admin cấp • Chơi vui có trách nhiệm</span>
         </div>
 
         <div class="flex items-center gap-2 sm:gap-2.5">

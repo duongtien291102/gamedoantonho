@@ -15,7 +15,7 @@ async function init() {
     {
       label: rounds >= 5 ? "Hoàn thành 5/5" : `Tiến độ ${rounds}/5`,
       labelCls: rounds >= 5 ? "text-dark-secondary" : "text-gold",
-      title: "Chơi 5 phiên Tài Xỉu",
+      title: "Chơi 5 phiên Boardgame",
       reward: "Thưởng gợi ý: +15.000 Xu ảo",
       cta: rounds >= 5 ? "Xin Admin nhận thưởng" : "Chơi thêm",
       href: rounds >= 5 ? "/profile/" : "/games/doantonho/",

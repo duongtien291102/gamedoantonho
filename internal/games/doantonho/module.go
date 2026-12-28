@@ -25,7 +25,7 @@ func NewModule(w wallet.Store, rounds RoundStore, guard *auth.Guard) *Module {
 func (m *Module) Meta() games.Meta {
 	return games.Meta{
 		ID:          "doantonho",
-		Name:        "Tài Xỉu Săn Hũ 3D",
+		Name:        "Boardgame Xúc Xắc 3D",
 		Description: "Tung 3 xúc xắc 3D: Tài/Xỉu, Chẵn/Lẻ, Bộ đôi, Bão, Tổng điểm và Đơn/Đôi/Ba.",
 		Path:        "/games/doantonho/",
 		Status:      "ready",

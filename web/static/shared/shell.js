@@ -52,7 +52,7 @@ export async function mountVipShell(activeNav = "lobby") {
           <img src="/assets/table-bowl.jpg" alt="Hoằng Viễn" class="w-10 h-10 rounded-lg object-cover border border-gold/60" />
           <div class="leading-tight">
             <div class="font-display font-extrabold text-sm sm:text-base text-gold tracking-wide">HOẰNG VIỄN 弘遠</div>
-            <div class="text-[10px] sm:text-[11px] text-dark-on-surface-variant tracking-wider uppercase">Cổng game Tài Xỉu VIP</div>
+            <div class="text-[10px] sm:text-[11px] text-dark-on-surface-variant tracking-wider uppercase">Cổng game Boardgame VIP</div>
           </div>
         </a>
 

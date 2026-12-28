@@ -38,7 +38,7 @@ const logoutBtn = document.getElementById("logoutBtn");
 if (logoutBtn) logoutBtn.addEventListener("click", () => logout());
 
 if (roomCode) tableTitleEl.textContent = `PHÒNG RIÊNG #${roomCode.toUpperCase()}`;
-else if (mode === "fast") tableTitleEl.textContent = "TÀI XỈU SIÊU TỐC 3D";
+else if (mode === "fast") tableTitleEl.textContent = "BOARDGAME SIÊU TỐC 3D";
 else if (mode === "vip") tableTitleEl.textContent = "BÀN ĐẠI GIA XU 3D";
 
 let diceStage = null;

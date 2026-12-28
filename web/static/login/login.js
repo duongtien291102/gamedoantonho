@@ -20,7 +20,7 @@ function applyMode(next) {
   errorMsg.textContent = "";
   if (mode === "login") {
     formTitle.textContent = "Đăng nhập vào sảnh";
-    formSubtitle.textContent = "Nhập tài khoản của bạn để vào bàn Tài Xỉu ngay lập tức.";
+    formSubtitle.textContent = "Nhập tài khoản của bạn để vào sảnh Boardgame ngay lập tức.";
     submitLabel.textContent = "ĐĂNG NHẬP NGAY";
     toggleModeLabel.textContent = "ĐĂNG KÝ & NHẬN XU ẢO";
     passwordEl.autocomplete = "current-password";

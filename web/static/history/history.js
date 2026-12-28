@@ -12,7 +12,7 @@ const historyList = document.getElementById("historyList");
 
 function renderRoadmap(points) {
   if (!points || points.length === 0) {
-    roadmapGrid.innerHTML = `<p class="text-sm text-dark-on-surface-variant">Chưa có phiên nào. Vào <a href="/games/doantonho/" class="text-gold underline">bàn Tài Xỉu</a> để bắt đầu!</p>`;
+    roadmapGrid.innerHTML = `<p class="text-sm text-dark-on-surface-variant">Chưa có phiên nào. Vào <a href="/games/doantonho/" class="text-gold underline">bàn Boardgame</a> để bắt đầu!</p>`;
     return;
   }
 

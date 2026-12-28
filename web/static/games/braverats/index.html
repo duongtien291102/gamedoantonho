@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>08. BraveRats — Gia Tộc Chuột | Lộc Xúc Xắc VIP</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐭</text></svg>" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/shared/tailwind-theme.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/vip.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="bg-dark-surface text-dark-on-surface min-h-screen flex flex-col">
+  <header class="w-full bg-dark-surface-dim/95 border-b border-gold/30 sticky top-0 z-30">
+    <div class="max-w-[1400px] mx-auto px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-3">
+        <a href="/" class="px-3 py-1.5 rounded-full bg-dark-surface-container border border-gold/30 hover:border-gold text-xs font-bold inline-flex items-center gap-1 transition">
+          ← Về sảnh
+        </a>
+        <div class="w-8 h-8 rounded-lg bg-gold-container/80 border border-gold/60 hidden sm:grid place-items-center text-base">
+          🐭
+        </div>
+        <span class="font-display font-extrabold text-sm sm:text-base text-gold tracking-wide">08. BRAVERATS — GIA TỘC CHUỘT</span>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <div class="px-3.5 py-1.5 rounded-full bg-gold-container/70 border border-gold/60 font-mono font-bold text-xs sm:text-sm text-on-gold-container flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-gold text-[16px]">monetization_on</span>
+          <span id="balance">-- xu</span>
+        </div>
+        <a href="/admin/" id="adminLink" hidden class="px-3 py-1.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/50">Admin</a>
+        <a href="/profile/" class="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full bg-dark-surface-container border border-gold/30">
+          <img src="/assets/avatar-default.jpg" alt="user" class="w-6 h-6 rounded-full object-cover border border-gold/50" />
+          <span id="userName" class="text-xs font-semibold">--</span>
+        </a>
+        <button id="logoutBtn" type="button" title="Đăng xuất" class="px-3 py-1.5 rounded-full bg-dark-surface-container hover:bg-tai/20 text-dark-on-surface-variant hover:text-dark-error border border-gold/25 hover:border-tai/60 text-xs font-bold inline-flex items-center gap-1 transition whitespace-nowrap">
+          <span class="material-symbols-outlined text-[15px]">logout</span>
+          <span class="hidden sm:inline">Đăng xuất</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1320px] w-full mx-auto px-4 py-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <!-- Left 8 cols: Arena & Hands -->
+    <section class="lg:col-span-8 flex flex-col gap-3.5">
+      <!-- Mode Bar -->
+      <div class="vip-card p-3.5 flex items-center justify-between gap-2.5 flex-wrap">
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="modeBotBtn" type="button" class="mode-pill active px-3.5 py-2 rounded-xl text-xs font-bold border border-gold/30 bg-dark-surface-container text-dark-on-surface transition">
+            Đấu với Bot
+          </button>
+          <button id="modePvpBtn" type="button" class="mode-pill px-3.5 py-2 rounded-xl text-xs font-bold border border-gold/30 bg-dark-surface-container text-dark-on-surface transition">
+            2 Người cùng máy
+          </button>
+          <button id="modeOnlineBtn" type="button" class="mode-pill px-3.5 py-2 rounded-xl text-xs font-bold border border-gold/30 bg-dark-surface-container text-dark-on-surface transition">
+            2 Người Online
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="rulesBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-dark-surface-container border border-gold/30 hover:border-gold text-dark-on-surface inline-flex items-center gap-1.5 transition">
+            <span class="material-symbols-outlined text-[16px] text-gold">menu_book</span>
+            Xem luật chơi
+          </button>
+          <button id="resetBtn" type="button" class="gold-btn px-4 py-2 rounded-xl text-xs inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[16px]">refresh</span>
+            Chơi lại
+          </button>
+        </div>
+      </div>
+
+      <!-- Score & Status Banner -->
+      <div class="vip-card px-4 py-3 flex items-center justify-between gap-3 flex-wrap border-gold/45">
+        <div class="flex items-center gap-2.5">
+          <span id="turnDot" class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
+          <div>
+            <div id="turnTitle" class="font-display font-extrabold text-sm sm:text-base text-gold">Chọn chiến binh vòng 1</div>
+            <div id="turnSubtitle" class="text-xs text-dark-on-surface-variant">Chạm 4 điểm thắng trận (hoặc Công chúa 1 hạ Hoàng tử 7).</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="privacyToggleBtn" type="button" hidden class="px-3 py-1.5 rounded-full bg-dark-surface-container border border-gold/40 hover:border-gold text-xs font-bold text-gold transition">
+            Mở bài Người chơi
+          </button>
+          <span class="px-3 py-1.5 rounded-full bg-dark-surface-container border border-gold/30 font-mono text-xs font-bold text-gold">
+            Vòng <span id="roundLabel">1</span> / 8
+          </span>
+        </div>
+      </div>
+
+      <!-- Felt Duel Arena -->
+      <div class="felt-panel rounded-2xl p-4 sm:p-5 space-y-5 shadow-2xl">
+        <!-- Scoreboard -->
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+          <div class="rounded-xl bg-dark-surface-dim/80 border border-gold/30 p-2.5">
+            <div id="selfScoreLabel" class="text-[11px] font-bold text-emerald-300">BẠN</div>
+            <div class="font-mono text-2xl font-extrabold text-gold"><span id="selfScore">0</span><span class="text-xs text-dark-on-surface-variant">/4</span></div>
+            <div id="selfBuffTags" class="flex items-center justify-center gap-1 flex-wrap mt-1"></div>
+          </div>
+          <div class="rounded-xl bg-dark-surface-dim/80 border border-amber-400/35 p-2.5 flex flex-col justify-center">
+            <div class="text-[11px] font-bold text-amber-300">ĐIỂM TREO (HOLD)</div>
+            <div id="holdCount" class="font-mono text-xl font-extrabold text-amber-200">+0</div>
+            <div class="text-[10px] text-dark-on-surface-variant">Cộng dồn từ các vòng hòa</div>
+          </div>
+          <div class="rounded-xl bg-dark-surface-dim/80 border border-gold/30 p-2.5">
+            <div id="oppScoreLabel" class="text-[11px] font-bold text-amber-300">ĐỐI THỦ</div>
+            <div class="font-mono text-2xl font-extrabold text-gold"><span id="oppScore">0</span><span class="text-xs text-dark-on-surface-variant">/4</span></div>
+            <div id="oppBuffTags" class="flex items-center justify-center gap-1 flex-wrap mt-1"></div>
+          </div>
+        </div>
+
+        <!-- Opponent remaining count -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs text-dark-on-surface-variant">
+            <span id="oppHandLabel">Bài còn lại của đối thủ</span>
+            <span id="oppHandCount" class="font-mono font-bold text-gold">8 lá</span>
+          </div>
+          <div id="oppHandRow" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
+        </div>
+
+        <!-- Center Clash Zone -->
+        <div class="clash-stage rounded-2xl p-4 flex flex-col items-center gap-3">
+          <div class="w-full flex items-center justify-around gap-4">
+            <div class="flex flex-col items-center gap-1.5">
+              <span id="selfSlotLabel" class="text-[11px] font-bold text-emerald-300">BẠN CHỌN</span>
+              <div id="selfDuelSlot" class="duel-slot"></div>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+              <span class="font-display font-extrabold text-lg text-gold">VS</span>
+              <span id="clashResultBadge" class="px-2.5 py-1 rounded-full bg-dark-surface-container border border-gold/30 text-[11px] font-bold text-dark-on-surface-variant text-center">
+                Chọn 1 chiến binh
+              </span>
+            </div>
+            <div class="flex flex-col items-center gap-1.5">
+              <span id="oppSlotLabel" class="text-[11px] font-bold text-amber-300">ĐỐI THỦ CHỌN</span>
+              <div id="oppDuelSlot" class="duel-slot"></div>
+            </div>
+          </div>
+          <div id="clashSummaryText" class="text-xs text-center text-dark-on-surface-variant max-w-md">
+            Cả hai bí mật chọn 1 lá rồi lật cùng lúc!
+          </div>
+        </div>
+
+        <!-- Self Hand -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span id="selfHandLabel" class="font-bold text-emerald-200">CHIẾN BINH CỦA BẠN (CHỌN 1 LÁ)</span>
+            <span id="selfHandCount" class="font-mono font-bold text-gold">8 lá</span>
+          </div>
+          <div id="selfHandGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right 4 cols: Abilities Reference & Round History -->
+    <aside class="lg:col-span-4 flex flex-col gap-4">
+      <div class="vip-card p-4 space-y-2 border-gold/40">
+        <div class="font-display font-extrabold text-sm text-gold flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px]">shield</span>
+          8 CHIẾN BINH GIA TỘC CHUỘT
+        </div>
+        <div class="space-y-1.5 text-[11px] text-dark-on-surface-variant">
+          <div class="px-2.5 py-1.5 rounded-lg bg-dark-surface-container-low"><strong class="text-gold">K (0) Nhạc công:</strong> Hủy vòng đấu → Hòa (điểm treo +1).</div>
+          <div class="px-2.5 py-1.5 rounded-lg bg-dark-surface-container-low"><strong class="text-gold">A (1) Công chúa:</strong> Gặp Hoàng tử (7) thắng TOÀN TRẬN ngay!</div>
+          <div class="px-2.5 py-1.5 rounded-lg bg-dark-surface-container-low"><strong class="text-gold">2 Gián điệp:</strong> Vòng sau đối thủ phải lộ bài trước.</div>
+          <div class="px-2.5 py-1.5 rounded-lg bg-dark-surface-container-low"><strong class="text-gold">3 Sát thủ:</strong> Đảo ngược: sức mạnh THẤP hơn thắng!</div>
+          <div class="px-2.5 py-1.5 rounded-lg bg-dark-surface-container-low"><strong class="text-gold">4 Đại sứ:</strong> Thắng bằng lá này được +2 điểm.</div>
+          <div class="px-2.5 py-1.5 rounded-lg bg-dark-surface-container-low"><strong class="text-gold">5 Pháp sư:</strong> Hủy năng lực đặc biệt của đối thủ.</div>
+          <div class="px-2.5 py-1.5 rounded-lg bg-dark-surface-container-low"><strong class="text-gold">6 Tướng quân:</strong> Vòng kế tiếp được +2 sức mạnh.</div>
+          <div class="px-2.5 py-1.5 rounded-lg bg-dark-surface-container-low"><strong class="text-gold">7 Hoàng tử:</strong> Thắng mọi lá (trừ Công chúa 1 &amp; Nhạc công 0).</div>
+        </div>
+      </div>
+
+      <div class="vip-card flex-1 flex flex-col overflow-hidden border-gold/35 min-h-[240px] lg:max-h-[430px]">
+        <div class="px-4 py-3 bg-dark-surface-container border-b border-gold/25 flex items-center justify-between">
+          <span class="font-display font-extrabold text-xs sm:text-sm text-gold inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[17px]">history</span> LỊCH SỬ CÁC VÒNG
+          </span>
+          <span id="historyCountBadge" class="px-2 py-0.5 rounded-full bg-dark-surface-dim text-gold text-[11px] font-mono font-bold">0 vòng</span>
+        </div>
+        <div id="roundHistoryList" class="p-3 space-y-2 overflow-y-auto flex-1 text-xs">
+          <div class="text-center text-dark-on-surface-variant py-6">Chưa có vòng nào kết thúc.</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Rules Modal -->
+  <div id="rulesModal" hidden class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="vip-card max-w-lg w-full p-5 sm:p-6 border-gold/60 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-gold/25 pb-3">
+        <h2 class="font-display font-extrabold text-base sm:text-lg text-gold flex items-center gap-2">
+          <span class="material-symbols-outlined">menu_book</span>
+          Luật chơi 08. BraveRats — Gia Tộc Chuột
+        </h2>
+        <button id="closeRulesBtn" type="button" class="w-8 h-8 rounded-full bg-dark-surface-container grid place-items-center">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <div class="space-y-2.5 text-xs sm:text-sm text-dark-on-surface-variant leading-relaxed">
+        <p><strong class="text-dark-on-surface">1. Bộ bài:</strong> Mỗi người có đúng <strong>8 lá từ 0 đến 7</strong> (K=0, A=1, 2..7). Mỗi lá chỉ được dùng 1 lần.</p>
+        <p><strong class="text-dark-on-surface">2. Cách chơi:</strong> Mỗi vòng, cả 2 người bí mật chọn 1 lá rồi mở đồng thời. Mặc định lá có <strong>sức mạnh cao hơn</strong> thắng vòng và được <strong>1 điểm</strong>.</p>
+        <p><strong class="text-dark-on-surface">3. Điểm treo (Hold):</strong> Nếu hòa (cùng sức mạnh hoặc có Nhạc công 0), vòng đó treo 1 điểm vào quỹ. Người thắng vòng tiếp theo sẽ ăn cả điểm treo!</p>
+        <p><strong class="text-dark-on-surface">4. Tương tác đặc biệt:</strong></p>
+        <ul class="list-disc pl-5 space-y-1">
+          <li><strong>5 Pháp sư</strong> vô hiệu hóa năng lực của đối thủ trong vòng đó (nên 5 thắng 3 Sát thủ và hủy 0 Nhạc công).</li>
+          <li><strong>7 Hoàng tử</strong> thắng mọi lá trừ <strong>0 Nhạc công</strong> (hòa) và <strong>1 Công chúa</strong> (Công chúa thắng luôn cả trận!).</li>
+          <li><strong>6 Tướng quân</strong> cộng +2 sức mạnh cho lá bạn chọn ở vòng kế tiếp.</li>
+        </ul>
+        <p><strong class="text-gold">5. Điều kiện thắng:</strong> Người đầu tiên đạt <strong>4 điểm</strong> (hoặc dùng Công chúa 1 chặn đúng Hoàng tử 7) sẽ thắng trận!</p>
+      </div>
+      <div class="pt-2 flex justify-end">
+        <button id="closeRulesFooterBtn" type="button" class="gold-btn px-5 py-2 rounded-xl text-xs sm:text-sm">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

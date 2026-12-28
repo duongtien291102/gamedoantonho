@@ -1,0 +1,60 @@
+.mode-pill.active {
+  background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
+  color: #1c1004;
+  border-color: #fde047;
+  font-weight: 800;
+}
+
+.modal-backdrop {
+  background: rgba(10, 6, 4, 0.78);
+  backdrop-filter: blur(6px);
+}
+
+.seat-card {
+  background: rgba(13, 7, 6, 0.72);
+  border: 1px solid rgba(234, 179, 8, 0.25);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.seat-card.active-turn {
+  border-color: rgba(250, 204, 21, 0.85);
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.22);
+}
+
+.trick-slot {
+  min-width: 72px;
+  min-height: 76px;
+  border: 1px dashed rgba(234, 179, 8, 0.25);
+  background: rgba(7, 39, 30, 0.55);
+  border-radius: 12px;
+}
+
+.trick-slot.winner-slot {
+  border-color: rgba(52, 211, 153, 0.85);
+  background: rgba(5, 150, 105, 0.18);
+  box-shadow: 0 0 14px rgba(52, 211, 153, 0.25);
+}
+
+.bid-btn {
+  transition: transform 120ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+
+.bid-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: #facc15;
+}
+
+.bid-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.trump-chip-btn {
+  transition: transform 120ms ease, border-color 150ms ease, background-color 150ms ease;
+}
+
+.trump-chip-btn:hover {
+  transform: translateY(-2px);
+  border-color: #facc15;
+  background: rgba(234, 179, 8, 0.14);
+}

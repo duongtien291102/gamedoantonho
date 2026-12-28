@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>06. Concentration — Domino Trí Nhớ | Lộc Xúc Xắc VIP</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/shared/tailwind-theme.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/vip.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="bg-dark-surface text-dark-on-surface min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="w-full bg-dark-surface-dim/95 border-b border-gold/30 sticky top-0 z-30">
+    <div class="max-w-[1400px] mx-auto px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-3">
+        <a href="/" class="px-3 py-1.5 rounded-full bg-dark-surface-container border border-gold/30 hover:border-gold text-xs font-bold inline-flex items-center gap-1 transition">
+          ← Về sảnh
+        </a>
+        <div class="w-8 h-8 rounded-lg bg-gold-container/80 border border-gold/60 hidden sm:grid place-items-center text-base">
+          🧠
+        </div>
+        <span class="font-display font-extrabold text-sm sm:text-base text-gold tracking-wide">06. CONCENTRATION — DOMINO TRÍ NHỚ</span>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <div class="px-3.5 py-1.5 rounded-full bg-gold-container/70 border border-gold/60 font-mono font-bold text-xs sm:text-sm text-on-gold-container flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-gold text-[16px]">monetization_on</span>
+          <span id="balance">-- xu</span>
+        </div>
+        <a href="/admin/" id="adminLink" hidden class="px-3 py-1.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/50">Admin</a>
+        <a href="/profile/" class="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full bg-dark-surface-container border border-gold/30">
+          <img src="/assets/avatar-default.jpg" alt="user" class="w-6 h-6 rounded-full object-cover border border-gold/50" />
+          <span id="userName" class="text-xs font-semibold">--</span>
+        </a>
+        <button id="logoutBtn" type="button" title="Đăng xuất" class="px-3 py-1.5 rounded-full bg-dark-surface-container hover:bg-tai/20 text-dark-on-surface-variant hover:text-dark-error border border-gold/25 hover:border-tai/60 text-xs font-bold inline-flex items-center gap-1 transition whitespace-nowrap">
+          <span class="material-symbols-outlined text-[15px]">logout</span>
+          <span class="hidden sm:inline">Đăng xuất</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-[1280px] w-full mx-auto px-4 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <!-- Left 8 Cols: 4x7 Domino Grid -->
+    <section class="lg:col-span-8 flex flex-col gap-4">
+      <!-- Mode & Controls Bar -->
+      <div class="vip-card p-3.5 sm:p-4 flex items-center justify-between gap-3 flex-wrap">
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="modeBotBtn" type="button" class="mode-pill active px-3.5 py-2 rounded-xl text-xs font-bold border border-gold/30 bg-dark-surface-container text-dark-on-surface transition">
+            Đấu với Bot
+          </button>
+          <button id="modePvpBtn" type="button" class="mode-pill px-3.5 py-2 rounded-xl text-xs font-bold border border-gold/30 bg-dark-surface-container text-dark-on-surface transition">
+            Nhiều người cùng máy
+          </button>
+          <button id="modeOnlineBtn" type="button" class="mode-pill px-3.5 py-2 rounded-xl text-xs font-bold border border-gold/30 bg-dark-surface-container text-dark-on-surface transition">
+            2 Người Online
+          </button>
+
+          <div id="playerCountGroup" hidden class="flex items-center gap-1 pl-1 border-l border-gold/25">
+            <button type="button" data-count="2" class="count-pill active px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold border border-gold/30 bg-dark-surface-container text-dark-on-surface transition">2P</button>
+            <button type="button" data-count="3" class="count-pill px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold border border-gold/30 bg-dark-surface-container text-dark-on-surface transition">3P</button>
+            <button type="button" data-count="4" class="count-pill px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold border border-gold/30 bg-dark-surface-container text-dark-on-surface transition">4P</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="rulesBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-dark-surface-container border border-gold/30 hover:border-gold text-dark-on-surface inline-flex items-center gap-1.5 transition">
+            <span class="material-symbols-outlined text-[16px] text-gold">menu_book</span>
+            Xem luật chơi
+          </button>
+          <button id="resetBtn" type="button" class="gold-btn px-4 py-2 rounded-xl text-xs inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[16px]">refresh</span>
+            Chơi lại
+          </button>
+        </div>
+      </div>
+
+      <!-- Turn & Result Banner -->
+      <div class="vip-card px-4 py-3.5 flex items-center justify-between gap-3 flex-wrap border-gold/45">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="turnDot" class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+          <div class="min-w-0">
+            <div id="turnTitle" class="font-display font-extrabold text-sm sm:text-base text-gold truncate">Lượt của bạn</div>
+            <div id="turnSubtitle" class="text-xs text-dark-on-surface-variant">Lật 2 quân Domino úp có tổng số chấm bằng 12.</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="px-3 py-1.5 rounded-full bg-dark-surface-container border border-gold/30 font-mono text-xs font-bold text-gold">
+            Còn lại: <span id="remainingTiles">28</span> / 28 quân
+          </span>
+        </div>
+      </div>
+
+      <!-- Scoreboard -->
+      <div id="scoreboard" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <!-- Rendered by game.js -->
+      </div>
+
+      <!-- 4x7 Felt Grid -->
+      <div class="felt-panel rounded-2xl p-2.5 sm:p-5 space-y-3 shadow-xl">
+        <div class="flex items-center justify-between gap-2 flex-wrap px-1">
+          <span class="text-xs font-display font-bold uppercase tracking-wider text-emerald-200/90 inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[16px] text-gold">grid_view</span>
+            Bàn 28 quân (4×7) — Mục tiêu tổng = 12
+          </span>
+          <span id="pairStatusBadge" class="text-xs font-mono font-bold text-gold"></span>
+        </div>
+
+        <div id="dominoGrid" class="grid grid-cols-7 gap-1.5 sm:gap-2.5 place-items-center">
+          <!-- 28 slots rendered by game.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Right 4 Cols: Rules Summary & Move History -->
+    <aside class="lg:col-span-4 flex flex-col gap-4">
+      <div class="vip-card p-4 space-y-2.5 border-gold/40">
+        <div class="flex items-center gap-2 text-gold font-display font-extrabold text-sm">
+          <span class="material-symbols-outlined text-[18px]">psychology</span>
+          LUẬT ĐẾM CHẤM TỔNG 12
+        </div>
+        <p class="text-xs text-dark-on-surface-variant leading-relaxed">
+          Cả 28 quân Double-Six xếp úp trong lưới <strong class="text-dark-on-surface">4×7</strong>.
+          Mỗi lượt lật <strong class="text-gold">2 quân</strong> bất kỳ:
+        </p>
+        <ul class="text-xs text-dark-on-surface-variant leading-relaxed space-y-1 list-disc pl-4">
+          <li>Nếu tổng chấm của 2 quân <strong class="text-dark-secondary">bằng 12</strong> (ví dụ <code class="text-gold">[2|3] + [3|4]</code> hay <code class="text-gold">[6|6] + [0|0]</code>), bạn thu thập cả đôi (+2 quân) và <strong class="text-dark-secondary">được đi tiếp!</strong></li>
+          <li>Nếu tổng <strong class="text-dark-tertiary">khác 12</strong>, hai quân hiện trong ~0.9s rồi úp lại tại chỗ và chuyển lượt.</li>
+          <li>Hết 28 quân trên bàn, ai thu thập được <strong class="text-gold">nhiều quân nhất</strong> chiến thắng!</li>
+        </ul>
+      </div>
+
+      <div class="vip-card flex-1 flex flex-col overflow-hidden border-gold/35 min-h-[260px] lg:max-h-[500px]">
+        <div class="px-4 py-3 bg-dark-surface-container border-b border-gold/25 flex items-center justify-between">
+          <span class="font-display font-extrabold text-xs sm:text-sm text-gold inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[17px]">history</span> NHẬT KÝ LẬT QUÂN
+          </span>
+          <span id="turnCountBadge" class="px-2 py-0.5 rounded-full bg-dark-surface-dim text-gold text-[11px] font-mono font-bold">
+            0 lượt
+          </span>
+        </div>
+        <div id="moveHistoryList" class="p-3 space-y-2 overflow-y-auto flex-1 text-xs">
+          <div class="text-center text-dark-on-surface-variant py-6">Chưa có lượt lật nào.</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Rules Modal -->
+  <div id="rulesModal" hidden class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="vip-card max-w-lg w-full p-5 sm:p-6 border-gold/60 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-gold/25 pb-3">
+        <h2 class="font-display font-extrabold text-base sm:text-lg text-gold flex items-center gap-2">
+          <span class="material-symbols-outlined">menu_book</span>
+          Luật chơi 06. Concentration — Domino Trí Nhớ
+        </h2>
+        <button id="closeRulesBtn" type="button" class="w-8 h-8 rounded-full bg-dark-surface-container hover:bg-dark-surface-bright grid place-items-center text-dark-on-surface">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm text-dark-on-surface-variant leading-relaxed">
+        <p><strong class="text-dark-on-surface">1. Bàn chơi 4×7:</strong> Toàn bộ 28 quân Domino Double-Six (từ <code>[0|0]</code> đến <code>[6|6]</code>) được xáo ngẫu nhiên và xếp úp thành lưới 4 hàng × 7 cột.</p>
+        <p><strong class="text-dark-on-surface">2. Lượt lật đôi:</strong> Đến lượt mình, người chơi chọn lật 2 quân úp bất kỳ trên bàn.</p>
+        <p><strong class="text-dark-secondary">3. Khớp tổng bằng 12:</strong> Nếu tổng số chấm trên cả 2 quân đúng bằng <strong>12</strong> (ví dụ <code>[6|6] + [0|0] = 12</code>, <code>[2|3] + [3|4] = 12</code>, <code>[1|5] + [2|4] = 12</code>), người chơi thu thập cả 2 quân (+2 quân) và <strong>tiếp tục lượt của mình</strong>.</p>
+        <p><strong class="text-dark-tertiary">4. Không khớp:</strong> Nếu tổng khác 12, hai quân sẽ hiển thị trong chốc lát (~0.9 giây) để mọi người ghi nhớ vị trí rồi úp lại tại chỗ, kết thúc lượt.</p>
+        <p><strong class="text-gold">5. Thắng cuộc &amp; Bot Trí Nhớ:</strong> Bộ Double-Six chia vừa khít thành 14 cặp tổng 12. Khi cả 28 quân được thu thập hết, người có nhiều quân nhất thắng. Bot có trí nhớ thông minh ghi lại các quân đã từng lật trên bàn!</p>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button id="closeRulesFooterBtn" type="button" class="gold-btn px-5 py-2 rounded-xl text-xs sm:text-sm">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

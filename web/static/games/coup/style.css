@@ -1,0 +1,27 @@
+.coup-felt {
+  background:
+    radial-gradient(circle at 50% 20%, rgba(234, 179, 8, 0.1), transparent 55%),
+    radial-gradient(circle at 80% 80%, rgba(220, 38, 38, 0.08), transparent 45%),
+    linear-gradient(180deg, #1b1012 0%, #11090b 100%);
+  border: 1px solid rgba(234, 179, 8, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.06), 0 16px 40px rgba(0, 0, 0, 0.55);
+}
+
+.mode-pill.active,
+.count-pill.active {
+  background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
+  color: #1c1004;
+  border-color: #fde047;
+  font-weight: 800;
+}
+
+.target-pill.active {
+  background: rgba(220, 38, 38, 0.25);
+  border-color: #f87171;
+  color: #fecaca;
+}
+
+.modal-backdrop {
+  background: rgba(10, 6, 4, 0.78);
+  backdrop-filter: blur(6px);
+}

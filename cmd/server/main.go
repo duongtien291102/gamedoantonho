@@ -18,18 +18,38 @@ import (
 	"github.com/duongtien291102/gamedoantonho/internal/core/rooms"
 	"github.com/duongtien291102/gamedoantonho/internal/core/wallet"
 	"github.com/duongtien291102/gamedoantonho/internal/games"
+	"github.com/duongtien291102/gamedoantonho/internal/games/bergen"
 	blackhole "github.com/duongtien291102/gamedoantonho/internal/games/black-hole"
+	blindhughie "github.com/duongtien291102/gamedoantonho/internal/games/blind-hughie"
+	"github.com/duongtien291102/gamedoantonho/internal/games/braverats"
 	"github.com/duongtien291102/gamedoantonho/internal/games/bridges"
+	"github.com/duongtien291102/gamedoantonho/internal/games/concentration"
+	counterspy "github.com/duongtien291102/gamedoantonho/internal/games/counter-spy"
+	"github.com/duongtien291102/gamedoantonho/internal/games/coup"
+	"github.com/duongtien291102/gamedoantonho/internal/games/cuttle"
 	"github.com/duongtien291102/gamedoantonho/internal/games/dandelion"
 	"github.com/duongtien291102/gamedoantonho/internal/games/doantonho"
+	dominofreecell "github.com/duongtien291102/gamedoantonho/internal/games/domino-freecell"
+	foxintheforest "github.com/duongtien291102/gamedoantonho/internal/games/fox-in-the-forest"
 	"github.com/duongtien291102/gamedoantonho/internal/games/grapes"
+	"github.com/duongtien291102/gamedoantonho/internal/games/haggis"
+	invinomorte "github.com/duongtien291102/gamedoantonho/internal/games/in-vino-morte"
 	knightchase "github.com/duongtien291102/gamedoantonho/internal/games/knight-chase"
 	"github.com/duongtien291102/gamedoantonho/internal/games/lasso"
+	"github.com/duongtien291102/gamedoantonho/internal/games/matador"
+	mexicantrain "github.com/duongtien291102/gamedoantonho/internal/games/mexican-train"
+	"github.com/duongtien291102/gamedoantonho/internal/games/muggins"
 	"github.com/duongtien291102/gamedoantonho/internal/games/nim"
+	ninetynine "github.com/duongtien291102/gamedoantonho/internal/games/ninety-nine"
 	numberchain "github.com/duongtien291102/gamedoantonho/internal/games/number-chain"
 	orderchaos "github.com/duongtien291102/gamedoantonho/internal/games/order-chaos"
+	"github.com/duongtien291102/gamedoantonho/internal/games/regicide"
 	rowcall "github.com/duongtien291102/gamedoantonho/internal/games/row-call"
+	"github.com/duongtien291102/gamedoantonho/internal/games/scoundrel"
 	"github.com/duongtien291102/gamedoantonho/internal/games/sim"
+	"github.com/duongtien291102/gamedoantonho/internal/games/skull"
+	texas42 "github.com/duongtien291102/gamedoantonho/internal/games/texas-42"
+	"github.com/duongtien291102/gamedoantonho/internal/games/trio"
 	ultimatettt "github.com/duongtien291102/gamedoantonho/internal/games/ultimate-ttt"
 	"github.com/duongtien291102/gamedoantonho/web"
 )
@@ -127,6 +147,28 @@ func main() {
 	registry.Register(nim.NewModule())
 	registry.Register(blackhole.NewModule())
 	registry.Register(numberchain.NewModule())
+	// 8 Board Game Domino
+	registry.Register(mexicantrain.NewModule())
+	registry.Register(matador.NewModule())
+	registry.Register(muggins.NewModule())
+	registry.Register(bergen.NewModule())
+	registry.Register(blindhughie.NewModule())
+	registry.Register(concentration.NewModule())
+	registry.Register(texas42.NewModule())
+	registry.Register(dominofreecell.NewModule())
+	// 12 Board Game Bài Tây
+	registry.Register(trio.NewModule())
+	registry.Register(skull.NewModule())
+	registry.Register(invinomorte.NewModule())
+	registry.Register(counterspy.NewModule())
+	registry.Register(regicide.NewModule())
+	registry.Register(scoundrel.NewModule())
+	registry.Register(cuttle.NewModule())
+	registry.Register(braverats.NewModule())
+	registry.Register(foxintheforest.NewModule())
+	registry.Register(haggis.NewModule())
+	registry.Register(coup.NewModule())
+	registry.Register(ninetynine.NewModule())
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {

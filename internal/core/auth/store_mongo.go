@@ -22,6 +22,10 @@ func NewMongoStore(db *mongo.Database) *MongoStore {
 }
 
 func (s *MongoStore) CreateUser(ctx context.Context, username, password string, role Role) (User, error) {
+	return s.CreateUserWithConsent(ctx, username, password, role, "")
+}
+
+func (s *MongoStore) CreateUserWithConsent(ctx context.Context, username, password string, role Role, consentVersion string) (User, error) {
 	u, err := ValidateCredentials(username, password)
 	if err != nil {
 		return User{}, err
@@ -31,11 +35,17 @@ func (s *MongoStore) CreateUser(ctx context.Context, username, password string, 
 		return User{}, err
 	}
 
+	now := time.Now().UTC()
 	user := User{
 		Username:     u,
 		PasswordHash: string(hash),
 		Role:         role,
-		CreatedAt:    time.Now().UTC(),
+		CreatedAt:    now,
+	}
+	if consentVersion != "" {
+		user.ConsentAccepted = true
+		user.ConsentAt = &now
+		user.ConsentVersion = consentVersion
 	}
 
 	qCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
@@ -48,6 +58,31 @@ func (s *MongoStore) CreateUser(ctx context.Context, username, password string, 
 		return User{}, err
 	}
 	return user, nil
+}
+
+func (s *MongoStore) DeleteUser(ctx context.Context, username string) error {
+	u := NormalizeUsername(username)
+	qCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	var user User
+	if err := s.col.FindOne(qCtx, bson.M{"_id": u}).Decode(&user); err != nil {
+		if errors.Is(err, mongo.ErrNoDocuments) {
+			return ErrUserNotFound
+		}
+		return err
+	}
+	if user.Role == RoleAdmin {
+		return ErrCannotDeleteAdmin
+	}
+	res, err := s.col.DeleteOne(qCtx, bson.M{"_id": u})
+	if err != nil {
+		return err
+	}
+	if res.DeletedCount == 0 {
+		return ErrUserNotFound
+	}
+	return nil
 }
 
 func (s *MongoStore) Authenticate(ctx context.Context, username, password string) (User, error) {

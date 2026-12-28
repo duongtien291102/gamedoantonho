@@ -16,6 +16,9 @@ const submitReqBtn = document.getElementById("submitReqBtn");
 const reqAmountEl = document.getElementById("reqAmount");
 const reqNoteEl = document.getElementById("reqNote");
 const reqMsgEl = document.getElementById("reqMsg");
+const exportDataBtn = document.getElementById("exportDataBtn");
+const deleteAccountBtn = document.getElementById("deleteAccountBtn");
+const privacyMsgEl = document.getElementById("privacyMsg");
 
 openReqBtn.addEventListener("click", () => {
   reqForm.hidden = false;
@@ -55,6 +58,59 @@ reqForm.addEventListener("submit", async (e) => {
 async function init() {
   const me = await mountVipShell("profile");
   if (!me) return;
+
+  if (me.role === "admin" && deleteAccountBtn) {
+    deleteAccountBtn.hidden = true;
+  }
+
+  exportDataBtn.addEventListener("click", async () => {
+    privacyMsgEl.textContent = "";
+    exportDataBtn.disabled = true;
+    try {
+      const [authMe, prof, st] = await Promise.all([
+        apiRequest("/api/auth/me"),
+        apiRequest("/api/profile"),
+        apiRequest("/api/games/doantonho/stats"),
+      ]);
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        account: authMe,
+        profile: prof,
+        stats: st,
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `hoangvien-data-${authMe.username || "user"}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      privacyMsgEl.className = "text-xs text-dark-secondary";
+      privacyMsgEl.textContent = "Đã tải xuống dữ liệu tài khoản.";
+    } catch (err) {
+      privacyMsgEl.className = "text-xs text-dark-error";
+      privacyMsgEl.textContent = err.message;
+    } finally {
+      exportDataBtn.disabled = false;
+    }
+  });
+
+  deleteAccountBtn.addEventListener("click", async () => {
+    privacyMsgEl.textContent = "";
+    const ok = window.confirm("Bạn chắc chắn muốn xóa tài khoản vĩnh viễn? Hành động này không thể hoàn tác.");
+    if (!ok) return;
+    deleteAccountBtn.disabled = true;
+    try {
+      await apiRequest("/api/auth/me", { method: "DELETE" });
+      window.location.href = "/login/";
+    } catch (err) {
+      privacyMsgEl.className = "text-xs text-dark-error";
+      privacyMsgEl.textContent = err.message;
+      deleteAccountBtn.disabled = false;
+    }
+  });
 
   const [profile, stats] = await Promise.all([
     apiRequest("/api/profile"),

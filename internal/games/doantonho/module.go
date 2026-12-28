@@ -38,4 +38,5 @@ func (m *Module) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/games/doantonho/stats", m.guard.RequireAuth(m.handler.handleStats))
 	mux.HandleFunc("GET /api/games/doantonho/chat", m.guard.RequireAuth(m.handler.handleListChat))
 	mux.HandleFunc("POST /api/games/doantonho/chat", m.guard.RequireAuth(m.handler.handlePostChat))
+	mux.HandleFunc("DELETE /api/games/doantonho/chat/{id}", m.guard.RequireAdmin(m.handler.handleDeleteChat))
 }

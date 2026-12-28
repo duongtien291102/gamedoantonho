@@ -11,6 +11,8 @@ import (
 
 type Store interface {
 	CreateUser(ctx context.Context, username, password string, role Role) (User, error)
+	CreateUserWithConsent(ctx context.Context, username, password string, role Role, consentVersion string) (User, error)
+	DeleteUser(ctx context.Context, username string) error
 	Authenticate(ctx context.Context, username, password string) (User, error)
 	FindByUsername(ctx context.Context, username string) (User, error)
 	ListUsers(ctx context.Context) ([]User, error)
@@ -28,7 +30,11 @@ func NewMemoryStore() *MemoryStore {
 	}
 }
 
-func (s *MemoryStore) CreateUser(_ context.Context, username, password string, role Role) (User, error) {
+func (s *MemoryStore) CreateUser(ctx context.Context, username, password string, role Role) (User, error) {
+	return s.CreateUserWithConsent(ctx, username, password, role, "")
+}
+
+func (s *MemoryStore) CreateUserWithConsent(_ context.Context, username, password string, role Role, consentVersion string) (User, error) {
 	u, err := ValidateCredentials(username, password)
 	if err != nil {
 		return User{}, err
@@ -44,14 +50,35 @@ func (s *MemoryStore) CreateUser(_ context.Context, username, password string, r
 		return User{}, ErrUserExists
 	}
 
+	now := time.Now().UTC()
 	user := User{
 		Username:     u,
 		PasswordHash: string(hash),
 		Role:         role,
-		CreatedAt:    time.Now().UTC(),
+		CreatedAt:    now,
+	}
+	if consentVersion != "" {
+		user.ConsentAccepted = true
+		user.ConsentAt = &now
+		user.ConsentVersion = consentVersion
 	}
 	s.users[u] = user
 	return user, nil
+}
+
+func (s *MemoryStore) DeleteUser(_ context.Context, username string) error {
+	u := NormalizeUsername(username)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	user, ok := s.users[u]
+	if !ok {
+		return ErrUserNotFound
+	}
+	if user.Role == RoleAdmin {
+		return ErrCannotDeleteAdmin
+	}
+	delete(s.users, u)
+	return nil
 }
 
 func (s *MemoryStore) Authenticate(_ context.Context, username, password string) (User, error) {

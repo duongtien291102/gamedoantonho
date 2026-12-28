@@ -10,8 +10,9 @@ import (
 )
 
 type credentialsRequest struct {
-	Username string `json:"username"`
-	Password string `json:"password"`
+	Username        string `json:"username"`
+	Password        string `json:"password"`
+	ConsentAccepted bool   `json:"consentAccepted"`
 }
 
 type Handler struct {
@@ -35,6 +36,7 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/auth/login", h.handleLogin)
 	mux.HandleFunc("POST /api/auth/logout", h.handleLogout)
 	mux.HandleFunc("GET /api/auth/me", h.guard.RequireAuth(h.handleMe))
+	mux.HandleFunc("DELETE /api/auth/me", h.guard.RequireAuth(h.handleDeleteMe))
 }
 
 func (h *Handler) handleRegister(w http.ResponseWriter, r *http.Request) {
@@ -43,8 +45,12 @@ func (h *Handler) handleRegister(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "dữ liệu gửi lên không hợp lệ")
 		return
 	}
+	if !req.ConsentAccepted {
+		httpx.Error(w, http.StatusBadRequest, ErrConsentRequired.Error())
+		return
+	}
 
-	user, err := h.store.CreateUser(r.Context(), req.Username, req.Password, RolePlayer)
+	user, err := h.store.CreateUserWithConsent(r.Context(), req.Username, req.Password, RolePlayer, CurrentConsentVersion)
 	if err != nil {
 		if errors.Is(err, ErrInvalidUsername) || errors.Is(err, ErrInvalidPassword) {
 			httpx.Error(w, http.StatusBadRequest, err.Error())
@@ -105,11 +111,52 @@ func (h *Handler) handleMe(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusInternalServerError, "không thể đọc số dư")
 		return
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{
+	resp := map[string]any{
 		"username": claims.Username,
 		"role":     claims.Role,
 		"balance":  bal,
+	}
+	if user, err := h.store.FindByUsername(r.Context(), claims.Username); err == nil {
+		resp["createdAt"] = user.CreatedAt
+		resp["consentAccepted"] = user.ConsentAccepted
+		if user.ConsentAt != nil {
+			resp["consentAt"] = user.ConsentAt
+		}
+		if user.ConsentVersion != "" {
+			resp["consentVersion"] = user.ConsentVersion
+		}
+	}
+	httpx.JSON(w, http.StatusOK, resp)
+}
+
+func (h *Handler) handleDeleteMe(w http.ResponseWriter, r *http.Request) {
+	claims, _ := ClaimsFromContext(r.Context())
+	if claims.Role == RoleAdmin {
+		httpx.Error(w, http.StatusForbidden, ErrCannotDeleteAdmin.Error())
+		return
+	}
+	if err := h.store.DeleteUser(r.Context(), claims.Username); err != nil {
+		if errors.Is(err, ErrCannotDeleteAdmin) {
+			httpx.Error(w, http.StatusForbidden, err.Error())
+			return
+		}
+		if errors.Is(err, ErrUserNotFound) {
+			httpx.Error(w, http.StatusNotFound, err.Error())
+			return
+		}
+		log.Printf("[auth] delete account error user=%s: %v", claims.Username, err)
+		httpx.Error(w, http.StatusInternalServerError, "không thể xóa tài khoản lúc này")
+		return
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name:     CookieName,
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
 	})
+	httpx.JSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 func (h *Handler) issueSession(w http.ResponseWriter, user User, balance int64) {

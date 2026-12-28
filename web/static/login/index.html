@@ -87,6 +87,17 @@
               class="w-full rounded-xl bg-dark-surface-container border border-dark-outline-variant focus:border-gold focus:ring-gold/30 text-dark-on-surface px-4 py-3 text-sm" />
           </div>
 
+          <div id="consentBox" hidden class="rounded-xl bg-dark-surface-container border border-dark-outline-variant p-3 space-y-2">
+            <label for="consentCheck" class="flex items-start gap-2.5 text-xs text-dark-on-surface-variant leading-relaxed cursor-pointer select-none">
+              <input id="consentCheck" type="checkbox"
+                class="mt-0.5 rounded bg-dark-surface border-dark-outline-variant text-gold focus:ring-gold/40" />
+              <span>
+                Tôi đồng ý để Hoằng Viễn 弘遠 thu thập và xử lý tên đăng nhập, mật khẩu băm, số dư xu ảo và lịch sử chơi để vận hành tài khoản theo
+                <a href="/privacy/" target="_blank" rel="noopener" class="text-gold font-semibold hover:underline">Chính sách bảo vệ dữ liệu cá nhân</a>.
+              </span>
+            </label>
+          </div>
+
           <p id="errorMsg" class="text-xs text-dark-error min-h-[18px]"></p>
 
           <button id="submitBtn" type="submit" class="gold-btn w-full py-3.5 rounded-xl text-sm tracking-wide flex items-center justify-center gap-2">
@@ -107,7 +118,8 @@
         </button>
 
         <p class="text-xs text-center text-dark-on-surface-variant/80 pt-1">
-          Trò chơi giải trí bằng Xu ảo do Admin cấp, không quy đổi tiền thật.
+          Trò chơi giải trí bằng Xu ảo do Admin cấp, không quy đổi tiền thật. •
+          <a href="/privacy/" class="text-gold/90 hover:text-gold hover:underline">Chính sách bảo mật</a>
         </p>
       </section>
     </main>

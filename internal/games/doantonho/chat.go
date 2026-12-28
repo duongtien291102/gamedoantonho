@@ -10,7 +10,30 @@ import (
 
 const maxChatMessages = 50
 
-var ErrInvalidChatMessage = errors.New("nội dung chat từ 1 đến 200 ký tự")
+var (
+	ErrInvalidChatMessage = errors.New("nội dung chat từ 1 đến 200 ký tự")
+	ErrInappropriateChat  = errors.New("tin nhắn chứa từ ngữ không phù hợp")
+)
+
+var blockedChatTerms = []string{
+	"đụ", "địt", "lồn", "cặc", "buồi", "đéo", "đmm", "vcl", "vkl", "cc",
+	"fuck", "shit", "bitch", "asshole", "bastard",
+}
+
+func containsBlockedTerm(msg string) bool {
+	lower := strings.ToLower(msg)
+	fields := strings.FieldsFunc(lower, func(r rune) bool {
+		return r == ' ' || r == '\t' || r == '\n' || r == '.' || r == ',' || r == '!' || r == '?' || r == ';' || r == ':' || r == '-' || r == '_'
+	})
+	for _, w := range fields {
+		for _, bad := range blockedChatTerms {
+			if w == bad {
+				return true
+			}
+		}
+	}
+	return false
+}
 
 type ChatMessage struct {
 	ID        int64     `json:"id"`
@@ -46,6 +69,9 @@ func (h *ChatHub) Post(username, raw string) (ChatMessage, error) {
 	if runeCount == 0 || runeCount > 200 {
 		return ChatMessage{}, ErrInvalidChatMessage
 	}
+	if containsBlockedTerm(msg) {
+		return ChatMessage{}, ErrInappropriateChat
+	}
 
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -62,6 +88,19 @@ func (h *ChatHub) Post(username, raw string) (ChatMessage, error) {
 		h.messages = h.messages[len(h.messages)-maxChatMessages:]
 	}
 	return item, nil
+}
+
+func (h *ChatHub) Delete(id int64) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	for i, m := range h.messages {
+		if m.ID == id {
+			h.messages = append(h.messages[:i], h.messages[i+1:]...)
+			return true
+		}
+	}
+	return false
 }
 
 func (h *ChatHub) List() []ChatMessage {

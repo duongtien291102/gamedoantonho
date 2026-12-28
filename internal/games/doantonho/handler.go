@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strconv"
 
 	"github.com/duongtien291102/gamedoantonho/internal/core/auth"
 	"github.com/duongtien291102/gamedoantonho/internal/core/httpx"
@@ -89,4 +90,18 @@ func (h *Handler) handlePostChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, item)
+}
+
+func (h *Handler) handleDeleteChat(w http.ResponseWriter, r *http.Request) {
+	idStr := r.PathValue("id")
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil || id <= 0 {
+		httpx.Error(w, http.StatusBadRequest, "mã tin nhắn không hợp lệ")
+		return
+	}
+	if !h.chat.Delete(id) {
+		httpx.Error(w, http.StatusNotFound, "không tìm thấy tin nhắn")
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"ok": true, "id": id})
 }

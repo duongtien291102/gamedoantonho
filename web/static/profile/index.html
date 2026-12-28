@@ -52,6 +52,25 @@
         </form>
         <p id="reqMsg" class="text-xs min-h-[18px]"></p>
       </div>
+
+      <div class="vip-card p-6 space-y-3 border-dark-outline-variant">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-display font-bold text-base text-gold">Quyền dữ liệu cá nhân</h2>
+          <a href="/privacy/" class="text-xs text-gold hover:underline">Xem chính sách</a>
+        </div>
+        <p class="text-xs text-dark-on-surface-variant leading-relaxed">
+          Bạn có thể tải xuống toàn bộ dữ liệu tài khoản của mình dưới dạng JSON hoặc yêu cầu xóa tài khoản khỏi hệ thống.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+          <button id="exportDataBtn" type="button" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold bg-dark-surface-container border border-gold/40 text-gold hover:bg-gold-container/40 transition">
+            Tải dữ liệu tài khoản (JSON)
+          </button>
+          <button id="deleteAccountBtn" type="button" class="py-2.5 px-4 rounded-xl text-xs font-bold bg-rose-950/70 border border-rose-500/40 text-rose-300 hover:bg-rose-900/70 transition">
+            Xóa tài khoản
+          </button>
+        </div>
+        <p id="privacyMsg" class="text-xs min-h-[16px]"></p>
+      </div>
     </section>
 
     <section class="lg:col-span-7 space-y-5">

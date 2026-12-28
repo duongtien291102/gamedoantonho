@@ -1,0 +1,106 @@
+/* Liar's Dice — Hoằng Viễn 弘遠 VIP Theme */
+
+.seat-card {
+  background: rgba(25, 16, 13, 0.88);
+  border: 1.5px solid rgba(234, 179, 8, 0.28);
+  border-radius: 16px;
+  transition: border-color 180ms ease, box-shadow 180ms ease, opacity 180ms ease;
+}
+
+.seat-card.active-turn {
+  border-color: #facc15;
+  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.25), 0 0 22px rgba(234, 179, 8, 0.28);
+}
+
+.seat-card.eliminated {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+  border-color: rgba(163, 142, 125, 0.25);
+}
+
+.seat-card.loser-flash {
+  border-color: #dc2626;
+  box-shadow: 0 0 22px rgba(220, 38, 38, 0.45);
+}
+
+.dice-cup {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #422006 0%, #291c17 65%, #120b09 100%);
+  border: 1.5px solid rgba(234, 179, 8, 0.55);
+  box-shadow: inset 0 2px 6px rgba(254, 240, 138, 0.14), 0 4px 10px rgba(0, 0, 0, 0.5);
+  color: #eab308;
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.die-reveal-wrap {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.die-reveal-wrap.match-gold {
+  border-color: #facc15;
+  background: rgba(234, 179, 8, 0.22);
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.55);
+  transform: translateY(-2px) scale(1.06);
+}
+
+.die-reveal-wrap.dimmed {
+  opacity: 0.42;
+}
+
+.die-rolling svg {
+  animation: liarRoll 0.28s ease-out;
+}
+
+@keyframes liarRoll {
+  0% { transform: rotate(-16deg) scale(0.85); }
+  50% { transform: rotate(14deg) scale(1.08); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+.face-pick-btn {
+  border: 2px solid rgba(234, 179, 8, 0.25);
+  background: rgba(25, 16, 13, 0.85);
+  border-radius: 12px;
+  padding: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 120ms ease, border-color 140ms ease, background 140ms ease;
+  cursor: pointer;
+}
+
+.face-pick-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgba(250, 204, 21, 0.7);
+}
+
+.face-pick-btn.selected {
+  border-color: #facc15;
+  background: rgba(234, 179, 8, 0.22);
+  box-shadow: 0 0 12px rgba(234, 179, 8, 0.35);
+}
+
+.face-pick-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.bid-banner-pulse {
+  animation: bidPulse 0.4s ease-out;
+}
+
+@keyframes bidPulse {
+  0% { transform: scale(0.96); }
+  60% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}

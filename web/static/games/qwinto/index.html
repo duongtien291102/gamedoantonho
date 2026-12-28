@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>07. Qwinto — Điền Số Đau Đầu | Hoằng Viễn 弘遠</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/shared/tailwind-theme.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/vip.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="bg-dark-surface text-dark-on-surface min-h-screen flex flex-col">
+  <div id="vipShell"></div>
+
+  <main class="max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-5 flex-1 flex flex-col gap-4">
+    <!-- Title & Toolbar -->
+    <section class="vip-card p-3.5 sm:p-4 flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-3 min-w-0">
+        <a href="/" class="px-3 py-1.5 rounded-full bg-dark-surface-container border border-gold/30 hover:border-gold text-xs font-bold inline-flex items-center gap-1 transition shrink-0">
+          ← Về sảnh
+        </a>
+        <div class="min-w-0">
+          <h1 class="font-display font-extrabold text-base sm:text-lg text-gold truncate">07. Qwinto — Điền Số Đau Đầu</h1>
+          <p class="text-[11px] sm:text-xs text-dark-on-surface-variant truncate">3 xí ngầu đỏ–vàng–tím • Hàng tăng dần • Không trùng cột • Săn ngũ giác thưởng</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center bg-dark-surface-container rounded-xl p-1 border border-gold/25">
+          <button id="modeBotBtn" type="button" class="mode-pill active px-3 py-1.5 rounded-lg text-xs font-bold transition">
+            Đấu với Bot
+          </button>
+          <button id="modeSoloBtn" type="button" class="mode-pill px-3 py-1.5 rounded-lg text-xs font-bold transition">
+            Chơi 1 người (Solo)
+          </button>
+        </div>
+        <button id="rulesBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-dark-surface-container border border-gold/30 hover:border-gold text-dark-on-surface inline-flex items-center gap-1.5 transition">
+          <span class="material-symbols-outlined text-[16px] text-gold">menu_book</span>
+          Xem luật chơi
+        </button>
+        <button id="resetBtn" type="button" class="gold-btn px-4 py-2 rounded-xl text-xs inline-flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px]">refresh</span>
+          Chơi lại
+        </button>
+      </div>
+    </section>
+
+    <!-- Status Banner -->
+    <section id="statusBanner" class="vip-card px-4 py-3 flex items-center justify-between gap-3 flex-wrap border-gold/45">
+      <div class="flex items-center gap-2.5">
+        <span id="statusDot" class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+        <div>
+          <div id="statusTitle" class="font-display font-extrabold text-sm sm:text-base text-gold">Lượt của bạn — Chọn xí ngầu</div>
+          <div id="statusSubtitle" class="text-xs text-dark-on-surface-variant">Chọn 1, 2 hoặc 3 viên xí ngầu màu rồi bấm Tung xí ngầu.</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="roundBadge" class="px-3 py-1 rounded-full bg-dark-surface-container border border-gold/30 font-mono text-xs font-bold text-gold">Lượt 1</span>
+        <span id="sumBadge" class="px-3 py-1 rounded-full bg-gold-container/70 border border-gold/50 font-mono text-xs font-bold text-on-gold-container">Tổng: —</span>
+      </div>
+    </section>
+
+    <!-- Game End Banner -->
+    <section id="gameOverBanner" hidden class="vip-card p-5 border-gold bg-gradient-to-r from-gold-container/60 via-dark-surface-container to-felt/50 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="space-y-1 text-center sm:text-left">
+        <div id="gameOverTitle" class="font-display font-extrabold text-xl text-gold">Kết thúc ván đấu!</div>
+        <div id="gameOverSummary" class="text-sm text-dark-on-surface-variant"></div>
+      </div>
+      <button id="playAgainBannerBtn" type="button" class="gold-btn px-5 py-2.5 rounded-xl text-sm inline-flex items-center gap-1.5 shrink-0">
+        <span class="material-symbols-outlined text-[18px]">replay</span>
+        Chơi ván mới
+      </button>
+    </section>
+
+    <!-- Main Layout: Boards + Dice Tray -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+      <!-- Left 8 cols: Player Board (+ Bot Board) -->
+      <section class="xl:col-span-8 flex flex-col gap-4">
+        <!-- Dice Control Felt Panel -->
+        <div class="felt-panel rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-3 sm:gap-4" id="diceTray">
+            <!-- Rendered by game.js -->
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap justify-center md:justify-end">
+            <button id="rollBtn" type="button" class="gold-btn px-5 py-2.5 rounded-xl text-xs sm:text-sm inline-flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[18px]">casino</span>
+              <span id="rollBtnLabel">Tung xí ngầu</span>
+            </button>
+            <button id="rerollBtn" type="button" hidden class="felt-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm inline-flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[17px]">autorenew</span>
+              Tung lại (1 lần)
+            </button>
+            <button id="penaltyBtn" type="button" hidden class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-tai/20 hover:bg-tai/35 text-dark-error border border-tai/60 inline-flex items-center gap-1.5 transition">
+              <span class="material-symbols-outlined text-[17px]">warning</span>
+              Chịu phạt (-5đ)
+            </button>
+            <button id="skipFreeBtn" type="button" hidden class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-dark-surface-container hover:bg-dark-surface-bright text-dark-on-surface border border-gold/40 inline-flex items-center gap-1.5 transition">
+              <span class="material-symbols-outlined text-[17px]">skip_next</span>
+              Bỏ qua (miễn phạt)
+            </button>
+          </div>
+        </div>
+
+        <!-- Player Sheet -->
+        <div class="vip-card p-4 sm:p-5 space-y-3 border-gold/45">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-gold text-[20px]">person</span>
+              <h2 class="font-display font-extrabold text-sm sm:text-base text-gold">PHIẾU CỦA BẠN</h2>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="playerFullRowsBadge" class="px-2.5 py-1 rounded-full bg-dark-surface-container border border-gold/25 text-[11px] font-mono text-dark-on-surface-variant">Hàng đủ: 0/2</span>
+              <span id="playerScoreBadge" class="px-3 py-1 rounded-full bg-gold-container/70 border border-gold/50 text-xs font-mono font-bold text-on-gold-container">Tổng điểm: 0</span>
+            </div>
+          </div>
+
+          <div class="qwinto-scroll">
+            <div id="playerBoard" class="qwinto-grid"></div>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 flex-wrap pt-2 border-t border-gold/20">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-dark-on-surface-variant">Lỗi phạt (-5đ/lỗi):</span>
+              <div id="playerPenalties" class="flex items-center gap-1.5"></div>
+            </div>
+            <div id="playerBreakdown" class="text-xs font-mono text-dark-on-surface-variant flex items-center gap-3 flex-wrap"></div>
+          </div>
+        </div>
+
+        <!-- Bot Sheet -->
+        <div id="botSection" class="vip-card p-4 sm:p-5 space-y-3 border-gold/30 opacity-95">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-amber-300 text-[20px]">smart_toy</span>
+              <h2 class="font-display font-extrabold text-sm sm:text-base text-amber-300">PHIẾU CỦA BOT</h2>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="botFullRowsBadge" class="px-2.5 py-1 rounded-full bg-dark-surface-container border border-gold/25 text-[11px] font-mono text-dark-on-surface-variant">Hàng đủ: 0/2</span>
+              <span id="botScoreBadge" class="px-3 py-1 rounded-full bg-dark-surface-container border border-amber-400/40 text-xs font-mono font-bold text-amber-300">Tổng điểm: 0</span>
+            </div>
+          </div>
+
+          <div class="qwinto-scroll">
+            <div id="botBoard" class="qwinto-grid bot-board"></div>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 flex-wrap pt-2 border-t border-gold/20">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-dark-on-surface-variant">Lỗi phạt (-5đ/lỗi):</span>
+              <div id="botPenalties" class="flex items-center gap-1.5"></div>
+            </div>
+            <div id="botBreakdown" class="text-xs font-mono text-dark-on-surface-variant flex items-center gap-3 flex-wrap"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right 4 cols: Summary & Log -->
+      <aside class="xl:col-span-4 flex flex-col gap-4">
+        <div class="vip-card p-4 space-y-2.5 border-gold/35">
+          <h3 class="font-display font-extrabold text-sm text-gold flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[18px]">tips_and_updates</span>
+            GHI CHÚ NHANH
+          </h3>
+          <ul class="text-xs text-dark-on-surface-variant space-y-1.5 leading-relaxed">
+            <li>• Bấm trực tiếp vào <strong class="text-dark-on-surface">xí ngầu Đỏ / Vàng / Tím</strong> để chọn 1–3 viên trước khi tung.</li>
+            <li>• Ô có viền <strong class="text-emerald-300">xanh lá nhấp nháy</strong> là ô hợp lệ để điền tổng hiện tại.</li>
+            <li>• <strong class="text-amber-300">Ô Ngũ giác (★)</strong>: hoàn thành đủ 3 ô cùng cột để cộng thẳng giá trị trong ngũ giác!</li>
+            <li>• Số trên cùng hàng phải <strong class="text-dark-on-surface">tăng dần</strong> từ trái sang phải; cùng cột <strong class="text-dark-on-surface">không trùng số</strong>.</li>
+            <li>• Kết thúc ngay khi ai đó điền kín <strong class="text-dark-on-surface">2 hàng (9 ô)</strong> hoặc dính <strong class="text-dark-error">4 lỗi phạt</strong>.</li>
+          </ul>
+        </div>
+
+        <div class="vip-card flex flex-col overflow-hidden border-gold/35 min-h-[260px] xl:max-h-[520px]">
+          <div class="px-4 py-3 bg-dark-surface-container border-b border-gold/25 flex items-center justify-between">
+            <span class="font-display font-extrabold text-xs sm:text-sm text-gold inline-flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[17px]">history</span> NHẬT KÝ VÁN ĐẤU
+            </span>
+            <span id="logCount" class="px-2 py-0.5 rounded-full bg-dark-surface-dim text-gold text-[11px] font-mono font-bold">0 dòng</span>
+          </div>
+          <div id="logList" class="p-3 space-y-2 overflow-y-auto flex-1 text-xs">
+            <div class="text-center text-dark-on-surface-variant py-6">Hãy chọn xí ngầu và bắt đầu tung!</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Rules Modal -->
+  <div id="rulesModal" hidden class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="vip-card max-w-xl w-full p-5 sm:p-6 border-gold/60 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-gold/25 pb-3">
+        <h2 class="font-display font-extrabold text-base sm:text-lg text-gold flex items-center gap-2">
+          <span class="material-symbols-outlined">menu_book</span>
+          Luật chơi 07. Qwinto — Điền Số Đau Đầu
+        </h2>
+        <button id="closeRulesBtn" type="button" class="w-8 h-8 rounded-full bg-dark-surface-container hover:bg-dark-surface-bright grid place-items-center text-dark-on-surface">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <div class="space-y-2.5 text-xs sm:text-sm text-dark-on-surface-variant leading-relaxed">
+        <p><strong class="text-dark-on-surface">1. Phiếu ghi điểm:</strong> Gồm 3 hàng lệch nhau (Đỏ dịch phải +2, Vàng dịch phải +1, Tím dịch 0). Mỗi hàng có <strong>9 ô điền số</strong> và <strong>1 ô khóa/khoảng trống</strong>.</p>
+        <p><strong class="text-dark-on-surface">2. Chọn &amp; Tung xí ngầu:</strong> Người đang đến lượt (Active Player) chọn <strong>1, 2 hoặc 3 viên</strong> xí ngầu màu (Đỏ, Vàng, Tím) để tung. Sau lần tung đầu, được phép <strong>tung lại đúng 1 lần</strong> (tung lại TOÀN BỘ các viên đã chọn).</p>
+        <p><strong class="text-dark-on-surface">3. Điền số:</strong> Cả hai người chơi đều có thể ghi <strong>tổng số chấm</strong> vừa tung vào 1 ô trống thuộc hàng có màu trùng với một trong các viên xí ngầu đã tung.</p>
+        <p><strong class="text-dark-on-surface">4. Quy tắc bắt buộc:</strong></p>
+        <ul class="list-disc pl-5 space-y-1">
+          <li>Các số trên cùng một hàng phải <strong>tăng dần nghiêm ngặt</strong> từ trái sang phải.</li>
+          <li>Các số nằm trên cùng một cột dọc (kể cả khi có ô trống xen giữa) <strong>không được trùng nhau</strong>.</li>
+        </ul>
+        <p><strong class="text-dark-error">5. Lỗi phạt (-5đ):</strong> Nếu người đang đến lượt không thể hoặc không muốn điền số → nhận 1 dấu lỗi phạt (-5 điểm). Người không phải lượt (khi Bot tung) có thể chọn điền hoặc <strong>bỏ qua miễn phí</strong>.</p>
+        <p><strong class="text-gold">6. Kết thúc &amp; Tính điểm:</strong> Ván đấu kết thúc ngay khi có người hoàn thành <strong>2 hàng đủ 9 ô</strong> hoặc đạt <strong>4 lỗi phạt</strong>.</p>
+        <ul class="list-disc pl-5 space-y-1">
+          <li><strong>Hàng chưa đủ 9 ô:</strong> 1 điểm / ô đã điền.</li>
+          <li><strong>Hàng đã đủ 9 ô:</strong> lấy đúng giá trị của <strong>ô ngoài cùng bên phải</strong>.</li>
+          <li><strong>Cột thưởng Ngũ giác (★):</strong> khi điền kín cả 3 ô cùng cột dọc chứa ô ngũ giác, được cộng thêm đúng con số ghi trong ô ngũ giác đó.</li>
+          <li><strong>Trừ phạt:</strong> mỗi ô lỗi trừ 5 điểm.</li>
+        </ul>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button id="closeRulesFooterBtn" type="button" class="gold-btn px-5 py-2 rounded-xl text-xs sm:text-sm">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>05. Decathlon — Olympic Trên Bàn | Hoằng Viễn 弘遠</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏅</text></svg>" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/shared/tailwind-theme.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/vip.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="bg-dark-surface text-dark-on-surface min-h-screen flex flex-col">
+  <div id="vipShell"></div>
+
+  <main class="max-w-[1320px] w-full mx-auto px-4 sm:px-6 py-5 flex-1 flex flex-col gap-4">
+    <!-- Top Title & Controls -->
+    <section class="vip-card p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="/" class="px-3 py-1.5 rounded-full bg-dark-surface-container border border-gold/30 hover:border-gold text-xs font-bold inline-flex items-center gap-1 transition whitespace-nowrap">
+          ← Về sảnh
+        </a>
+        <div class="w-9 h-9 rounded-xl bg-gold-container/80 border border-gold/60 grid place-items-center text-lg shrink-0">🏅</div>
+        <div class="min-w-0">
+          <h1 class="font-display font-extrabold text-sm sm:text-base text-gold tracking-wide truncate">05. DECATHLON — OLYMPIC TRÊN BÀN</h1>
+          <p class="text-[11px] sm:text-xs text-dark-on-surface-variant">10 môn điền kinh bằng 8 xí ngầu • Thiết kế gốc: Reiner Knizia</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="modeSoloBtn" type="button" class="mode-pill active px-3.5 py-2 rounded-xl text-xs font-bold border border-gold/30 bg-dark-surface-container text-dark-on-surface transition">
+          Chơi 1 người (Solo)
+        </button>
+        <button id="modeBotBtn" type="button" class="mode-pill px-3.5 py-2 rounded-xl text-xs font-bold border border-gold/30 bg-dark-surface-container text-dark-on-surface transition">
+          Đấu với Bot
+        </button>
+        <button id="rulesBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-dark-surface-container border border-gold/30 hover:border-gold text-dark-on-surface inline-flex items-center gap-1.5 transition">
+          <span class="material-symbols-outlined text-[16px] text-gold">menu_book</span>
+          Xem luật chơi
+        </button>
+        <button id="resetBtn" type="button" class="gold-btn px-4 py-2 rounded-xl text-xs inline-flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px]">refresh</span>
+          Chơi lại
+        </button>
+      </div>
+    </section>
+
+    <!-- Progress Bar 1/10 -> 10/10 -->
+    <section class="vip-card p-3.5 sm:p-4 space-y-2.5">
+      <div class="flex items-center justify-between gap-2 text-xs">
+        <span class="font-display font-bold text-gold flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px]">flag</span>
+          TIẾN TRÌNH THẬP MÔN
+        </span>
+        <span id="progressText" class="font-mono font-bold text-dark-on-surface">Môn 1 / 10</span>
+      </div>
+      <div id="eventProgressBar" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5"></div>
+    </section>
+
+    <!-- Main Layout: Arena (8 cols) + Scoreboard (4 cols) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
+      <!-- Left 8 cols: Event Arena -->
+      <section class="lg:col-span-8 flex flex-col gap-4">
+        <!-- Event Rule Banner -->
+        <div id="eventRuleBanner" class="vip-card p-4 border-gold/50 bg-dark-surface-container-low space-y-2">
+          <div class="flex items-center justify-between gap-3 flex-wrap">
+            <div class="flex items-center gap-2.5">
+              <span id="eventIcon" class="text-2xl">🏃</span>
+              <div>
+                <div id="eventTitle" class="font-display font-extrabold text-base sm:text-lg text-gold">1. 100m</div>
+                <div id="eventSubtitle" class="text-[11px] font-mono text-dark-on-surface-variant">2 lượt × 4 xí ngầu • Tối đa 5 lần gieo lại</div>
+              </div>
+            </div>
+            <div id="eventBadges" class="flex items-center gap-2 flex-wrap"></div>
+          </div>
+          <p id="eventRuleText" class="text-xs sm:text-sm text-dark-on-surface-variant leading-relaxed border-t border-gold/20 pt-2"></p>
+        </div>
+
+        <!-- Felt Dice Table -->
+        <div class="felt-panel rounded-2xl p-4 sm:p-6 flex flex-col gap-4 shadow-2xl min-h-[290px]">
+          <!-- Optional controls (height picker, set/attempt tabs) -->
+          <div id="eventMetaBar" class="flex items-center justify-between gap-3 flex-wrap"></div>
+
+          <!-- Dice Display Area -->
+          <div id="diceArena" class="flex-1 flex flex-col items-center justify-center gap-4 py-2"></div>
+
+          <!-- Live Score / Feedback Line -->
+          <div id="arenaMessage" class="text-center text-xs sm:text-sm font-medium text-emerald-100 bg-black/30 border border-emerald-400/25 rounded-xl px-4 py-2.5"></div>
+
+          <!-- Action Buttons -->
+          <div id="actionBar" class="flex items-center justify-center gap-2.5 flex-wrap pt-1"></div>
+        </div>
+
+        <!-- Match Summary Banner (shown on finish) -->
+        <div id="finishBanner" hidden class="vip-card p-5 border-gold/70 bg-gradient-to-br from-gold-container/50 to-dark-surface-container text-center space-y-3">
+          <div id="finishEmoji" class="text-4xl">🏆</div>
+          <h2 id="finishTitle" class="font-display font-extrabold text-xl sm:text-2xl text-gold">Hoàn thành Thập môn!</h2>
+          <p id="finishSubtitle" class="text-sm text-dark-on-surface-variant"></p>
+          <div class="pt-1">
+            <button id="finishResetBtn" type="button" class="gold-btn px-6 py-2.5 rounded-xl text-sm inline-flex items-center gap-2">
+              <span class="material-symbols-outlined text-[18px]">replay</span>
+              Chơi lại giải đấu
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right 4 cols: Full 10-Event Scoreboard -->
+      <aside class="lg:col-span-4 flex flex-col gap-4">
+        <div class="vip-card overflow-hidden flex flex-col">
+          <div class="px-4 py-3 bg-dark-surface-container border-b border-gold/25 flex items-center justify-between">
+            <span class="font-display font-extrabold text-xs sm:text-sm text-gold flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[17px]">leaderboard</span>
+              BẢNG ĐIỂM 10 MÔN
+            </span>
+            <span id="modeTag" class="px-2 py-0.5 rounded-full bg-gold-container/70 text-on-gold-container text-[10px] font-mono font-bold">SOLO</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead>
+                <tr class="border-b border-gold/20 text-dark-on-surface-variant text-left">
+                  <th class="px-3 py-2 font-semibold">#</th>
+                  <th class="px-2 py-2 font-semibold">Môn thi</th>
+                  <th class="px-3 py-2 font-semibold text-right text-gold">Bạn</th>
+                  <th id="botColHeader" hidden class="px-3 py-2 font-semibold text-right text-emerald-300">Bot</th>
+                </tr>
+              </thead>
+              <tbody id="scoreboardBody" class="divide-y divide-gold/10"></tbody>
+              <tfoot>
+                <tr class="bg-dark-surface-container/90 border-t-2 border-gold/40 font-mono font-extrabold text-sm">
+                  <td colspan="2" class="px-3 py-3 text-gold font-display">TỔNG ĐIỂM</td>
+                  <td id="playerTotalCell" class="px-3 py-3 text-right text-gold">0</td>
+                  <td id="botTotalCell" hidden class="px-3 py-3 text-right text-emerald-300">0</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- Bot Last Result / Event Tip -->
+        <div id="logCard" class="vip-card p-3.5 space-y-2">
+          <div class="font-display font-bold text-xs text-gold flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[15px]">history</span>
+            NHẬT KÝ THI ĐẤU
+          </div>
+          <div id="eventLog" class="text-xs text-dark-on-surface-variant space-y-1.5 max-h-[180px] overflow-y-auto pr-1">
+            <div class="text-center py-3 opacity-70">Bấm gieo xí ngầu để bắt đầu môn 100m!</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Rules Modal -->
+  <div id="rulesModal" hidden class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="vip-card max-w-2xl w-full p-5 sm:p-6 border-gold/60 space-y-4 shadow-2xl max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-gold/25 pb-3 shrink-0">
+        <h2 class="font-display font-extrabold text-base sm:text-lg text-gold flex items-center gap-2">
+          <span class="material-symbols-outlined">menu_book</span>
+          Luật chơi 05. Decathlon — Olympic Trên Bàn
+        </h2>
+        <button id="closeRulesBtn" type="button" class="w-8 h-8 rounded-full bg-dark-surface-container hover:bg-dark-surface-bright grid place-items-center text-dark-on-surface">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <div class="space-y-2.5 text-xs sm:text-sm text-dark-on-surface-variant leading-relaxed overflow-y-auto pr-1">
+        <p><strong class="text-gold">1. 100m:</strong> 2 lượt × 4 xí ngầu. Tối đa 5 lần gieo lại tổng cộng cho cả 2 lượt. Mỗi mặt <strong class="text-dark-error">6 = −6 điểm</strong>.</p>
+        <p><strong class="text-gold">2. Nhảy xa:</strong> 3 nhóm gieo (mỗi nhóm 5 xí ngầu). Mỗi nhóm chọn giữ ít nhất 1 viên sao cho tổng ≤ 8 (nếu không giữ được → 0 điểm nhóm đó). Cộng tổng 3 nhóm.</p>
+        <p><strong class="text-gold">3. Đẩy tạ:</strong> 3 lượt thử (lấy lượt cao nhất). Gieo tối đa 8 xí ngầu từng viên; ra mặt <strong class="text-dark-error">1 → phạm quy (0 điểm)</strong>. Dừng bất cứ lúc nào để chốt tổng.</p>
+        <p><strong class="text-gold">4. Nhảy cao:</strong> Chọn mức xà (10–30). Gieo 5 xí ngầu, tối đa 3 lần thử để đạt tổng ≥ mức xà. Đạt thì ghi điểm bằng mức xà.</p>
+        <p><strong class="text-gold">5. 400m:</strong> 4 lượt × 2 xí ngầu. Tối đa 5 lần gieo lại tổng cộng. Mỗi mặt <strong class="text-dark-error">6 = −6 điểm</strong>.</p>
+        <p><strong class="text-gold">6. 110m vượt rào:</strong> Gieo 5 xí ngầu, tối đa 5 lần gieo lại cả bộ. Điểm = tổng 5 xí ngầu (không phạt mặt 6).</p>
+        <p><strong class="text-gold">7. Ném đĩa:</strong> 5 xí ngầu, <strong>chỉ tính mặt chẵn (2, 4, 6)</strong>. 3 lượt thử, lấy tổng cao nhất (không có mặt chẵn = 0).</p>
+        <p><strong class="text-gold">8. Nhảy sào:</strong> Chọn mức xà (10–36). Gieo 8 xí ngầu, tối đa 3 lần thử để đạt tổng ≥ mức xà mà <strong class="text-dark-error">không có mặt 1</strong>.</p>
+        <p><strong class="text-gold">9. Ném lao:</strong> 6 xí ngầu, <strong>chỉ tính mặt lẻ (1, 3, 5)</strong>. 3 lượt thử, lấy tổng cao nhất.</p>
+        <p><strong class="text-gold">10. 1500m:</strong> Gieo 8 xí ngầu 1 bộ duy nhất, tối đa 5 lần gieo lại. Mỗi mặt <strong class="text-dark-error">6 = −6 điểm</strong>.</p>
+      </div>
+
+      <div class="pt-2 flex justify-end shrink-0 border-t border-gold/20">
+        <button id="closeRulesFooterBtn" type="button" class="gold-btn px-5 py-2 rounded-xl text-xs sm:text-sm">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

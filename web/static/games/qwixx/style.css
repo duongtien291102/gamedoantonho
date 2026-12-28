@@ -1,0 +1,177 @@
+.mode-pill.active {
+  background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
+  color: #1c1004;
+  border-color: #fde047;
+  font-weight: 800;
+}
+
+.modal-backdrop {
+  background: rgba(10, 6, 4, 0.8);
+  backdrop-filter: blur(6px);
+}
+
+.die-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.die-rolling {
+  animation: qwixxRoll 0.34s ease-out;
+}
+
+@keyframes qwixxRoll {
+  0% { transform: scale(0.76) rotate(-18deg); opacity: 0.65; }
+  65% { transform: scale(1.08) rotate(8deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+.sheet-active {
+  border-color: rgba(250, 204, 21, 0.78) !important;
+  box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.35), 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.qw-row {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr)) auto;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 12px;
+  align-items: center;
+}
+
+.qw-row-red { background: rgba(153, 27, 27, 0.35); border: 1px solid rgba(248, 113, 113, 0.4); }
+.qw-row-yellow { background: rgba(161, 98, 7, 0.32); border: 1px solid rgba(250, 204, 21, 0.42); }
+.qw-row-green { background: rgba(6, 95, 70, 0.36); border: 1px solid rgba(52, 211, 153, 0.42); }
+.qw-row-blue { background: rgba(30, 64, 175, 0.35); border: 1px solid rgba(96, 165, 250, 0.42); }
+
+.qw-row.locked {
+  opacity: 0.58;
+  filter: grayscale(0.45);
+}
+
+.qw-cell {
+  position: relative;
+  height: 36px;
+  border-radius: 8px;
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 800;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(18, 11, 9, 0.55);
+  color: #faf3eb;
+  transition: transform 110ms ease, background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+  user-select: none;
+}
+
+@media (min-width: 640px) {
+  .qw-cell {
+    height: 40px;
+    font-size: 13px;
+  }
+}
+
+.qw-cell-red { background: rgba(220, 38, 38, 0.24); color: #fecaca; }
+.qw-cell-yellow { background: rgba(234, 179, 8, 0.22); color: #fef08a; }
+.qw-cell-green { background: rgba(16, 185, 129, 0.22); color: #a7f3d0; }
+.qw-cell-blue { background: rgba(59, 130, 246, 0.24); color: #bfdbfe; }
+
+.qw-cell.skipped {
+  opacity: 0.24;
+  background: rgba(20, 14, 12, 0.7);
+  text-decoration: line-through;
+  color: #78716c;
+}
+
+.qw-cell.marked {
+  background: #faf3eb;
+  color: #1c1004;
+  border-color: #facc15;
+  box-shadow: inset 0 0 0 1px rgba(28, 16, 4, 0.2);
+}
+
+.qw-cell.marked::after {
+  content: "✕";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  font-weight: 900;
+  color: rgba(28, 16, 4, 0.86);
+}
+
+.qw-cell.marked > span {
+  opacity: 0.2;
+}
+
+.qw-cell.playable {
+  cursor: pointer;
+  border: 2px solid #facc15;
+  background: rgba(250, 204, 21, 0.34);
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.65);
+  animation: pulseCell 1.3s ease-in-out infinite;
+}
+
+.qw-cell.playable:hover {
+  transform: scale(1.08);
+  background: #eab308;
+  color: #1c1004;
+}
+
+@keyframes pulseCell {
+  0%, 100% { box-shadow: 0 0 8px rgba(250, 204, 21, 0.45); }
+  50% { box-shadow: 0 0 18px rgba(250, 204, 21, 0.9); }
+}
+
+.qw-lock-badge {
+  width: 34px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  border: 1px dashed rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.3);
+}
+
+@media (min-width: 640px) {
+  .qw-lock-badge {
+    width: 38px;
+    height: 40px;
+  }
+}
+
+.qw-lock-badge.bonus-marked {
+  border-style: solid;
+  border-color: #facc15;
+  background: rgba(234, 179, 8, 0.28);
+  color: #fef08a;
+}
+
+.penalty-box {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(248, 113, 113, 0.4);
+  background: rgba(127, 29, 29, 0.2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 800;
+  font-size: 13px;
+  color: #fca5a5;
+}
+
+.penalty-box.filled {
+  background: #dc2626;
+  border-color: #fecaca;
+  color: #ffffff;
+}

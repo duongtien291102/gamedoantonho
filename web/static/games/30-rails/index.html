@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>08. 30 Rails — Kiến Trúc Sư Đường Sắt | Hoằng Viễn 弘遠</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚂</text></svg>" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/shared/tailwind-theme.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/vip.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="bg-dark-surface text-dark-on-surface min-h-screen flex flex-col">
+  <div id="vipShell"></div>
+
+  <main class="max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-5 flex-1 flex flex-col gap-4">
+    <!-- Title & Toolbar -->
+    <section class="vip-card p-3.5 sm:p-4 flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-3 min-w-0">
+        <a href="/" class="px-3 py-1.5 rounded-full bg-dark-surface-container border border-gold/30 hover:border-gold text-xs font-bold inline-flex items-center gap-1 transition shrink-0">
+          ← Về sảnh
+        </a>
+        <div class="min-w-0">
+          <h1 class="font-display font-extrabold text-base sm:text-lg text-gold truncate">08. 30 Rails — Kiến Trúc Sư Đường Sắt</h1>
+          <p class="text-[11px] sm:text-xs text-dark-on-surface-variant truncate">30 lượt xây mạng đường sắt 6×6 • Nối 4 nhà ga, mỏ quặng &amp; ngôi sao thưởng</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center bg-dark-surface-container rounded-xl p-1 border border-gold/25">
+          <button id="modeBotBtn" type="button" class="mode-pill active px-3 py-1.5 rounded-lg text-xs font-bold transition">
+            So điểm với Bot
+          </button>
+          <button id="modeSoloBtn" type="button" class="mode-pill px-3 py-1.5 rounded-lg text-xs font-bold transition">
+            Chơi 1 người (Solo)
+          </button>
+        </div>
+        <button id="rulesBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-dark-surface-container border border-gold/30 hover:border-gold text-dark-on-surface inline-flex items-center gap-1.5 transition">
+          <span class="material-symbols-outlined text-[16px] text-gold">menu_book</span>
+          Xem luật chơi
+        </button>
+        <button id="resetBtn" type="button" class="gold-btn px-4 py-2 rounded-xl text-xs inline-flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px]">refresh</span>
+          Chơi lại
+        </button>
+      </div>
+    </section>
+
+    <!-- Status Banner -->
+    <section class="vip-card px-4 py-3 flex items-center justify-between gap-3 flex-wrap border-gold/45">
+      <div class="flex items-center gap-2.5">
+        <span id="statusDot" class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+        <div>
+          <div id="statusTitle" class="font-display font-extrabold text-sm sm:text-base text-gold">Lượt 1 / 30 — Tung xí ngầu</div>
+          <div id="statusSubtitle" class="text-xs text-dark-on-surface-variant">Bấm Tung xí ngầu để nhận Hàng/Cột (Trắng) và Loại đường ray (Cam).</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="turnBadge" class="px-3 py-1 rounded-full bg-dark-surface-container border border-gold/30 font-mono text-xs font-bold text-gold">Lượt 1 / 30</span>
+        <span id="scoreBadge" class="px-3 py-1 rounded-full bg-gold-container/70 border border-gold/50 font-mono text-xs font-bold text-on-gold-container">Điểm: 0</span>
+        <span id="botScoreBadge" class="px-3 py-1 rounded-full bg-dark-surface-container border border-amber-400/40 font-mono text-xs font-bold text-amber-300">Bot: 0</span>
+      </div>
+    </section>
+
+    <!-- Game Over Banner -->
+    <section id="gameOverBanner" hidden class="vip-card p-5 border-gold bg-gradient-to-r from-gold-container/60 via-dark-surface-container to-felt/50 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="space-y-1 text-center sm:text-left">
+        <div id="gameOverTitle" class="font-display font-extrabold text-xl text-gold">Hoàn thành tuyến đường sắt 30 lượt!</div>
+        <div id="gameOverSummary" class="text-sm text-dark-on-surface-variant"></div>
+      </div>
+      <button id="playAgainBannerBtn" type="button" class="gold-btn px-5 py-2.5 rounded-xl text-sm inline-flex items-center gap-1.5 shrink-0">
+        <span class="material-symbols-outlined text-[18px]">replay</span>
+        Bản đồ mới
+      </button>
+    </section>
+
+    <!-- Main Layout -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+      <!-- Left 8 cols: Railroad Map -->
+      <section class="xl:col-span-8 flex flex-col gap-4">
+        <div class="vip-card p-3 sm:p-5 border-gold/45 flex flex-col items-center gap-3">
+          <div class="w-full flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2 text-xs text-dark-on-surface-variant flex-wrap">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-dark-surface-container border border-gold/20">⛰️ 5 Núi</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-dark-surface-container border border-amber-400/30">⛏️ 1 Mỏ</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-dark-surface-container border border-yellow-300/40">⭐ 1 Sao thưởng</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-dark-surface-container border border-emerald-400/35">🚉 4 Nhà ga</span>
+            </div>
+            <span id="hintLabel" class="text-[11px] font-mono text-gold">Di chuột vào ô sáng để xem trước đường ray</span>
+          </div>
+
+          <div class="rails-board-scroll w-full flex justify-center">
+            <div id="railsGrid" class="rails-outer-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right 4 cols: Dice + Tile Preview + Live Score -->
+      <aside class="xl:col-span-4 flex flex-col gap-4">
+        <!-- Dice & Tile Panel -->
+        <div class="felt-panel rounded-2xl p-4 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-display font-extrabold text-sm text-gold flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[18px]">casino</span>
+              XÍ NGẦU &amp; MẢNH RAY
+            </span>
+            <button id="rollBtn" type="button" class="gold-btn px-4 py-2 rounded-xl text-xs inline-flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[16px]">casino</span>
+              Tung xí ngầu
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-dark-surface-dim/60 border border-gold/25 rounded-xl p-3 flex flex-col items-center gap-1.5">
+              <div id="whiteDieBox"></div>
+              <div class="text-[11px] font-bold text-dark-on-surface">Trắng: Hàng / Cột</div>
+              <div id="whiteDieDesc" class="text-[10px] font-mono text-emerald-300">—</div>
+            </div>
+            <div class="bg-dark-surface-dim/60 border border-gold/25 rounded-xl p-3 flex flex-col items-center gap-1.5">
+              <div id="orangeDieBox"></div>
+              <div class="text-[11px] font-bold text-dark-on-surface">Cam: Loại ray</div>
+              <div id="orangeDieDesc" class="text-[10px] font-mono text-amber-300">—</div>
+            </div>
+          </div>
+
+          <!-- Tile Preview & Rotate -->
+          <div class="bg-dark-surface-dim/70 border border-gold/30 rounded-xl p-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div id="tilePreviewBox" class="tile-preview-box shrink-0"></div>
+              <div class="min-w-0">
+                <div id="tileName" class="font-display font-extrabold text-sm text-gold truncate">Chưa tung</div>
+                <div id="tileRotText" class="text-[11px] text-dark-on-surface-variant font-mono">Góc xoay: 0°</div>
+                <div class="text-[10px] text-dark-on-surface-variant/80 mt-0.5">Phím <kbd class="px-1 py-0.5 rounded bg-dark-surface-container border border-gold/30 text-[10px]">R</kbd> để xoay nhanh</div>
+              </div>
+            </div>
+            <button id="rotateBtn" type="button" disabled class="felt-btn px-3.5 py-2.5 rounded-xl text-xs inline-flex items-center gap-1 shrink-0 disabled:opacity-40 disabled:cursor-not-allowed">
+              <span class="material-symbols-outlined text-[16px]">rotate_right</span>
+              Xoay 90°
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Score Card -->
+        <div class="vip-card p-4 space-y-3 border-gold/40">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display font-extrabold text-sm text-gold flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[18px]">route</span>
+              CHẤM ĐIỂM TRỰC TIẾP
+            </h2>
+            <span id="liveTotalScore" class="font-mono font-extrabold text-lg text-gold">0 đ</span>
+          </div>
+
+          <div id="scoreBreakdown" class="space-y-2 text-xs"></div>
+
+          <div class="pt-2 border-t border-gold/20">
+            <div class="text-[11px] font-bold text-dark-on-surface-variant mb-1.5">Trạng thái 4 Nhà ga:</div>
+            <div id="stationLinks" class="grid grid-cols-2 gap-1.5 text-[11px] font-mono"></div>
+          </div>
+        </div>
+
+        <!-- Mini Track Legend -->
+        <div class="vip-card p-3.5 space-y-2 border-gold/25">
+          <div class="text-xs font-display font-extrabold text-gold">BẢNG 6 MẢNH ĐƯỜNG RAY</div>
+          <div id="trackLegend" class="grid grid-cols-3 gap-2"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Rules Modal -->
+  <div id="rulesModal" hidden class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="vip-card max-w-xl w-full p-5 sm:p-6 border-gold/60 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-gold/25 pb-3">
+        <h2 class="font-display font-extrabold text-base sm:text-lg text-gold flex items-center gap-2">
+          <span class="material-symbols-outlined">menu_book</span>
+          Luật chơi 08. 30 Rails — Kiến Trúc Sư Đường Sắt
+        </h2>
+        <button id="closeRulesBtn" type="button" class="w-8 h-8 rounded-full bg-dark-surface-container hover:bg-dark-surface-bright grid place-items-center text-dark-on-surface">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <div class="space-y-2.5 text-xs sm:text-sm text-dark-on-surface-variant leading-relaxed">
+        <p><strong class="text-dark-on-surface">1. Thiết lập bản đồ 6×6:</strong> Ngẫu nhiên đặt <strong>5 Ngọn núi</strong> trên 5 hàng khác nhau, <strong>1 Mỏ quặng</strong> kề cạnh núi, <strong>1 Ngôi sao thưởng (⭐)</strong> trên ô trống và <strong>4 Nhà ga (1–4)</strong> quanh 4 cạnh ngoài.</p>
+        <p><strong class="text-dark-on-surface">2. 30 lượt xây dựng:</strong> Tổng cộng có 36 − 5 núi − 1 mỏ = <strong>30 ô trống</strong> để đặt ray. Mỗi lượt tung 2 xí ngầu:</p>
+        <ul class="list-disc pl-5 space-y-1">
+          <li><strong>Xí ngầu Trắng (1–6):</strong> Chỉ được đặt vào ô trống thuộc <strong>Hàng N</strong> HOẶC <strong>Cột N</strong> (nếu cả hàng N và cột N đều kín, được đặt bất kỳ ô trống nào).</li>
+          <li><strong>Xí ngầu Cam (1–6):</strong> Quy định loại đường ray phải vẽ (1: Cua 90°, 2: Thẳng, 3: Cua kép, 4: Cầu vượt giao cắt, 5: Ngã ba chữ Y, 6: Thẳng có nhánh rẽ).</li>
+        </ul>
+        <p><strong class="text-dark-on-surface">3. Xoay &amp; Đặt ray:</strong> Bấm <strong>Xoay 90°</strong> (hoặc phím <strong>R</strong>) để đổi hướng mảnh ray trước khi bấm vào ô xanh hợp lệ trên bản đồ.</p>
+        <p><strong class="text-gold">4. Cách tính điểm (tự động cập nhật mỗi lượt):</strong></p>
+        <ul class="list-disc pl-5 space-y-1">
+          <li><strong>Nối thông các Nhà ga:</strong> +<strong>5 điểm</strong> cho mỗi cặp nhà ga khác nhau nối thông được với nhau (tối đa 6 cặp = 30 điểm).</li>
+          <li><strong>Nối tới Mỏ quặng (⛏️):</strong> +<strong>4 điểm</strong> cho mỗi nhà ga có đường ray nối đến Mỏ (tối đa 16 điểm).</li>
+          <li><strong>Ô Ngôi sao thưởng (⭐):</strong> +<strong>6 điểm</strong> nếu ray trên ô sao nối được tới ít nhất 1 nhà ga (+2 điểm nếu chỉ đặt ray mà chưa nối ga).</li>
+          <li><strong>Mạng lưới dài nhất:</strong> +<strong>1 điểm</strong> cho mỗi ô đường ray nằm trong cụm đường ray liên thông lớn nhất.</li>
+        </ul>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button id="closeRulesFooterBtn" type="button" class="gold-btn px-5 py-2 rounded-xl text-xs sm:text-sm">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

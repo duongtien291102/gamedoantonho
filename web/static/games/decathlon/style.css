@@ -1,0 +1,90 @@
+.mode-pill.active {
+  background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
+  color: #1c1004;
+  border-color: #fde047;
+  font-weight: 800;
+}
+
+.modal-backdrop {
+  background: rgba(10, 6, 4, 0.8);
+  backdrop-filter: blur(6px);
+}
+
+.die-slot {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  background: rgba(0, 0, 0, 0.18);
+  transition: transform 140ms ease, border-color 140ms ease, opacity 140ms ease, box-shadow 140ms ease;
+}
+
+.die-slot.clickable {
+  cursor: pointer;
+}
+
+.die-slot.clickable:hover {
+  transform: translateY(-3px);
+  border-color: rgba(250, 204, 21, 0.65);
+}
+
+.die-slot.selected {
+  border-color: #facc15;
+  background: rgba(234, 179, 8, 0.18);
+  box-shadow: 0 0 14px rgba(234, 179, 8, 0.45);
+  transform: translateY(-3px);
+}
+
+.die-slot.penalty {
+  border-color: rgba(248, 113, 113, 0.75);
+  background: rgba(220, 38, 38, 0.22);
+}
+
+.die-slot.dimmed {
+  opacity: 0.32;
+  filter: grayscale(0.7);
+}
+
+.die-slot.kept-good {
+  border-color: rgba(52, 211, 153, 0.8);
+  background: rgba(16, 185, 129, 0.18);
+}
+
+.die-rolling {
+  animation: decaBounce 0.32s ease-out;
+}
+
+@keyframes decaBounce {
+  0% { transform: scale(0.78) rotate(-14deg); opacity: 0.7; }
+  60% { transform: scale(1.08) rotate(6deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+.prog-step {
+  border-radius: 10px;
+  padding: 5px 4px;
+  text-align: center;
+  border: 1px solid rgba(234, 179, 8, 0.2);
+  background: #211612;
+  transition: all 160ms ease;
+}
+
+.prog-step.done {
+  border-color: rgba(52, 211, 153, 0.55);
+  background: rgba(5, 150, 105, 0.22);
+  color: #a7f3d0;
+}
+
+.prog-step.current {
+  border-color: #facc15;
+  background: rgba(234, 179, 8, 0.22);
+  color: #fef08a;
+  box-shadow: 0 0 12px rgba(234, 179, 8, 0.3);
+}
+
+.target-range {
+  accent-color: #eab308;
+}

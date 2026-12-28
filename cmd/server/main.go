@@ -18,6 +18,7 @@ import (
 	"github.com/duongtien291102/gamedoantonho/internal/core/rooms"
 	"github.com/duongtien291102/gamedoantonho/internal/core/wallet"
 	"github.com/duongtien291102/gamedoantonho/internal/games"
+	rails30 "github.com/duongtien291102/gamedoantonho/internal/games/30-rails"
 	"github.com/duongtien291102/gamedoantonho/internal/games/bergen"
 	blackhole "github.com/duongtien291102/gamedoantonho/internal/games/black-hole"
 	blindhughie "github.com/duongtien291102/gamedoantonho/internal/games/blind-hughie"
@@ -28,14 +29,18 @@ import (
 	"github.com/duongtien291102/gamedoantonho/internal/games/coup"
 	"github.com/duongtien291102/gamedoantonho/internal/games/cuttle"
 	"github.com/duongtien291102/gamedoantonho/internal/games/dandelion"
+	"github.com/duongtien291102/gamedoantonho/internal/games/decathlon"
 	"github.com/duongtien291102/gamedoantonho/internal/games/doantonho"
 	dominofreecell "github.com/duongtien291102/gamedoantonho/internal/games/domino-freecell"
+	"github.com/duongtien291102/gamedoantonho/internal/games/farkle"
 	foxintheforest "github.com/duongtien291102/gamedoantonho/internal/games/fox-in-the-forest"
 	"github.com/duongtien291102/gamedoantonho/internal/games/grapes"
 	"github.com/duongtien291102/gamedoantonho/internal/games/haggis"
 	invinomorte "github.com/duongtien291102/gamedoantonho/internal/games/in-vino-morte"
 	knightchase "github.com/duongtien291102/gamedoantonho/internal/games/knight-chase"
+	"github.com/duongtien291102/gamedoantonho/internal/games/knucklebones"
 	"github.com/duongtien291102/gamedoantonho/internal/games/lasso"
+	liarsdice "github.com/duongtien291102/gamedoantonho/internal/games/liars-dice"
 	"github.com/duongtien291102/gamedoantonho/internal/games/matador"
 	mexicantrain "github.com/duongtien291102/gamedoantonho/internal/games/mexican-train"
 	"github.com/duongtien291102/gamedoantonho/internal/games/muggins"
@@ -43,15 +48,20 @@ import (
 	ninetynine "github.com/duongtien291102/gamedoantonho/internal/games/ninety-nine"
 	numberchain "github.com/duongtien291102/gamedoantonho/internal/games/number-chain"
 	orderchaos "github.com/duongtien291102/gamedoantonho/internal/games/order-chaos"
+	"github.com/duongtien291102/gamedoantonho/internal/games/qwinto"
+	"github.com/duongtien291102/gamedoantonho/internal/games/qwixx"
 	"github.com/duongtien291102/gamedoantonho/internal/games/regicide"
 	rowcall "github.com/duongtien291102/gamedoantonho/internal/games/row-call"
 	"github.com/duongtien291102/gamedoantonho/internal/games/scoundrel"
 	"github.com/duongtien291102/gamedoantonho/internal/games/sim"
 	"github.com/duongtien291102/gamedoantonho/internal/games/skull"
+	solitairedice "github.com/duongtien291102/gamedoantonho/internal/games/solitaire-dice"
+	"github.com/duongtien291102/gamedoantonho/internal/games/tenzi"
 	texas42 "github.com/duongtien291102/gamedoantonho/internal/games/texas-42"
 	"github.com/duongtien291102/gamedoantonho/internal/games/trio"
 	ultimatettt "github.com/duongtien291102/gamedoantonho/internal/games/ultimate-ttt"
 	"github.com/duongtien291102/gamedoantonho/internal/games/wheel"
+	"github.com/duongtien291102/gamedoantonho/internal/games/yahtzee"
 	"github.com/duongtien291102/gamedoantonho/web"
 )
 
@@ -178,6 +188,17 @@ func main() {
 	registry.Register(haggis.NewModule())
 	registry.Register(coup.NewModule())
 	registry.Register(ninetynine.NewModule())
+	// 10 Board Game Xí Ngầu, Giấy & Bút
+	registry.Register(knucklebones.NewModule())
+	registry.Register(yahtzee.NewModule())
+	registry.Register(farkle.NewModule())
+	registry.Register(solitairedice.NewModule())
+	registry.Register(decathlon.NewModule())
+	registry.Register(qwixx.NewModule())
+	registry.Register(qwinto.NewModule())
+	registry.Register(rails30.NewModule())
+	registry.Register(tenzi.NewModule())
+	registry.Register(liarsdice.NewModule())
 	registry.Register(wheel.NewModule(walletStore, txStore, wheelStore, guard))
 
 	mux := http.NewServeMux()

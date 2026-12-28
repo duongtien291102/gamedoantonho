@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>06. Qwixx — Một Đi Không Trở Lại | Hoằng Viễn 弘遠</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/shared/tailwind-theme.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/vip.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="bg-dark-surface text-dark-on-surface min-h-screen flex flex-col">
+  <div id="vipShell"></div>
+
+  <main class="max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-5 flex-1 flex flex-col gap-4">
+    <!-- Top Header & Controls -->
+    <section class="vip-card p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="/" class="px-3 py-1.5 rounded-full bg-dark-surface-container border border-gold/30 hover:border-gold text-xs font-bold inline-flex items-center gap-1 transition whitespace-nowrap">
+          ← Về sảnh
+        </a>
+        <div class="w-9 h-9 rounded-xl bg-gold-container/80 border border-gold/60 grid place-items-center text-lg shrink-0">🎯</div>
+        <div class="min-w-0">
+          <h1 class="font-display font-extrabold text-sm sm:text-base text-gold tracking-wide truncate">06. QWIXX — MỘT ĐI KHÔNG TRỞ LẠI</h1>
+          <p class="text-[11px] sm:text-xs text-dark-on-surface-variant">6 xí ngầu màu • Gạch trái → phải • Khóa 2 hàng hoặc 4 phạt sẽ kết thúc</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="modeBotBtn" type="button" class="mode-pill active px-3.5 py-2 rounded-xl text-xs font-bold border border-gold/30 bg-dark-surface-container text-dark-on-surface transition">
+          Đấu với Bot
+        </button>
+        <button id="modePvpBtn" type="button" class="mode-pill px-3.5 py-2 rounded-xl text-xs font-bold border border-gold/30 bg-dark-surface-container text-dark-on-surface transition">
+          2 Người cùng máy
+        </button>
+        <button id="rulesBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-dark-surface-container border border-gold/30 hover:border-gold text-dark-on-surface inline-flex items-center gap-1.5 transition">
+          <span class="material-symbols-outlined text-[16px] text-gold">menu_book</span>
+          Xem luật chơi
+        </button>
+        <button id="resetBtn" type="button" class="gold-btn px-4 py-2 rounded-xl text-xs inline-flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px]">refresh</span>
+          Chơi lại
+        </button>
+      </div>
+    </section>
+
+    <!-- Dice & Turn Control Felt Bar -->
+    <section class="felt-panel rounded-2xl p-4 sm:p-5 flex flex-col gap-4 shadow-2xl">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <!-- Turn Status -->
+        <div class="space-y-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="phaseBadge" class="px-2.5 py-0.5 rounded-full bg-gold-container/80 border border-gold/50 text-on-gold-container font-mono text-[11px] font-bold">LƯỢT 1</span>
+            <span id="lockedCountBadge" class="px-2.5 py-0.5 rounded-full bg-black/35 border border-emerald-400/35 text-emerald-200 font-mono text-[11px] font-bold">Đã khóa: 0 / 2 hàng</span>
+          </div>
+          <h2 id="turnTitle" class="font-display font-extrabold text-base sm:text-lg text-gold">Lượt của Bạn — Bấm Gieo 6 xí ngầu</h2>
+          <p id="turnSubtitle" class="text-xs sm:text-sm text-emerald-100/85">Bước 1: Cả 2 người cùng có thể gạch tổng 2 viên Trắng.</p>
+        </div>
+
+        <!-- 6 Dice Display -->
+        <div id="diceTray" class="flex items-center justify-center gap-2.5 flex-wrap bg-black/30 border border-gold/25 rounded-2xl px-4 py-3"></div>
+
+        <!-- Primary Turn Actions -->
+        <div id="turnActions" class="flex items-center gap-2 flex-wrap justify-end"></div>
+      </div>
+
+      <!-- Available Options Pill Row -->
+      <div id="comboHints" class="flex items-center gap-2 flex-wrap text-xs"></div>
+    </section>
+
+    <!-- Finish Banner -->
+    <section id="finishBanner" hidden class="vip-card p-5 border-gold/70 bg-gradient-to-br from-gold-container/50 to-dark-surface-container text-center space-y-3">
+      <div id="finishEmoji" class="text-4xl">🏆</div>
+      <h2 id="finishTitle" class="font-display font-extrabold text-xl sm:text-2xl text-gold">Kết thúc ván!</h2>
+      <p id="finishSubtitle" class="text-sm text-dark-on-surface-variant"></p>
+      <button id="finishResetBtn" type="button" class="gold-btn px-6 py-2.5 rounded-xl text-sm inline-flex items-center gap-2">
+        <span class="material-symbols-outlined text-[18px]">replay</span>
+        Chơi lại ván mới
+      </button>
+    </section>
+
+    <!-- Two Player Sheets -->
+    <section class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+      <div id="sheetP0" class="vip-card p-4 space-y-3 transition"></div>
+      <div id="sheetP1" class="vip-card p-4 space-y-3 transition"></div>
+    </section>
+
+    <!-- Triangular Score Reference Strip -->
+    <section class="vip-card p-3.5 overflow-x-auto">
+      <div class="flex items-center gap-2 mb-2 text-[11px] font-display font-bold text-gold uppercase tracking-wider">
+        <span class="material-symbols-outlined text-[15px]">calculate</span>
+        Bảng quy đổi điểm tam giác (mỗi hàng)
+      </div>
+      <div id="triScale" class="grid grid-cols-6 sm:grid-cols-12 gap-1.5 text-center font-mono text-[11px] min-w-[420px]"></div>
+    </section>
+  </main>
+
+  <!-- Rules Modal -->
+  <div id="rulesModal" hidden class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="vip-card max-w-xl w-full p-5 sm:p-6 border-gold/60 space-y-4 shadow-2xl max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-gold/25 pb-3 shrink-0">
+        <h2 class="font-display font-extrabold text-base sm:text-lg text-gold flex items-center gap-2">
+          <span class="material-symbols-outlined">menu_book</span>
+          Luật chơi 06. Qwixx — Một Đi Không Trở Lại
+        </h2>
+        <button id="closeRulesBtn" type="button" class="w-8 h-8 rounded-full bg-dark-surface-container hover:bg-dark-surface-bright grid place-items-center text-dark-on-surface">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <div class="space-y-2.5 text-xs sm:text-sm text-dark-on-surface-variant leading-relaxed overflow-y-auto pr-1">
+        <p><strong class="text-gold">1. 4 hàng số:</strong> Đỏ &amp; Vàng tăng dần (<strong>2 → 12</strong>), Xanh lá &amp; Xanh dương giảm dần (<strong>12 → 2</strong>). Gạch <strong>strictly trái sang phải</strong> — các ô bị bỏ qua phía bên trái sẽ vĩnh viễn không gạch lại được!</p>
+        <p><strong class="text-gold">2. Bước 1 (Tổng 2 Trắng):</strong> Người đang tới lượt gieo 6 xí ngầu. <strong>CẢ HAI người chơi</strong> đều có thể gạch tổng <strong>Trắng + Trắng</strong> ở bất kỳ hàng nào chưa khóa (hoặc bỏ qua).</p>
+        <p><strong class="text-gold">3. Bước 2 (1 Trắng + 1 Màu):</strong> Chỉ <strong>người đang tới lượt</strong> được gạch thêm tổng <strong>1 Trắng + 1 Màu</strong> vào đúng hàng màu tương ứng (hoặc bỏ qua).</p>
+        <p><strong class="text-dark-error">4. Phạt (−5 điểm):</strong> Nếu người đang tới lượt <strong>không gạch ô nào</strong> trong cả Bước 1 lẫn Bước 2 → tự động nhận <strong>+1 ô phạt (−5 điểm)</strong>.</p>
+        <p><strong class="text-emerald-300">5. Khóa hàng:</strong> Cần có <strong>≥ 5 dấu X</strong> ở hàng đó mới được gạch số cuối cùng (12 Đỏ/Vàng, 2 Xanh lá/dương). Khi gạch được số cuối sẽ tặng thêm <strong>+1 dấu X khóa hàng</strong> và khóa hàng đó cho mọi người!</p>
+        <p><strong class="text-gold">6. Kết thúc &amp; Tính điểm:</strong> Ván kết thúc khi có <strong>2 hàng bị khóa</strong> hoặc bất kỳ ai dính đủ <strong>4 ô phạt</strong>. Điểm mỗi hàng = <code>n × (n + 1) / 2</code> (1→1, 2→3, 3→6, 4→10, 5→15, 6→21…), trừ 5 điểm mỗi ô phạt.</p>
+      </div>
+
+      <div class="pt-2 flex justify-end shrink-0 border-t border-gold/20">
+        <button id="closeRulesFooterBtn" type="button" class="gold-btn px-5 py-2 rounded-xl text-xs sm:text-sm">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

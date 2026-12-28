@@ -1,0 +1,99 @@
+.modal-backdrop {
+  background: rgba(7, 4, 3, 0.78);
+  backdrop-filter: blur(5px);
+}
+
+.mode-pill.active {
+  background: linear-gradient(180deg, #facc15 0%, #eab308 55%, #b45309 100%);
+  color: #1c1004;
+  border-color: #fef08a;
+}
+
+.player-card.active-turn {
+  border-color: rgba(234, 179, 8, 0.85);
+  box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.45), 0 10px 28px rgba(234, 179, 8, 0.14);
+  background: linear-gradient(180deg, #241711 0%, #19100d 100%);
+}
+
+.die-btn {
+  position: relative;
+  padding: 6px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.18);
+  border: 2px solid transparent;
+  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease, opacity 140ms ease;
+  cursor: pointer;
+}
+
+.die-btn:hover:not(:disabled) {
+  transform: translateY(-4px) scale(1.04);
+  border-color: rgba(250, 204, 21, 0.55);
+}
+
+.die-btn.selected {
+  transform: translateY(-8px) scale(1.06);
+  background: rgba(234, 179, 8, 0.2);
+  border-color: #facc15;
+  box-shadow: 0 8px 20px rgba(234, 179, 8, 0.35);
+}
+
+.die-btn.farkle-die {
+  opacity: 0.65;
+  filter: saturate(0.45);
+}
+
+.die-btn:disabled {
+  cursor: default;
+}
+
+@keyframes diceRollSpin {
+  0% { transform: rotate(0deg) scale(0.86); }
+  25% { transform: rotate(-10deg) scale(1.05); }
+  50% { transform: rotate(8deg) scale(0.95); }
+  75% { transform: rotate(-5deg) scale(1.03); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+.rolling .die-btn {
+  animation: diceRollSpin 0.36s ease-out;
+}
+
+.banner-hot {
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(52, 211, 153, 0.65);
+  color: #a7f3d0;
+}
+
+.banner-farkle {
+  background: rgba(220, 38, 38, 0.28);
+  border: 1px solid rgba(248, 113, 113, 0.8);
+  color: #fecaca;
+}
+
+.banner-info {
+  background: rgba(234, 179, 8, 0.16);
+  border: 1px solid rgba(234, 179, 8, 0.5);
+  color: #fef08a;
+}
+
+.log-item-farkle {
+  background: rgba(220, 38, 38, 0.14);
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
+.log-item-bank {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+.log-item-hot {
+  background: rgba(234, 179, 8, 0.14);
+  border-color: rgba(250, 204, 21, 0.45);
+}
+
+@media (max-width: 640px) {
+  .die-btn {
+    padding: 4px;
+    border-radius: 13px;
+  }
+}

@@ -2,6 +2,7 @@ import { formatCoins, logout, requireSession } from "/shared/api.js";
 
 const NAV_ITEMS = [
   { id: "lobby", label: "Sảnh trực tuyến", href: "/", icon: "casino" },
+  { id: "wheel", label: "Vòng quay may mắn", href: "/games/wheel/", icon: "redeem" },
   { id: "rooms", label: "Phòng riêng", href: "/rooms/", icon: "groups" },
   { id: "history", label: "Soi cầu & Lịch sử", href: "/history/", icon: "bar_chart" },
   { id: "quests", label: "Nhiệm vụ & Quà", href: "/quests/", icon: "redeem" },

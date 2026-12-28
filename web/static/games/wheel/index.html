@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vòng Quay May Mắn — Lộc Xúc Xắc VIP</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎡</text></svg>" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/shared/tailwind-theme.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/vip.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="bg-dark-surface text-dark-on-surface min-h-screen flex flex-col">
+  <div id="vipShell"></div>
+
+  <main class="max-w-[1280px] w-full mx-auto px-4 sm:px-6 py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Left 7 Cols: Lucky Wheel -->
+    <section class="lg:col-span-7 vip-card p-5 sm:p-7 border-gold/55 flex flex-col items-center gap-5">
+      <div class="w-full flex items-center justify-between gap-2 flex-wrap">
+        <div>
+          <span class="inline-block px-3 py-0.5 rounded-full text-[11px] font-bold bg-gold-container/70 text-on-gold-container border border-gold/50 mb-1">
+            1 LƯỢT FREE MỖI NGÀY • QUAY THÊM 2.000 XU
+          </span>
+          <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gold">VÒNG QUAY MAY MẮN</h1>
+        </div>
+        <span id="freeStatusBadge" class="px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-950/70 text-emerald-300 border border-emerald-500/40">
+          Đang kiểm tra lượt...
+        </span>
+      </div>
+
+      <!-- Wheel Stage -->
+      <div class="wheel-wrap relative flex items-center justify-center my-1">
+        <!-- Top Pointer -->
+        <div class="wheel-pointer" aria-hidden="true">▼</div>
+        <!-- Outer Gold Rim -->
+        <div class="wheel-rim">
+          <svg id="wheelSvg" viewBox="-200 -200 400 400" class="w-full h-full block"></svg>
+        </div>
+        <!-- Center Spin Button -->
+        <button id="spinCenterBtn" type="button" class="wheel-center-btn gold-btn">
+          QUAY
+        </button>
+      </div>
+
+      <!-- Primary CTA & Result Banner -->
+      <div class="w-full flex flex-col items-center gap-3">
+        <button id="spinBtn" type="button" class="gold-btn w-full max-w-sm py-3.5 rounded-xl text-sm sm:text-base tracking-wide shadow-lg">
+          QUAY MIỄN PHÍ NGAY
+        </button>
+
+        <div id="resultBox" hidden class="w-full p-4 rounded-xl bg-dark-surface-container border border-gold/50 text-center space-y-1.5">
+          <div id="resultTitle" class="font-display font-extrabold text-lg text-gold">--</div>
+          <div id="resultDesc" class="text-xs sm:text-sm text-dark-on-surface-variant">--</div>
+          <div id="resultVoucher" hidden class="inline-block mt-1 px-4 py-1.5 rounded-full bg-gold-container text-on-gold-container border border-gold font-mono font-extrabold text-sm tracking-wider"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right 5 Cols: Prizes Legend, My Vouchers & Recent Spins -->
+    <aside class="lg:col-span-5 flex flex-col gap-4">
+      <div class="vip-card p-4 sm:p-5 border-gold/40 space-y-3">
+        <h2 class="font-display font-bold text-base text-gold flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[18px]">redeem</span> 6 Ô Phần Thưởng
+        </h2>
+        <div id="prizeLegend" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+      </div>
+
+      <div class="vip-card p-4 sm:p-5 border-gold/40 space-y-3">
+        <h2 class="font-display font-bold text-base text-gold flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[18px]">confirmation_number</span> Quà Đặc Biệt Của Tôi
+        </h2>
+        <p class="text-[11px] text-dark-on-surface-variant">
+          Trúng <b>Tiền thật 10K</b> hoặc <b>Xem 1 lá tử vi Free</b>: giữ mã bên dưới và gửi cho Admin để nhận thưởng ngay.
+        </p>
+        <div id="myClaimsList" class="space-y-2 text-xs max-h-48 overflow-y-auto"></div>
+      </div>
+
+      <div class="vip-card p-4 sm:p-5 border-gold/40 space-y-3">
+        <h2 class="font-display font-bold text-base text-gold flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[18px]">history</span> Lịch Sử Quay Gần Đây
+        </h2>
+        <div id="recentSpinsList" class="space-y-1.5 text-xs max-h-52 overflow-y-auto"></div>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

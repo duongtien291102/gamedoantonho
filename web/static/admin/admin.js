@@ -11,6 +11,7 @@ const topupMsg = document.getElementById("topupMsg");
 const usersBody = document.getElementById("usersBody");
 const txBody = document.getElementById("txBody");
 const reqBody = document.getElementById("reqBody");
+const wheelClaimsBody = document.getElementById("wheelClaimsBody");
 
 logoutBtn.addEventListener("click", () => logout());
 
@@ -110,15 +111,60 @@ function renderRequests(reqs) {
   });
 }
 
+function renderWheelClaims(claims) {
+  if (!wheelClaimsBody) return;
+  if (!claims || claims.length === 0) {
+    wheelClaimsBody.innerHTML = `<tr><td colspan="6" class="py-4 text-dark-on-surface-variant">Chưa có giải đặc biệt nào.</td></tr>`;
+    return;
+  }
+  wheelClaimsBody.innerHTML = claims
+    .map((c) => {
+      const pending = c.status !== "delivered";
+      const badge = pending
+        ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40">Chờ trao</span>`
+        : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-dark-secondary-container text-dark-secondary">Đã trao</span>`;
+      const action = pending
+        ? `<button type="button" class="deliver-claim-btn felt-btn px-3 py-1 rounded-lg text-xs" data-id="${c.id}">Đánh dấu đã trao</button>`
+        : `<span class="text-xs text-dark-on-surface-variant">Hoàn tất</span>`;
+      return `
+        <tr>
+          <td class="py-2.5 pr-3 font-mono text-xs">#${c.id}</td>
+          <td class="py-2.5 pr-3 font-semibold">${escapeHtml(c.username)}</td>
+          <td class="py-2.5 pr-3 text-gold font-bold">${escapeHtml(c.prizeLabel)}</td>
+          <td class="py-2.5 pr-3 font-mono text-xs">${escapeHtml(c.voucherCode || "—")}</td>
+          <td class="py-2.5 pr-3">${badge}</td>
+          <td class="py-2.5 text-right">${action}</td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  wheelClaimsBody.querySelectorAll(".deliver-claim-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      try {
+        await apiRequest(`/api/admin/wheel/claims/${btn.dataset.id}/deliver`, { method: "POST" });
+        await refreshAll();
+      } catch (err) {
+        topupMsg.className = "text-xs text-dark-error";
+        topupMsg.textContent = err.message;
+        btn.disabled = false;
+      }
+    });
+  });
+}
+
 async function refreshAll() {
-  const [{ users }, { transactions }, { requests }] = await Promise.all([
+  const [{ users }, { transactions }, { requests }, { claims }] = await Promise.all([
     apiRequest("/api/admin/users"),
     apiRequest("/api/admin/transactions"),
     apiRequest("/api/admin/requests"),
+    apiRequest("/api/admin/wheel/claims"),
   ]);
   renderUsers(users);
   renderTxs(transactions);
   renderRequests(requests);
+  renderWheelClaims(claims);
 }
 
 topupForm.addEventListener("submit", async (e) => {

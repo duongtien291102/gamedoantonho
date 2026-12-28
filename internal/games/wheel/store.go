@@ -30,7 +30,7 @@ type Prize struct {
 }
 
 var Prizes = []Prize{
-	{Index: 0, ID: "cash_10k", Label: "Tiền thật 10K", Type: "cash", Amount: 10000, Weight: 5, Color: "#dc2626"},
+	{Index: 0, ID: "cash_10k", Label: "10K", Type: "cash", Amount: 10000, Weight: 5, Color: "#dc2626"},
 	{Index: 1, ID: "miss", Label: "Chúc may mắn lần sau", Type: "miss", Amount: 0, Weight: 25, Color: "#291c17"},
 	{Index: 2, ID: "tuvi_free", Label: "Xem 1 lá tử vi Free", Type: "tuvi", Amount: 1, Weight: 15, Color: "#7c3aed"},
 	{Index: 3, ID: "coin_1k", Label: "+1.000 xu", Type: "coins", Amount: 1000, Weight: 20, Color: "#059669"},

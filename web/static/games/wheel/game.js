@@ -34,7 +34,7 @@ function slicePath(r, startAngle, endAngle) {
 function shortWheelText(p) {
   switch (p.id) {
     case "cash_10k":
-      return ["TIỀN THẬT", "10.000đ"];
+      return ["10K"];
     case "miss":
       return ["MAY MẮN", "LẦN SAU"];
     case "tuvi_free":
@@ -175,8 +175,8 @@ function showSpinResult(rec) {
     resultDesc.textContent = "Xu đã được cộng trực tiếp vào tài khoản của bạn.";
   } else if (rec.prizeType === "cash") {
     resultTitle.className = "font-display font-extrabold text-lg text-gold";
-    resultTitle.textContent = "TRÚNG ĐỘC ĐẮC: Tiền thật 10.000đ!";
-    resultDesc.textContent = "Chụp màn hình hoặc gửi mã bên dưới cho Admin để nhận 10K tiền thật.";
+    resultTitle.textContent = "TRÚNG ĐỘC ĐẮC: 10K!";
+    resultDesc.textContent = "Chụp màn hình hoặc gửi mã bên dưới cho Admin để nhận giải 10K.";
     resultVoucher.hidden = false;
     resultVoucher.textContent = rec.voucherCode;
   } else if (rec.prizeType === "tuvi") {

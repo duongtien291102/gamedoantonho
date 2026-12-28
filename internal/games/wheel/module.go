@@ -27,7 +27,7 @@ func (m *Module) Meta() games.Meta {
 	return games.Meta{
 		ID:          "wheel",
 		Name:        "Vòng Quay May Mắn",
-		Description: "1 lượt miễn phí mỗi ngày: trúng 10K tiền thật, xem 1 lá tử vi Free, hoặc +1K/5K/10K xu!",
+		Description: "1 lượt miễn phí mỗi ngày: trúng 10K, xem 1 lá tử vi Free, hoặc +1K/5K/10K xu!",
 		Path:        "/games/wheel/",
 		Status:      "ready",
 	}

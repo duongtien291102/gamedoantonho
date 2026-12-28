@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>02. Matador — Domino Tổng 7 | Lộc Xúc Xắc VIP</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/shared/tailwind-theme.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/vip.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="bg-dark-surface text-dark-on-surface min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="w-full bg-dark-surface-dim/95 border-b border-gold/30 sticky top-0 z-30">
+    <div class="max-w-[1400px] mx-auto px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-3">
+        <a href="/" class="px-3 py-1.5 rounded-full bg-dark-surface-container border border-gold/30 hover:border-gold text-xs font-bold inline-flex items-center gap-1 transition">
+          ← Về sảnh
+        </a>
+        <div class="w-8 h-8 rounded-lg bg-gold-container/80 border border-gold/60 hidden sm:grid place-items-center text-base">
+          🎯
+        </div>
+        <span class="font-display font-extrabold text-sm sm:text-base text-gold tracking-wide">02. MATADOR — DOMINO TỔNG 7</span>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <div class="px-3.5 py-1.5 rounded-full bg-gold-container/70 border border-gold/60 font-mono font-bold text-xs sm:text-sm text-on-gold-container flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-gold text-[16px]">monetization_on</span>
+          <span id="balance">-- xu</span>
+        </div>
+        <a href="/admin/" id="adminLink" hidden class="px-3 py-1.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/50">Admin</a>
+        <a href="/profile/" class="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full bg-dark-surface-container border border-gold/30">
+          <img src="/assets/avatar-default.jpg" alt="user" class="w-6 h-6 rounded-full object-cover border border-gold/50" />
+          <span id="userName" class="text-xs font-semibold">--</span>
+        </a>
+        <button id="logoutBtn" type="button" title="Đăng xuất" class="px-3 py-1.5 rounded-full bg-dark-surface-container hover:bg-tai/20 text-dark-on-surface-variant hover:text-dark-error border border-gold/25 hover:border-tai/60 text-xs font-bold inline-flex items-center gap-1 transition whitespace-nowrap">
+          <span class="material-symbols-outlined text-[15px]">logout</span>
+          <span class="hidden sm:inline">Đăng xuất</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-[1360px] w-full mx-auto px-4 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <!-- Left 8 Cols: Controls, Players, Board, Hand -->
+    <section class="lg:col-span-8 flex flex-col gap-4 min-w-0">
+      <!-- Mode & Actions Bar -->
+      <div class="vip-card p-3.5 sm:p-4 flex items-center justify-between gap-3 flex-wrap">
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="modeBotBtn" type="button" class="mode-pill active px-3.5 py-2 rounded-xl text-xs font-bold border border-gold/30 bg-dark-surface-container text-dark-on-surface transition">
+            Đấu với Bot
+          </button>
+          <button id="modePvpBtn" type="button" class="mode-pill px-3.5 py-2 rounded-xl text-xs font-bold border border-gold/30 bg-dark-surface-container text-dark-on-surface transition">
+            Nhiều người cùng máy
+          </button>
+          <button id="modeOnlineBtn" type="button" class="mode-pill px-3.5 py-2 rounded-xl text-xs font-bold border border-gold/30 bg-dark-surface-container text-dark-on-surface transition">
+            2 Người Online
+          </button>
+
+          <div id="playerCountGroup" class="inline-flex items-center gap-1 bg-dark-surface-container-low border border-gold/25 rounded-xl p-1">
+            <button type="button" data-pcount="2" class="pcount-pill active px-2.5 py-1 rounded-lg text-[11px] font-bold transition">2P</button>
+            <button type="button" data-pcount="3" class="pcount-pill px-2.5 py-1 rounded-lg text-[11px] font-bold transition">3P</button>
+            <button type="button" data-pcount="4" class="pcount-pill px-2.5 py-1 rounded-lg text-[11px] font-bold transition">4P</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="rulesBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-dark-surface-container border border-gold/30 hover:border-gold text-dark-on-surface inline-flex items-center gap-1.5 transition">
+            <span class="material-symbols-outlined text-[16px] text-gold">menu_book</span>
+            Xem luật chơi
+          </button>
+          <button id="resetBtn" type="button" class="gold-btn px-4 py-2 rounded-xl text-xs inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[16px]">refresh</span>
+            Chơi lại
+          </button>
+        </div>
+      </div>
+
+      <!-- Turn & Boneyard Banner -->
+      <div class="vip-card px-4 py-3.5 flex items-center justify-between gap-3 flex-wrap border-gold/45">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="turnDot" class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+          <div class="min-w-0">
+            <div id="turnTitle" class="font-display font-extrabold text-sm sm:text-base text-gold truncate">Lượt của bạn</div>
+            <div id="turnSubtitle" class="text-xs text-dark-on-surface-variant">Đặt quân bất kỳ ra giữa bàn để mở đầu ván.</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="px-3 py-1.5 rounded-full bg-dark-surface-container border border-gold/30 font-mono text-xs font-bold text-gold">
+            Kho bốc: <span id="boneyardCount">0</span> quân
+          </span>
+        </div>
+      </div>
+
+      <!-- Players Overview Strip -->
+      <div id="playersStrip" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+
+      <!-- Felt Board: Ends Info + Domino Line + Placement Controls -->
+      <div class="felt-panel rounded-2xl p-4 sm:p-5 space-y-4 shadow-2xl">
+        <!-- Endpoints Summary -->
+        <div class="flex items-center justify-between gap-3 flex-wrap pb-3 border-b border-gold/25">
+          <div id="leftEndBadge" class="px-3 py-1.5 rounded-full bg-felt-deep border border-gold/35 font-mono text-xs font-bold text-gold">
+            Đầu trái: —
+          </div>
+          <div class="text-xs font-semibold text-on-felt/80 text-center">
+            Nối tổng = 7 (1↔6, 2↔5, 3↔4) · Đầu 0 chỉ nhận Matador
+          </div>
+          <div id="rightEndBadge" class="px-3 py-1.5 rounded-full bg-felt-deep border border-gold/35 font-mono text-xs font-bold text-gold">
+            Đầu phải: —
+          </div>
+        </div>
+
+        <!-- Domino Chain Display -->
+        <div id="boardLineWrap" class="board-line-wrap rounded-xl bg-felt-deep/65 border border-gold/20 p-4 min-h-[126px] flex items-center justify-center">
+          <div id="boardLine" class="flex items-center gap-1 flex-wrap justify-center"></div>
+        </div>
+
+        <!-- Placement Action Zone (for selected tile) -->
+        <div id="placementZone" class="rounded-xl bg-felt-deep/80 border border-gold/25 p-3">
+          <div id="placementContent" class="flex items-center justify-center gap-2.5 flex-wrap text-xs text-on-felt/75">
+            Chọn một quân bài hợp lệ bên dưới để đặt lên bàn.
+          </div>
+        </div>
+      </div>
+
+      <!-- Hand & Action Controls -->
+      <div class="vip-card p-4 space-y-3 border-gold/40">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="handOwnerTitle" class="font-display font-extrabold text-sm text-gold">Bài của bạn</span>
+            <span id="handStatsBadge" class="px-2.5 py-0.5 rounded-full bg-dark-surface-container border border-gold/25 font-mono text-[11px] text-dark-on-surface-variant">
+              0 quân · 0 điểm
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="togglePrivacyBtn" type="button" hidden class="px-3 py-1.5 rounded-xl text-xs font-bold bg-dark-surface-container border border-gold/30 hover:border-gold text-gold transition">
+              Che bài giữa lượt: BẬT
+            </button>
+            <button id="drawBtn" type="button" disabled class="felt-btn px-4 py-2 rounded-xl text-xs inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed">
+              <span class="material-symbols-outlined text-[16px]">style</span>
+              Bốc quân
+            </button>
+            <button id="passBtn" type="button" disabled class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500/20 text-amber-200 border border-amber-400/50 hover:bg-amber-500/30 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 transition">
+              <span class="material-symbols-outlined text-[16px]">skip_next</span>
+              Bỏ lượt
+            </button>
+          </div>
+        </div>
+
+        <!-- Privacy Curtain for Local Pass-and-Play -->
+        <div id="privacyVeil" hidden class="rounded-xl bg-dark-surface-container-low border border-gold/35 p-5 text-center space-y-3">
+          <div class="text-xs sm:text-sm text-dark-on-surface-variant">
+            Đang chuyển sang lượt của <strong id="privacyPlayerName" class="text-gold">--</strong>. Bấm nút bên dưới khi đã sẵn sàng xem bài.
+          </div>
+          <button id="revealHandBtn" type="button" class="gold-btn px-5 py-2 rounded-xl text-xs inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[16px]">visibility</span>
+            Hiện bài của tôi
+          </button>
+        </div>
+
+        <!-- Player Hand Tiles -->
+        <div id="playerHand" class="flex items-center gap-2 sm:gap-2.5 flex-wrap min-h-[82px] pt-1"></div>
+
+        <div id="selectionHint" class="text-xs text-dark-on-surface-variant border-t border-gold/15 pt-2.5">
+          Chưa chọn quân nào.
+        </div>
+      </div>
+    </section>
+
+    <!-- Right 4 Cols: Result, Rules Summary, Move History -->
+    <aside class="lg:col-span-4 flex flex-col gap-4">
+      <div id="resultCard" hidden class="vip-card p-4 space-y-2.5 border-gold bg-gold-container/25">
+        <div class="font-display font-extrabold text-sm text-gold flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[18px]">emoji_events</span>
+          KẾT QUẢ VÁN ĐẤU
+        </div>
+        <div id="resultBody" class="space-y-1.5 text-xs"></div>
+      </div>
+
+      <div class="vip-card p-4 space-y-2.5 border-gold/40">
+        <div class="flex items-center gap-2 text-gold font-display font-extrabold text-sm">
+          <span class="material-symbols-outlined text-[18px]">star</span>
+          4 QUÂN MATADOR &amp; TỔNG 7
+        </div>
+        <ul class="text-xs text-dark-on-surface-variant space-y-1.5 leading-relaxed list-disc pl-4">
+          <li>Hai mặt chạm nhau phải có <strong class="text-dark-on-surface">tổng bằng 7</strong>: <span class="font-mono text-gold">1↔6</span>, <span class="font-mono text-gold">2↔5</span>, <span class="font-mono text-gold">3↔4</span>.</li>
+          <li><strong class="text-gold">4 quân Matador</strong>: <span class="font-mono text-amber-300">[0|0], [1|6], [2|5], [3|4]</span> có thể đặt lên <strong>BẤT KỲ đầu nào</strong>, và bạn tự chọn mặt hướng ra ngoài!</li>
+          <li>Nếu một đầu là <strong class="text-dark-tertiary">0</strong>, <strong>CHỈ quân Matador</strong> mới được phép nối vào đầu đó.</li>
+          <li>Bí nước phải bốc từ kho cho tới khi có quân đi được hoặc kho cạn (khi kho cạn mới được bỏ lượt).</li>
+        </ul>
+      </div>
+
+      <div class="vip-card flex-1 flex flex-col overflow-hidden border-gold/35 min-h-[260px] lg:max-h-[480px]">
+        <div class="px-4 py-3 bg-dark-surface-container border-b border-gold/25 flex items-center justify-between">
+          <span class="font-display font-extrabold text-xs sm:text-sm text-gold inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[17px]">history</span> NHẬT KÝ NƯỚC ĐI
+          </span>
+          <span id="turnCountBadge" class="px-2 py-0.5 rounded-full bg-dark-surface-dim text-gold text-[11px] font-mono font-bold">
+            0 lượt
+          </span>
+        </div>
+        <div id="moveHistoryList" class="p-3 space-y-2 overflow-y-auto flex-1 text-xs">
+          <div class="text-center text-dark-on-surface-variant py-6">Chưa có nước đi nào.</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Rules Modal -->
+  <div id="rulesModal" hidden class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="vip-card max-w-lg w-full p-5 sm:p-6 border-gold/60 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-gold/25 pb-3">
+        <h2 class="font-display font-extrabold text-base sm:text-lg text-gold flex items-center gap-2">
+          <span class="material-symbols-outlined">menu_book</span>
+          Luật chơi 02. Matador — Domino Tổng 7
+        </h2>
+        <button id="closeRulesBtn" type="button" class="w-8 h-8 rounded-full bg-dark-surface-container hover:bg-dark-surface-bright grid place-items-center text-dark-on-surface">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm text-dark-on-surface-variant leading-relaxed">
+        <p><strong class="text-dark-on-surface">1. Chuẩn bị (Bộ 28 quân Double-Six):</strong> Chia cho mỗi người chơi (2–4 người) <strong>5 quân</strong>; các quân còn lại đặt vào kho bốc. Người đi đầu tiên đặt bất kỳ 1 quân nào ra giữa bàn.</p>
+        <p><strong class="text-dark-on-surface">2. Quy tắc nối Tổng bằng 7:</strong> Ở các lượt tiếp theo, quân đánh ra phải nối vào đầu trái hoặc đầu phải sao cho <strong>hai mặt chạm nhau có tổng bằng 7</strong> (<strong>1↔6</strong>, <strong>2↔5</strong>, <strong>3↔4</strong>).</p>
+        <p><strong class="text-gold">3. Luật 4 quân Matador:</strong> Bốn quân đặc biệt <strong>[0|0], [1|6], [2|5], [3|4]</strong> được phép đặt vào <strong>bất kỳ đầu nào</strong> trên bàn, đồng thời người chơi được tự do <strong>chọn mặt nào hướng ra ngoài</strong> làm đầu mới.</p>
+        <p><strong class="text-dark-tertiary">4. Đầu số 0:</strong> Nếu một đầu bàn đang là <strong>0</strong>, không có mặt nào cộng với 0 bằng 7 nên <strong>CHỈ quân Matador</strong> mới đánh được vào đầu đó.</p>
+        <p><strong class="text-dark-on-surface">5. Bốc bài &amp; Bỏ lượt:</strong> Nếu không có nước đi hợp lệ, bạn phải bốc từ kho cho đến khi có quân đánh được hoặc kho hết sạch. Chỉ khi kho đã cạn mà vẫn bí nước mới được bỏ lượt.</p>
+        <p><strong class="text-emerald-300">6. Điều kiện thắng:</strong> Người đánh hết bài trên tay trước sẽ thắng. Nếu tất cả đều bí nước và bỏ lượt hết vòng, người có <strong>tổng số chấm trên tay thấp nhất</strong> thắng.</p>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button id="closeRulesFooterBtn" type="button" class="gold-btn px-5 py-2 rounded-xl text-xs sm:text-sm">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

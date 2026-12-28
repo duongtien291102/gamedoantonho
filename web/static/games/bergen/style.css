@@ -1,0 +1,41 @@
+.mode-pill.active,
+.count-pill.active {
+  background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
+  color: #1c1004;
+  border-color: #fde047;
+  font-weight: 800;
+}
+
+.domino-board-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(234, 179, 8, 0.45) rgba(0, 0, 0, 0.25);
+}
+
+.end-slot-btn {
+  border: 2px dashed rgba(52, 211, 153, 0.65);
+  background: rgba(16, 185, 129, 0.14);
+  color: #a7f3d0;
+  transition: transform 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.end-slot-btn:hover {
+  transform: scale(1.05);
+  background: rgba(16, 185, 129, 0.28);
+  border-color: #fde047;
+  color: #fef08a;
+}
+
+.player-score-card {
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.player-score-card.active-turn {
+  border-color: rgba(250, 204, 21, 0.78);
+  background: rgba(234, 179, 8, 0.08);
+  box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.25);
+}
+
+.modal-backdrop {
+  background: rgba(10, 6, 4, 0.78);
+  backdrop-filter: blur(6px);
+}

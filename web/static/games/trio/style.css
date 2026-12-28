@@ -1,0 +1,46 @@
+.mode-pill.active,
+.count-pill.active {
+  background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
+  color: #1c1004;
+  border-color: #fde047;
+  font-weight: 800;
+}
+
+.modal-backdrop {
+  background: rgba(10, 6, 4, 0.78);
+  backdrop-filter: blur(6px);
+}
+
+.player-panel {
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.player-panel.active-turn {
+  border-color: rgba(250, 204, 21, 0.85);
+  box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.35), 0 10px 26px rgba(0, 0, 0, 0.45);
+  background: #211612;
+}
+
+.player-panel.winner-card {
+  border-color: rgba(52, 211, 153, 0.9);
+  box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.4), 0 10px 26px rgba(6, 78, 59, 0.45);
+}
+
+.card-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 140ms ease, filter 140ms ease;
+}
+
+.card-btn:hover:not(:disabled) {
+  transform: translateY(-4px);
+  filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.55));
+}
+
+.card-btn:disabled {
+  cursor: default;
+}

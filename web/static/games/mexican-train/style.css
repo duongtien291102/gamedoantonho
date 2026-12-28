@@ -1,0 +1,67 @@
+.mode-pill.active,
+.pcount-pill.active {
+  background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
+  color: #1c1004;
+  border-color: #fde047;
+  font-weight: 800;
+}
+
+.pcount-pill {
+  color: #d6c5b8;
+}
+
+.pcount-pill:hover:not(.active) {
+  color: #faf3eb;
+  background: rgba(234, 179, 8, 0.12);
+}
+
+.train-lane {
+  background: rgba(7, 39, 30, 0.72);
+  border: 1px solid rgba(234, 179, 8, 0.24);
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.train-lane.train-mexican {
+  background: linear-gradient(90deg, rgba(180, 83, 9, 0.18) 0%, rgba(7, 39, 30, 0.78) 65%);
+  border-color: rgba(234, 179, 8, 0.42);
+}
+
+.train-lane.train-target {
+  border-color: #34d399;
+  box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.45), 0 0 18px rgba(16, 185, 129, 0.22);
+  cursor: pointer;
+}
+
+.train-lane.train-target:hover {
+  background: rgba(16, 185, 129, 0.14);
+}
+
+.train-lane.train-double-lock {
+  border-color: #fbbf24;
+  box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.55), 0 0 20px rgba(245, 158, 11, 0.25);
+}
+
+.train-track {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+
+.hand-tile-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  transition: transform 120ms ease;
+}
+
+.hand-tile-btn:not(:disabled):hover {
+  transform: translateY(-4px);
+}
+
+.modal-backdrop {
+  background: rgba(10, 6, 4, 0.78);
+  backdrop-filter: blur(6px);
+}

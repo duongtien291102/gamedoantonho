@@ -1,0 +1,64 @@
+.mode-pill.active,
+.count-pill.active {
+  background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
+  color: #1c1004;
+  border-color: #fde047;
+  font-weight: 800;
+}
+
+.modal-backdrop {
+  background: rgba(10, 6, 4, 0.78);
+  backdrop-filter: blur(6px);
+}
+
+.score-card {
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.score-card.active-turn {
+  border-color: rgba(250, 204, 21, 0.85);
+  box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.35), 0 8px 20px rgba(0, 0, 0, 0.4);
+  background: #241814;
+}
+
+.score-card.winner-card {
+  border-color: rgba(52, 211, 153, 0.85);
+  box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.35);
+}
+
+.grid-slot-btn {
+  padding: 2px;
+  border: none;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 140ms ease, filter 140ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.grid-slot-btn.interactive {
+  cursor: pointer;
+}
+
+.grid-slot-btn.interactive:hover {
+  transform: translateY(-3px) scale(1.05);
+  filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.55));
+}
+
+.grid-slot-btn.matched-glow {
+  filter: drop-shadow(0 0 12px rgba(52, 211, 153, 0.85));
+}
+
+.grid-slot-btn.mismatch-glow {
+  filter: drop-shadow(0 0 10px rgba(244, 63, 94, 0.8));
+}
+
+.collected-slot {
+  border: 1px dashed rgba(234, 179, 8, 0.22);
+  background: rgba(0, 0, 0, 0.16);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

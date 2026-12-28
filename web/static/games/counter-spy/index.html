@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>04. Phản Gián / Counter Spy | Lộc Xúc Xắc VIP</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕵️</text></svg>" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/shared/tailwind-theme.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/vip.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="bg-dark-surface text-dark-on-surface min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="w-full bg-dark-surface-dim/95 border-b border-gold/30 sticky top-0 z-30">
+    <div class="max-w-[1400px] mx-auto px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-3">
+        <a href="/" class="px-3 py-1.5 rounded-full bg-dark-surface-container border border-gold/30 hover:border-gold text-xs font-bold inline-flex items-center gap-1 transition">
+          ← Về sảnh
+        </a>
+        <div class="w-8 h-8 rounded-lg bg-gold-container/80 border border-gold/60 hidden sm:grid place-items-center text-base">
+          🕵️
+        </div>
+        <span class="font-display font-extrabold text-sm sm:text-base text-gold tracking-wide">04. PHẢN GIÁN — COUNTER SPY</span>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <div class="px-3.5 py-1.5 rounded-full bg-gold-container/70 border border-gold/60 font-mono font-bold text-xs sm:text-sm text-on-gold-container flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-gold text-[16px]">monetization_on</span>
+          <span id="balance">-- xu</span>
+        </div>
+        <a href="/admin/" id="adminLink" hidden class="px-3 py-1.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/50">Admin</a>
+        <a href="/profile/" class="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full bg-dark-surface-container border border-gold/30">
+          <img src="/assets/avatar-default.jpg" alt="user" class="w-6 h-6 rounded-full object-cover border border-gold/50" />
+          <span id="userName" class="text-xs font-semibold">--</span>
+        </a>
+        <button id="logoutBtn" type="button" title="Đăng xuất" class="px-3 py-1.5 rounded-full bg-dark-surface-container hover:bg-tai/20 text-dark-on-surface-variant hover:text-dark-error border border-gold/25 hover:border-tai/60 text-xs font-bold inline-flex items-center gap-1 transition whitespace-nowrap">
+          <span class="material-symbols-outlined text-[15px]">logout</span>
+          <span class="hidden sm:inline">Đăng xuất</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-[1320px] w-full mx-auto px-4 py-5 flex-1 flex flex-col gap-4">
+    <!-- Mode & Controls Bar -->
+    <div class="vip-card p-3.5 sm:p-4 flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="modeBotBtn" type="button" class="mode-pill active px-3.5 py-2 rounded-xl text-xs font-bold border border-gold/30 bg-dark-surface-container text-dark-on-surface transition">
+          Đấu với Bot
+        </button>
+        <button id="modePvpBtn" type="button" class="mode-pill px-3.5 py-2 rounded-xl text-xs font-bold border border-gold/30 bg-dark-surface-container text-dark-on-surface transition">
+          2 Người cùng máy
+        </button>
+        <button id="modeOnlineBtn" type="button" class="mode-pill px-3.5 py-2 rounded-xl text-xs font-bold border border-gold/30 bg-dark-surface-container text-dark-on-surface transition">
+          2 Người Online
+        </button>
+        <button id="firstTurnBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold border border-gold/25 bg-dark-surface-container-low hover:border-gold/60 text-gold transition">
+          Bạn đi trước
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="rulesBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-dark-surface-container border border-gold/30 hover:border-gold text-dark-on-surface inline-flex items-center gap-1.5 transition">
+          <span class="material-symbols-outlined text-[16px] text-gold">menu_book</span>
+          Xem luật chơi
+        </button>
+        <button id="resetBtn" type="button" class="gold-btn px-4 py-2 rounded-xl text-xs inline-flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px]">refresh</span>
+          Chơi lại
+        </button>
+      </div>
+    </div>
+
+    <!-- Turn Banner -->
+    <div class="vip-card px-4 py-3 flex items-center justify-between gap-3 flex-wrap border-gold/45">
+      <div class="flex items-center gap-2.5">
+        <span id="turnDot" class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
+        <div>
+          <div id="turnTitle" class="font-display font-extrabold text-sm sm:text-base text-gold">Lượt của bạn</div>
+          <div id="turnSubtitle" class="text-xs text-dark-on-surface-variant">Đặt 1 câu hỏi suy luận cho đối thủ hoặc Buộc tội lá Gián điệp!</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="px-3 py-1.5 rounded-full bg-dark-surface-container border border-gold/30 font-mono text-xs font-bold text-gold">
+          Bộ bài: 15 lá (♥♦♣ A–4, ♠ 5–7)
+        </span>
+        <span id="turnBadge" class="px-3 py-1.5 rounded-full bg-dark-surface-container border border-dark-outline-variant font-mono text-xs font-bold text-dark-on-surface-variant">
+          Lượt 0
+        </span>
+      </div>
+    </div>
+
+    <!-- Workspace Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- Left 7 Cols: Table, Hands, Action Panel -->
+      <section class="lg:col-span-7 flex flex-col gap-4">
+        <!-- Felt Table: Opponent Hand + Center (Spy + 2 Clues) + Your Hand -->
+        <div class="felt-panel rounded-2xl p-4 sm:p-5 space-y-4 relative overflow-hidden">
+          <!-- Privacy Curtain for Pass & Play -->
+          <div id="pvpCurtain" hidden class="absolute inset-0 z-20 bg-[#0b0706]/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-gold-container/70 border border-gold/60 grid place-items-center text-3xl">🕵️</div>
+            <div class="space-y-1">
+              <h3 id="curtainTitle" class="font-display font-extrabold text-lg text-gold">Chuyển máy cho Người chơi 2</h3>
+              <p class="text-xs sm:text-sm text-dark-on-surface-variant">Đảm bảo đối thủ không nhìn màn hình trước khi mở bài trên tay.</p>
+            </div>
+            <button id="revealHandBtn" type="button" class="gold-btn px-6 py-2.5 rounded-xl text-sm inline-flex items-center gap-2">
+              <span class="material-symbols-outlined text-[18px]">visibility</span>
+              Tôi đã sẵn sàng — Hiện bài
+            </button>
+          </div>
+
+          <!-- Opponent Hand -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span id="oppHandLabel" class="font-display font-bold text-emerald-200 uppercase tracking-wider">Bài đối thủ (6 lá bí mật)</span>
+              <span id="oppHandStatus" class="font-mono text-[11px] text-emerald-300/80">Đang úp</span>
+            </div>
+            <div id="oppHandRow" class="flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap"></div>
+          </div>
+
+          <!-- Center Table: 1 Spy Card + 2 Open Clues -->
+          <div class="rounded-2xl bg-black/30 border border-gold/30 p-3.5 sm:p-4 flex flex-col sm:flex-row items-center justify-around gap-4">
+            <div class="flex flex-col items-center gap-1.5">
+              <span class="text-[11px] font-display font-extrabold text-amber-300 uppercase tracking-wider">Lá Gián Điệp</span>
+              <div id="spySlot" class="flex items-center justify-center"></div>
+              <span id="spySlotHint" class="text-[11px] font-mono text-dark-on-surface-variant">Bí mật</span>
+            </div>
+            <div class="h-px w-full sm:h-20 sm:w-px bg-gold/25"></div>
+            <div class="flex flex-col items-center gap-1.5">
+              <span class="text-[11px] font-display font-extrabold text-emerald-300 uppercase tracking-wider">2 Lá Manh Mối Công Khai</span>
+              <div id="clueSlots" class="flex items-center justify-center gap-2.5"></div>
+              <span class="text-[11px] font-mono text-dark-on-surface-variant">Không phải Gián điệp</span>
+            </div>
+          </div>
+
+          <!-- Viewer Hand -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span id="myHandLabel" class="font-display font-bold text-gold uppercase tracking-wider">Bài trên tay bạn (6 lá)</span>
+              <span id="myHandHint" class="font-mono text-[11px] text-dark-on-surface-variant">Tự động loại trừ khỏi sổ tay</span>
+            </div>
+            <div id="myHandRow" class="flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap"></div>
+          </div>
+        </div>
+
+        <!-- Turn Action Panel: Ask Question OR Accuse -->
+        <div class="vip-card p-4 border-gold/40 space-y-4">
+          <div class="flex items-center justify-between gap-2 flex-wrap border-b border-gold/20 pb-2.5">
+            <h2 class="font-display font-extrabold text-sm text-gold uppercase tracking-wide flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[18px]">psychology</span>
+              Hành động trong lượt
+            </h2>
+            <button id="openAccuseBtn" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-tai/25 hover:bg-tai/40 text-dark-error border border-tai/60 inline-flex items-center gap-1.5 transition disabled:opacity-40 disabled:cursor-not-allowed">
+              <span class="material-symbols-outlined text-[16px]">gavel</span>
+              Buộc tội Gián điệp!
+            </button>
+          </div>
+
+          <!-- Ask Tabs -->
+          <div class="space-y-3">
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" data-qtab="suit" class="qtab-btn active px-3 py-1.5 rounded-lg text-xs font-bold border border-gold/30 bg-dark-surface-container transition">
+                Hỏi theo Chất
+              </button>
+              <button type="button" data-qtab="rank" class="qtab-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-gold/30 bg-dark-surface-container transition">
+                Hỏi theo Số
+              </button>
+              <button type="button" data-qtab="run" class="qtab-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-gold/30 bg-dark-surface-container transition">
+                Hỏi Dây liên tiếp
+              </button>
+            </div>
+
+            <div id="qOptionsGrid" class="flex items-center gap-2 flex-wrap"></div>
+
+            <p id="qHintText" class="text-[11px] text-dark-on-surface-variant">
+              Chọn 1 câu hỏi để đối thủ tự động trả lời trung thực dựa trên 6 lá bài trên tay họ.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right 5 Cols: Deduction Notebook + Q&A Log -->
+      <aside class="lg:col-span-5 flex flex-col gap-4">
+        <!-- 15-Card Deduction Notebook -->
+        <div class="vip-card p-4 border-gold/40 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h2 class="font-display font-extrabold text-sm text-gold uppercase tracking-wide flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[18px]">grid_view</span>
+              Sổ tay suy luận (15 lá)
+            </h2>
+            <button id="clearNotesBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-dark-surface-container border border-gold/25 hover:border-gold text-dark-on-surface-variant transition">
+              Xóa ghi chú tay
+            </button>
+          </div>
+          <p class="text-[11px] text-dark-on-surface-variant">
+            Bấm vào ô bài để xoay trạng thái: <span class="text-dark-on-surface font-semibold">Chưa rõ</span> → <span class="text-dark-error font-semibold">Đã loại (✕)</span> → <span class="text-gold font-semibold">Nghi vấn (?)</span>.
+          </p>
+          <div id="notebookGrid" class="space-y-2"></div>
+        </div>
+
+        <!-- Deduction Log -->
+        <div class="vip-card flex-1 flex flex-col overflow-hidden border-gold/35 min-h-[240px] lg:max-h-[400px]">
+          <div class="px-4 py-3 bg-dark-surface-container border-b border-gold/25 flex items-center justify-between">
+            <span class="font-display font-extrabold text-xs sm:text-sm text-gold inline-flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[17px]">history</span> NHẬT KÝ HỎI & SUY LUẬN
+            </span>
+            <span id="logCountBadge" class="px-2 py-0.5 rounded-full bg-dark-surface-dim text-gold text-[11px] font-mono font-bold">
+              0 câu hỏi
+            </span>
+          </div>
+          <div id="logList" class="p-3 space-y-2 overflow-y-auto flex-1 text-xs">
+            <div class="text-center text-dark-on-surface-variant py-6">Chưa có câu hỏi nào.</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Accusation Modal -->
+  <div id="accuseModal" hidden class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="vip-card max-w-xl w-full p-5 sm:p-6 border-tai/60 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-gold/25 pb-3">
+        <h2 class="font-display font-extrabold text-base sm:text-lg text-dark-error flex items-center gap-2">
+          <span class="material-symbols-outlined">gavel</span>
+          Buộc tội lá bài Gián điệp
+        </h2>
+        <button id="closeAccuseBtn" type="button" class="w-8 h-8 rounded-full bg-dark-surface-container hover:bg-dark-surface-bright grid place-items-center">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <p class="text-xs sm:text-sm text-dark-on-surface-variant">
+        Chọn chính xác <strong class="text-gold">1 lá bài</strong> bạn tin là Gián điệp úp ở giữa bàn.
+        <strong class="text-dark-error">Đoán đúng thắng ngay — đoán sai thua ngay lập tức!</strong>
+      </p>
+      <div id="accuseCardGrid" class="space-y-2 max-h-[55vh] overflow-y-auto pr-1"></div>
+      <div class="pt-2 flex items-center justify-between gap-2 flex-wrap border-t border-gold/20">
+        <div id="accusePreview" class="text-xs font-mono text-gold">Chưa chọn lá bài nào</div>
+        <div class="flex items-center gap-2 ml-auto">
+          <button id="cancelAccuseBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-dark-surface-container border border-gold/30 hover:border-gold">Hủy</button>
+          <button id="confirmAccuseBtn" type="button" disabled class="px-5 py-2 rounded-xl text-xs font-extrabold bg-tai text-white hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed transition">
+            Xác nhận buộc tội
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules Modal -->
+  <div id="rulesModal" hidden class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="vip-card max-w-lg w-full p-5 sm:p-6 border-gold/60 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-gold/25 pb-3">
+        <h2 class="font-display font-extrabold text-base sm:text-lg text-gold flex items-center gap-2">
+          <span class="material-symbols-outlined">menu_book</span>
+          Luật chơi 04. Phản Gián / Counter Spy
+        </h2>
+        <button id="closeRulesBtn" type="button" class="w-8 h-8 rounded-full bg-dark-surface-container hover:bg-dark-surface-bright grid place-items-center text-dark-on-surface">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm text-dark-on-surface-variant leading-relaxed">
+        <p><strong class="text-dark-on-surface">1. Bộ bài 15 lá:</strong> Gồm đúng 15 lá: <span class="text-red-400 font-semibold">♥(A,2,3,4)</span>, <span class="text-red-400 font-semibold">♦(A,2,3,4)</span>, <span class="text-dark-on-surface font-semibold">♣(A,2,3,4)</span>, và <span class="text-dark-on-surface font-semibold">♠(5,6,7)</span>.</p>
+        <p><strong class="text-dark-on-surface">2. Chia bài:</strong> Rút bí mật <strong>1 lá Gián điệp</strong> úp giữa bàn, mở công khai <strong>2 lá Manh mối</strong> trên bàn, và chia mỗi người chơi <strong>6 lá</strong> (1 + 2 + 6 + 6 = 15 lá).</p>
+        <p><strong class="text-dark-on-surface">3. Mỗi lượt chọn 1 trong 2 hành động:</strong></p>
+        <ul class="list-disc pl-5 space-y-1">
+          <li><strong>Hỏi thông tin đối thủ:</strong> Hỏi số lượng lá theo <em>Chất</em>, theo <em>Số</em>, hoặc <em>Dây liên tiếp</em> trên tay đối thủ. Đối thủ tự động trả lời trung thực.</li>
+          <li><strong>Buộc tội Gián điệp:</strong> Chỉ đích danh chất + số của lá bài úp giữa bàn. <strong class="text-emerald-300">Đúng = Thắng ngay</strong>; <strong class="text-dark-error">Sai = Thua ngay</strong>!</li>
+        </ul>
+        <p><strong class="text-gold">4. Sổ tay suy luận:</strong> Dùng lưới 15 lá bên phải để đánh dấu các lá đã loại hoặc nghi ngờ. Chơi với <strong>Bot</strong>, <strong>2 Người cùng máy</strong> hoặc <strong>2 Người Online</strong>.</p>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button id="closeRulesFooterBtn" type="button" class="gold-btn px-5 py-2 rounded-xl text-xs sm:text-sm">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

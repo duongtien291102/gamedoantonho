@@ -1,0 +1,65 @@
+.mode-pill.active,
+.pcount-pill.active {
+  background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
+  color: #1c1004;
+  border-color: #fde047;
+  font-weight: 800;
+}
+
+.pcount-pill {
+  color: #d6c5b8;
+}
+
+.pcount-pill:hover:not(.active) {
+  color: #faf3eb;
+  background: rgba(234, 179, 8, 0.12);
+}
+
+.hand-tile-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hand-tile-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  transition: transform 120ms ease;
+}
+
+.hand-tile-btn:not(:disabled):hover {
+  transform: translateY(-4px);
+}
+
+.matador-badge {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
+  color: #1c1004;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 9999px;
+  letter-spacing: 0.03em;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 2;
+}
+
+.place-choice-btn {
+  transition: transform 110ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.place-choice-btn:hover {
+  transform: translateY(-2px);
+}
+
+.modal-backdrop {
+  background: rgba(10, 6, 4, 0.78);
+  backdrop-filter: blur(6px);
+}

@@ -1,0 +1,56 @@
+.mode-pill.active,
+.count-pill.active {
+  background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
+  color: #1c1004;
+  border-color: #fde047;
+  font-weight: 800;
+}
+
+.modal-backdrop {
+  background: rgba(10, 6, 4, 0.78);
+  backdrop-filter: blur(6px);
+}
+
+.mat-card-box {
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 140ms ease;
+}
+
+.mat-card-box.active-turn {
+  border-color: rgba(250, 204, 21, 0.85);
+  box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.35), 0 10px 24px rgba(0, 0, 0, 0.45);
+  background: rgba(33, 22, 18, 0.9);
+}
+
+.mat-card-box.flip-target {
+  border-color: rgba(52, 211, 153, 0.85);
+  cursor: pointer;
+}
+
+.mat-card-box.flip-target:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 16px rgba(52, 211, 153, 0.35);
+}
+
+.mat-card-box.winner-card {
+  border-color: rgba(250, 204, 21, 0.95);
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.35);
+}
+
+.card-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 140ms ease, filter 140ms ease;
+}
+
+.card-btn:hover:not(:disabled) {
+  transform: translateY(-5px);
+  filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.55));
+}
+
+.card-btn:disabled {
+  cursor: default;
+}

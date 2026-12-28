@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>12. Ninety-Nine (99) — Dự Đoán Lượt | Lộc Xúc Xắc VIP</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/shared/tailwind-theme.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/vip.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="bg-dark-surface text-dark-on-surface min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="w-full bg-dark-surface-dim/95 border-b border-gold/30 sticky top-0 z-30">
+    <div class="max-w-[1400px] mx-auto px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-3">
+        <a href="/" class="px-3 py-1.5 rounded-full bg-dark-surface-container border border-gold/30 hover:border-gold text-xs font-bold inline-flex items-center gap-1 transition">
+          ← Về sảnh
+        </a>
+        <div class="w-8 h-8 rounded-lg bg-gold-container/80 border border-gold/60 hidden sm:grid place-items-center text-base">
+          🎯
+        </div>
+        <span class="font-display font-extrabold text-sm sm:text-base text-gold tracking-wide">12. NINETY-NINE (99) — DỰ ĐOÁN LƯỢT</span>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <div class="px-3.5 py-1.5 rounded-full bg-gold-container/70 border border-gold/60 font-mono font-bold text-xs sm:text-sm text-on-gold-container flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-gold text-[16px]">monetization_on</span>
+          <span id="balance">-- xu</span>
+        </div>
+        <a href="/admin/" id="adminLink" hidden class="px-3 py-1.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/50">Admin</a>
+        <a href="/profile/" class="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full bg-dark-surface-container border border-gold/30">
+          <img src="/assets/avatar-default.jpg" alt="user" class="w-6 h-6 rounded-full object-cover border border-gold/50" />
+          <span id="userName" class="text-xs font-semibold">--</span>
+        </a>
+        <button id="logoutBtn" type="button" title="Đăng xuất" class="px-3 py-1.5 rounded-full bg-dark-surface-container hover:bg-tai/20 text-dark-on-surface-variant hover:text-dark-error border border-gold/25 hover:border-tai/60 text-xs font-bold inline-flex items-center gap-1 transition whitespace-nowrap">
+          <span class="material-symbols-outlined text-[15px]">logout</span>
+          <span class="hidden sm:inline">Đăng xuất</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1340px] w-full mx-auto px-4 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <section class="lg:col-span-8 flex flex-col gap-4">
+      <!-- Mode & Controls -->
+      <div class="vip-card p-3.5 sm:p-4 flex items-center justify-between gap-3 flex-wrap">
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="modeBotBtn" type="button" class="mode-pill active px-3.5 py-2 rounded-xl text-xs font-bold border border-gold/30 bg-dark-surface-container text-dark-on-surface transition">
+            Đấu với 2 Bot (3 Người)
+          </button>
+          <button id="modePvpBtn" type="button" class="mode-pill px-3.5 py-2 rounded-xl text-xs font-bold border border-gold/30 bg-dark-surface-container text-dark-on-surface transition">
+            3 Người cùng máy
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="rulesBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-dark-surface-container border border-gold/30 hover:border-gold text-dark-on-surface inline-flex items-center gap-1.5 transition">
+            <span class="material-symbols-outlined text-[16px] text-gold">menu_book</span>
+            Xem luật chơi
+          </button>
+          <button id="resetBtn" type="button" class="gold-btn px-4 py-2 rounded-xl text-xs inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[16px]">refresh</span>
+            Chơi lại
+          </button>
+        </div>
+      </div>
+
+      <!-- Status Banner -->
+      <div class="vip-card px-4 py-3.5 flex items-center justify-between gap-3 flex-wrap border-gold/45">
+        <div class="flex items-center gap-2.5">
+          <span id="turnDot" class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
+          <div>
+            <div id="turnTitle" class="font-display font-extrabold text-sm sm:text-base text-gold">Ván 1/3 — Đặt cược</div>
+            <div id="turnSubtitle" class="text-xs text-dark-on-surface-variant">Chọn 3 lá để chốt số lượt ăn dự đoán.</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap font-mono text-xs font-bold">
+          <span id="roundBadge" class="px-3 py-1.5 rounded-full bg-dark-surface-container border border-gold/30 text-gold">Ván 1/3</span>
+          <span id="trumpBadge" class="px-3 py-1.5 rounded-full bg-gold-container/70 border border-gold/50 text-gold">Chủ: ♦ Rô</span>
+          <span id="trickBadge" class="px-3 py-1.5 rounded-full bg-felt border border-dark-secondary/40 text-dark-secondary">Lượt: 1/9</span>
+        </div>
+      </div>
+
+      <!-- Felt Table -->
+      <div class="nn-felt rounded-2xl p-4 sm:p-5 space-y-4">
+        <!-- 3 Players Scoreboard -->
+        <div id="playersStrip" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+
+        <!-- Privacy Veil (3P Pass & Play) -->
+        <div id="passVeil" hidden class="bg-dark-surface-container-lowest/95 border border-gold/60 rounded-2xl p-5 text-center space-y-3">
+          <div id="passVeilTitle" class="font-display font-extrabold text-base text-gold">Chuyền máy cho Người chơi 2</div>
+          <p class="text-xs text-dark-on-surface-variant">Giữ bí mật bài trên tay &amp; mức cược của bạn trước khi mở màn hình.</p>
+          <button id="revealMaskBtn" type="button" class="gold-btn px-5 py-2.5 rounded-xl text-xs font-bold">Mở bài của tôi</button>
+        </div>
+
+        <!-- Center Trick / Summary -->
+        <div id="centerBoard" class="min-h-[175px] rounded-2xl bg-black/30 border border-gold/25 p-4 flex flex-col items-center justify-center gap-3">
+          <!-- Round Summary -->
+          <div id="summaryPanel" hidden class="w-full space-y-3 text-center">
+            <div id="summaryTitle" class="font-display font-extrabold text-base text-gold">Tổng kết Ván 1</div>
+            <div id="summaryGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-left"></div>
+            <button id="nextRoundBtn" type="button" class="gold-btn px-5 py-2.5 rounded-xl text-xs font-bold">Ván tiếp theo</button>
+          </div>
+
+          <!-- Active Trick -->
+          <div id="trickPanel" class="w-full flex flex-col items-center gap-3">
+            <div id="trickPrompt" class="text-xs font-semibold text-gold">Đang trong giai đoạn đặt cược bí mật</div>
+            <div id="trickCardsRow" class="flex items-center justify-center gap-4 flex-wrap min-h-[104px]"></div>
+            <div id="lastTrickNote" class="text-[11px] text-dark-on-surface-variant"></div>
+          </div>
+        </div>
+
+        <!-- Active Hand & Bid Controls -->
+        <div id="handSection" class="bg-black/25 rounded-xl px-3.5 py-3 border border-gold/25 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="handOwnerLabel" class="font-display font-bold text-xs sm:text-sm text-dark-secondary">Bài của bạn</span>
+              <span id="handBidPreview" class="px-2.5 py-0.5 rounded-full bg-gold-container/70 border border-gold/40 font-mono text-[11px] font-bold text-gold">
+                Chưa đặt cược
+              </span>
+            </div>
+            <div class="text-[11px] font-mono text-dark-on-surface-variant">
+              Giá trị cược: <span class="text-red-400">♦=0</span> • <span class="text-slate-200">♠=1</span> • <span class="text-red-400">♥=2</span> • <span class="text-slate-200">♣=3</span>
+            </div>
+          </div>
+
+          <div id="myHandRow" class="flex items-center gap-1.5 sm:gap-2 flex-wrap min-h-[92px]"></div>
+
+          <!-- Bid Confirm Bar -->
+          <div id="bidBar" hidden class="pt-2 border-t border-gold/20 flex items-center justify-between gap-2 flex-wrap">
+            <div id="bidFormulaText" class="text-xs text-dark-on-surface-variant font-medium">
+              Chọn đúng 3 lá để đặt cược số lượt ăn (0–9).
+            </div>
+            <div class="flex items-center gap-2 ml-auto">
+              <button id="clearBidBtn" type="button" disabled class="px-3 py-2 rounded-xl text-xs font-bold bg-dark-surface-container border border-dark-outline-variant hover:border-gold disabled:opacity-40 transition">
+                Bỏ chọn
+              </button>
+              <button id="confirmBidBtn" type="button" disabled class="gold-btn px-5 py-2 rounded-xl text-xs font-bold">
+                Chốt 3 lá cược
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sidebar -->
+    <aside class="lg:col-span-4 flex flex-col gap-4">
+      <div class="vip-card p-4 space-y-2 border-gold/40">
+        <div class="flex items-center gap-2 text-gold font-display font-extrabold text-sm">
+          <span class="material-symbols-outlined text-[18px]">calculate</span>
+          QUY TẮC TÍNH ĐIỂM CƯỢC 99
+        </div>
+        <p class="text-xs text-dark-on-surface-variant leading-relaxed">
+          Mỗi lượt ăn = <strong class="text-dark-on-surface">+1 điểm</strong>.<br />
+          Đoán trúng chính xác số lượt ăn sau 9 lượt:<br />
+          • Chỉ <strong class="text-gold">1 người</strong> đoán trúng: <strong class="text-gold">+30đ</strong><br />
+          • <strong class="text-dark-secondary">2 người</strong> cùng trúng: <strong class="text-dark-secondary">+20đ/người</strong><br />
+          • Cả <strong class="text-dark-on-surface">3 người</strong> cùng trúng: <strong class="text-dark-on-surface">+10đ/người</strong>
+        </p>
+      </div>
+
+      <div class="vip-card flex-1 flex flex-col overflow-hidden border-gold/35 min-h-[280px] lg:max-h-[520px]">
+        <div class="px-4 py-3 bg-dark-surface-container border-b border-gold/25 flex items-center justify-between">
+          <span class="font-display font-extrabold text-xs sm:text-sm text-gold inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[17px]">history</span> NHẬT KÝ VÁN ĐẤU
+          </span>
+        </div>
+        <div id="logsList" class="p-3 space-y-2 overflow-y-auto flex-1 text-xs"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Rules Modal -->
+  <div id="rulesModal" hidden class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="vip-card max-w-lg w-full p-5 sm:p-6 border-gold/60 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-gold/25 pb-3">
+        <h2 class="font-display font-extrabold text-base sm:text-lg text-gold flex items-center gap-2">
+          <span class="material-symbols-outlined">menu_book</span>
+          Luật chơi 12. Ninety-Nine (99)
+        </h2>
+        <button id="closeRulesBtn" type="button" class="w-8 h-8 rounded-full bg-dark-surface-container grid place-items-center text-dark-on-surface">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <div class="space-y-2.5 text-xs sm:text-sm text-dark-on-surface-variant leading-relaxed">
+        <p><strong class="text-dark-on-surface">1. Chia bài:</strong> Bộ bài 36 lá từ <strong>6 đến A</strong> (4 chất). Mỗi người nhận <strong>12 lá</strong>. Chất Chủ xoay vòng qua 3 ván: <strong>♦ Rô → ♠ Bích → ♥ Cơ</strong>.</p>
+        <p><strong class="text-dark-on-surface">2. Đặt cược bí mật:</strong> Mỗi người chọn <strong>3 lá</strong> từ 12 lá trên tay làm Phiếu Cược. Tổng giá trị chất của 3 lá là số lượt bạn dự đoán sẽ ăn: <strong>♦=0, ♠=1, ♥=2, ♣=3</strong> (từ 0 đến 9 lượt).</p>
+        <p><strong class="text-dark-on-surface">3. Đấu 9 lượt (Trick-taking):</strong> Dùng 9 lá còn lại. Phải đánh theo chất của người đi đầu nếu có; nếu không có được đánh chất Chủ hoặc bỏ bài khác. Lá Chủ lớn nhất thắng lượt, hoặc lá cùng chất dẫn lớn nhất thắng.</p>
+        <p><strong class="text-gold">4. Tính điểm:</strong> Mỗi lượt ăn +1đ. Đoán đúng số lượt ăn nhận thưởng <strong>+30đ</strong> (nếu 1 người trúng), <strong>+20đ</strong> (2 người trúng), hoặc <strong>+10đ</strong> (cả 3 trúng). Tổng điểm cao nhất sau 3 ván thắng!</p>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button id="closeRulesFooterBtn" type="button" class="gold-btn px-5 py-2 rounded-xl text-xs sm:text-sm">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

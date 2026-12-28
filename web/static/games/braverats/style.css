@@ -1,0 +1,44 @@
+.mode-pill.active {
+  background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
+  color: #1c1004;
+  border-color: #fde047;
+  font-weight: 800;
+}
+
+.modal-backdrop {
+  background: rgba(10, 6, 4, 0.78);
+  backdrop-filter: blur(6px);
+}
+
+.clash-stage {
+  background: rgba(13, 7, 6, 0.48);
+  border: 1px solid rgba(234, 179, 8, 0.3);
+}
+
+.duel-slot {
+  width: 78px;
+  height: 110px;
+  border-radius: 14px;
+  border: 2px dashed rgba(234, 179, 8, 0.35);
+  background: rgba(25, 16, 13, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rat-card-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transition: transform 140ms ease;
+}
+
+.rat-card-btn:hover:not(:disabled) {
+  transform: translateY(-4px);
+}
+
+.rat-card-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}

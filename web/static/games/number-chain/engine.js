@@ -29,10 +29,10 @@ export function createInitialBoard() {
   return board;
 }
 
-export function createInitialState() {
+export function createInitialState(startingPlayer = PLAYER_1) {
   return {
     board: createInitialBoard(),
-    currentPlayer: PLAYER_1,
+    currentPlayer: startingPlayer,
     selectedSource: null,
     gameOver: false,
     winner: null, // 1, 2, or 0 (draw)

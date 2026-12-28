@@ -115,10 +115,13 @@ const online = createOnlineRoom({
     if (room.state && versionChanged) {
       state = deserializeState(room.state);
       render();
-    } else if (seat === 1 && !room.state && room.status === "playing") {
-      state = createInitialState();
+    } else if (online.isActive() && room.phase === "playing" && !room.state && seat === 1) {
+      state = createInitialState(online.getFirstSeat());
       render();
       online.pushState(serializeState(state));
+    } else if (!room.state && room.phase === "setup") {
+      state = createInitialState(online.getFirstSeat());
+      render();
     } else {
       render();
     }
@@ -158,6 +161,10 @@ function enterOnlineMode() {
 }
 
 function resetGame() {
+  if (online.isActive()) {
+    online.requestRematch();
+    return;
+  }
   if (botTimer) {
     clearTimeout(botTimer);
     botTimer = null;
@@ -165,12 +172,9 @@ function resetGame() {
   botThinking = false;
   state = createInitialState();
   render();
-  if (online.isActive() && online.isReady()) {
-    online.pushState(serializeState(state));
-  }
 }
 
-function handleSquareClick(r, c) {
+async function handleSquareClick(r, c) {
   if (state.winner !== null || botThinking) return;
   if (mode === "bot" && state.turn === PLAYER_2) return;
   if (online.isActive()) {
@@ -184,7 +188,10 @@ function handleSquareClick(r, c) {
   render();
 
   if (online.isActive()) {
-    online.pushState(serializeState(state));
+    await online.pushState(serializeState(state));
+    if (state.winner !== null && online.isReady()) {
+      await online.reportFinish(state.winner);
+    }
     return;
   }
 

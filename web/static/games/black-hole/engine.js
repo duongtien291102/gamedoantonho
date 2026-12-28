@@ -33,21 +33,22 @@ export const ADJACENCY = CELLS.map(({ row, col }) => {
   return neighbors;
 });
 
-export function getTurnInfo(moveCount) {
+export function getTurnInfo(moveCount, startingSeat = 1) {
   if (moveCount >= TOTAL_MOVES) {
     return { finished: true, player: null, value: null };
   }
   return {
     finished: false,
-    player: moveCount % 2 === 0 ? 1 : 2,
+    player: ((moveCount + startingSeat - 1) % 2) + 1,
     value: Math.floor(moveCount / 2) + 1,
   };
 }
 
-export function createInitialState() {
+export function createInitialState(startingSeat = 1) {
   return {
     board: Array(TOTAL_CELLS).fill(null),
     moveCount: 0,
+    startingSeat,
     finished: false,
     blackHoleIndex: -1,
     lastMoveIndex: -1,
@@ -111,7 +112,8 @@ export function applyMove(state, cellIndex) {
     throw new Error("Ô không hợp lệ hoặc đã có số");
   }
 
-  const turn = getTurnInfo(state.moveCount);
+  const startingSeat = state.startingSeat ?? 1;
+  const turn = getTurnInfo(state.moveCount, startingSeat);
   const nextBoard = state.board.slice();
   nextBoard[cellIndex] = { player: turn.player, value: turn.value };
   const nextMoveCount = state.moveCount + 1;
@@ -122,6 +124,7 @@ export function applyMove(state, cellIndex) {
     return {
       board: nextBoard,
       moveCount: nextMoveCount,
+      startingSeat,
       finished: true,
       blackHoleIndex,
       lastMoveIndex: cellIndex,
@@ -132,6 +135,7 @@ export function applyMove(state, cellIndex) {
   return {
     board: nextBoard,
     moveCount: nextMoveCount,
+    startingSeat,
     finished: false,
     blackHoleIndex: -1,
     lastMoveIndex: cellIndex,

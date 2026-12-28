@@ -77,8 +77,9 @@ function createCourtDeck() {
   return shuffleCards(deck);
 }
 
-export function createCoupState({ mode = "bot", playerCount = 4 } = {}) {
+export function createCoupState({ mode = "bot", playerCount = 4, firstPlayerId = 1 } = {}) {
   const count = Math.max(2, Math.min(6, playerCount));
+  const startId = firstPlayerId >= 1 && firstPlayerId <= count ? firstPlayerId : 1;
   const deck = createCourtDeck();
   const players = [];
 
@@ -106,7 +107,7 @@ export function createCoupState({ mode = "bot", playerCount = 4 } = {}) {
     playerCount: count,
     deck,
     players,
-    currentPlayerId: 1,
+    currentPlayerId: startId,
     turnNumber: 1,
     phase: "action", // "action" | "await_challenge" | "await_block" | "await_block_challenge" | "lose_influence" | "exchange_pick" | "game_over"
     pendingAction: null,

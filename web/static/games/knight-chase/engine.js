@@ -31,7 +31,7 @@ export function opponentOf(player) {
   return player === PLAYER_1 ? PLAYER_2 : PLAYER_1;
 }
 
-export function createInitialState() {
+export function createInitialState(startingPlayer = PLAYER_1) {
   const board = Array.from({ length: BOARD_SIZE }, () =>
     Array(BOARD_SIZE).fill(CELL_OPEN)
   );
@@ -42,7 +42,7 @@ export function createInitialState() {
       [PLAYER_1]: { r: 7, c: 0 }, // a1 (bottom-left)
       [PLAYER_2]: { r: 0, c: 7 }, // h8 (top-right)
     },
-    turn: PLAYER_1,
+    turn: startingPlayer,
     winner: null,
     winReason: null, // "capture" | "trapped"
     lockedCount: 0,

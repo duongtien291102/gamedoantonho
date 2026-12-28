@@ -87,22 +87,30 @@ const online = createOnlineRoom({
     gameMode = "online";
     selectedIds.clear();
     if (!room.state) {
-      state = createMatchState("pvp");
+      state = createMatchState("pvp", online.getFirstSeat());
       state.passMaskPending = false;
     }
     renderAll();
   },
-  onRoomUpdate(room, seat, { versionChanged }) {
+  onRoomUpdate(room, seat, { versionChanged, phaseChanged }) {
     if (room.state && versionChanged) {
       state = room.state;
       selectedIds.clear();
       renderAll();
-    } else if (seat === 1 && !room.state && room.status === "playing") {
-      state = createMatchState("pvp");
+      if (room.phase === "playing" && state.phase === "match_over" && state.matchWinner) {
+        online.reportFinish(state.matchWinner);
+      }
+    } else if (online.isActive() && room.phase === "playing" && !room.state && seat === 1) {
+      state = createMatchState("pvp", online.getFirstSeat());
       state.passMaskPending = false;
       selectedIds.clear();
       renderAll();
       online.pushState(state);
+    } else if (phaseChanged && room.phase === "setup" && !room.state) {
+      state = createMatchState("pvp", online.getFirstSeat());
+      state.passMaskPending = false;
+      selectedIds.clear();
+      renderAll();
     } else {
       renderAll();
     }
@@ -147,9 +155,12 @@ function canHumanInteract() {
   return state.phase === "bet" || state.phase === "playing";
 }
 
-function syncOnlineIfNeeded() {
+async function syncOnlineIfNeeded() {
   if (isOnlineMode() && online.isReady()) {
-    online.pushState(state);
+    await online.pushState(state);
+    if (state.phase === "match_over" && state.matchWinner && online.isReady()) {
+      await online.reportFinish(state.matchWinner);
+    }
   }
 }
 
@@ -205,7 +216,17 @@ function renderAll() {
   scoreBadgeEl.textContent = `${getPlayerName(1)}: ${state.scores[0]}đ — ${getPlayerName(2)}: ${state.scores[1]}đ`;
 
   // Banner status
-  if (isOnlineMode() && !online.isReady()) {
+  if (state.phase === "round_over" || state.phase === "match_over") {
+    turnDotEl.className = "w-3 h-3 rounded-full bg-emerald-400";
+    const w = state.matchWinner || state.roundWinner;
+    turnTitleEl.textContent =
+      state.phase === "match_over"
+        ? `🏆 ${getPlayerName(w)} THẮNG CHUNG CUỘC!`
+        : `🎉 ${getPlayerName(w)} về nhất Ván ${state.round}!`;
+    turnSubtitleEl.textContent = state.roundSummary
+      ? `Ăn +${state.roundSummary.cardPoints}đ bài thừa + ${state.roundSummary.betBonus}đ cược = +${state.roundSummary.totalEarned}đ.`
+      : "";
+  } else if (isOnlineMode() && !online.isReady()) {
     turnDotEl.className = "w-3 h-3 rounded-full bg-amber-400 animate-pulse";
     turnTitleEl.textContent = "Đang chờ đủ 2 người chơi Online...";
     turnSubtitleEl.textContent = "Tạo mã, nhập mã hoặc ghép ngẫu nhiên để bắt đầu.";
@@ -216,16 +237,6 @@ function renderAll() {
       state.bets[vIdx] === null
         ? "Chọn mức cược thưởng (+0 / +15 / +30) nếu bạn tự tin về nhất."
         : "Đang chờ đối thủ chốt cược...";
-  } else if (state.phase === "round_over" || state.phase === "match_over") {
-    turnDotEl.className = "w-3 h-3 rounded-full bg-emerald-400";
-    const w = state.matchWinner || state.roundWinner;
-    turnTitleEl.textContent =
-      state.phase === "match_over"
-        ? `🏆 ${getPlayerName(w)} THẮNG CHUNG CUỘC!`
-        : `🎉 ${getPlayerName(w)} về nhất Ván ${state.round}!`;
-    turnSubtitleEl.textContent = state.roundSummary
-      ? `Ăn +${state.roundSummary.cardPoints}đ bài thừa + ${state.roundSummary.betBonus}đ cược = +${state.roundSummary.totalEarned}đ.`
-      : "";
   } else {
     const activeTurn = canHumanInteract();
     turnDotEl.className = activeTurn
@@ -461,6 +472,13 @@ passBtn.addEventListener("click", () => {
 
 nextRoundBtn.addEventListener("click", () => {
   if (state.phase === "match_over") {
+    if (online.isActive()) {
+      const room = online.getRoom();
+      if (room && (room.phase === "playing" || room.phase === "finished")) {
+        online.requestRematch();
+      }
+      return;
+    }
     resetGame(gameMode);
     return;
   }
@@ -491,7 +509,16 @@ modeOnlineBtn.addEventListener("click", () => {
   renderAll();
 });
 
-resetBtn.addEventListener("click", () => resetGame(gameMode));
+resetBtn.addEventListener("click", () => {
+  if (online.isActive()) {
+    const room = online.getRoom();
+    if (room && (room.phase === "playing" || room.phase === "finished")) {
+      online.requestRematch();
+    }
+    return;
+  }
+  resetGame(gameMode);
+});
 
 rulesBtn.addEventListener("click", () => (rulesModal.hidden = false));
 closeRulesBtn.addEventListener("click", () => (rulesModal.hidden = true));

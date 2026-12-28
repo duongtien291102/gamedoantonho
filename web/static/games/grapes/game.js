@@ -54,6 +54,7 @@ let botTimer = null;
 function serializeState(s) {
   return {
     mode: s.mode,
+    firstSeat: s.firstSeat ?? null,
     phase: s.phase,
     turn: s.turn,
     pos: { 1: s.pos[1], 2: s.pos[2] },
@@ -68,6 +69,7 @@ function serializeState(s) {
 function deserializeState(raw) {
   return {
     mode: raw?.mode || "pvp",
+    firstSeat: raw?.firstSeat ?? null,
     phase: raw?.phase || "setup_p1",
     turn: raw?.turn ?? 1,
     pos: {
@@ -109,10 +111,13 @@ const online = createOnlineRoom({
     if (room.state && versionChanged) {
       state = deserializeState(room.state);
       renderAll();
-    } else if (seat === 1 && !room.state && room.status === "playing") {
-      state = createInitialState("pvp");
+    } else if (online.isActive() && room.phase === "playing" && !room.state && seat === 1) {
+      state = createInitialState("pvp", online.getFirstSeat());
       renderAll();
       online.pushState(serializeState(state));
+    } else if (!room.state && room.phase === "setup") {
+      state = createInitialState("pvp", online.getFirstSeat());
+      renderAll();
     } else {
       renderAll();
     }
@@ -347,7 +352,7 @@ function renderStatus() {
     turnDotEl.className = "w-3 h-3 rounded-full bg-emerald-400 animate-pulse";
     turnTextEl.textContent = online.isActive()
       ? online.getSeat() === 2
-        ? "Chọn vị trí: Bạn (P2) chọn quả nho xuất phát (P2 đi trước!)"
+        ? "Chọn vị trí: Bạn (P2) chọn quả nho xuất phát"
         : "Chọn vị trí: Đợi Người chơi 2 chọn quả nho xuất phát..."
       : state.mode === "bot"
         ? "Bot đang chọn quả nho xuất phát..."
@@ -418,7 +423,7 @@ function scheduleBotIfNeeded() {
   }, 420);
 }
 
-function handleNodeClick(nodeId) {
+async function handleNodeClick(nodeId) {
   if (isBotTurn()) return;
   if (online.isActive()) {
     if (!online.isReady() || state.turn !== online.getSeat()) return;
@@ -428,7 +433,10 @@ function handleNodeClick(nodeId) {
   state = next;
   renderAll();
   if (online.isActive()) {
-    online.pushState(serializeState(state));
+    await online.pushState(serializeState(state));
+    if (state.phase === "gameover" && state.winner && online.isReady()) {
+      await online.reportFinish(state.winner);
+    }
   } else {
     scheduleBotIfNeeded();
   }
@@ -462,13 +470,10 @@ modeBotBtn.addEventListener("click", () => {
 });
 restartBtn.addEventListener("click", () => {
   if (online.isActive()) {
-    resetGame("pvp");
-    if (online.isReady()) {
-      online.pushState(serializeState(state));
-    }
-  } else {
-    resetGame(state.mode);
+    online.requestRematch();
+    return;
   }
+  resetGame(state.mode);
 });
 
 rulesBtn.addEventListener("click", () => {

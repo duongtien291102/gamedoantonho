@@ -61,11 +61,13 @@ export const GRAPE_NODES = buildGraph();
  * - "play": P2 moves first, then alternating P1/P2
  * - "gameover": winner is 1 or 2
  */
-export function createInitialState(mode = "pvp") {
+export function createInitialState(mode = "pvp", firstSeat = null) {
+  const startPlayer = firstSeat === 1 || firstSeat === 2 ? firstSeat : 1;
   return {
     mode, // "pvp" | "bot"
-    phase: "setup_p1",
-    turn: 1,
+    firstSeat: firstSeat === 1 || firstSeat === 2 ? firstSeat : null,
+    phase: startPlayer === 2 ? "setup_p2" : "setup_p1",
+    turn: startPlayer,
     pos: { 1: null, 2: null },
     shaded: new Set(),
     moves: { 1: 0, 2: 0 },
@@ -85,7 +87,7 @@ export function isGrapeEmpty(state, nodeId) {
 
 export function getLegalMoves(state, player = state.turn) {
   if (state.phase === "setup_p1") {
-    return GRAPE_NODES.map((n) => n.id);
+    return GRAPE_NODES.filter((n) => n.id !== state.pos[2]).map((n) => n.id);
   }
   if (state.phase === "setup_p2") {
     return GRAPE_NODES.filter((n) => n.id !== state.pos[1]).map((n) => n.id);
@@ -102,6 +104,7 @@ export function getLegalMoves(state, player = state.turn) {
 export function cloneState(state) {
   return {
     mode: state.mode,
+    firstSeat: state.firstSeat ?? null,
     phase: state.phase,
     turn: state.turn,
     pos: { 1: state.pos[1], 2: state.pos[2] },
@@ -121,10 +124,21 @@ export function applyAction(state, targetId) {
   const next = cloneState(state);
 
   if (next.phase === "setup_p1") {
+    if (targetId === next.pos[2]) return null;
     next.pos[1] = targetId;
     next.history.push({ player: 1, type: "place", to: targetId });
-    next.phase = "setup_p2";
-    next.turn = 2;
+    if (next.pos[2] === null) {
+      next.phase = "setup_p2";
+      next.turn = 2;
+    } else {
+      next.phase = "play";
+      next.turn = next.firstSeat || 2;
+      if (getLegalMoves(next, next.turn).length === 0) {
+        next.phase = "gameover";
+        next.loser = next.turn;
+        next.winner = next.turn === 1 ? 2 : 1;
+      }
+    }
     return next;
   }
 
@@ -132,14 +146,19 @@ export function applyAction(state, targetId) {
     if (targetId === next.pos[1]) return null;
     next.pos[2] = targetId;
     next.history.push({ player: 2, type: "place", to: targetId });
-    next.phase = "play";
-    // Rule: P2 moves first after setup!
-    next.turn = 2;
-    // Edge check: in case P2 has no legal moves (impossible on 26-node graph, but safe)
-    if (getLegalMoves(next, 2).length === 0) {
-      next.phase = "gameover";
-      next.loser = 2;
-      next.winner = 1;
+    if (next.pos[1] === null) {
+      next.phase = "setup_p1";
+      next.turn = 1;
+    } else {
+      next.phase = "play";
+      // Offline rule: P2 moves first after setup; online uses firstSeat if set.
+      next.turn = next.firstSeat || 2;
+      // Edge check: in case starting player has no legal moves (impossible on 26-node graph, but safe)
+      if (getLegalMoves(next, next.turn).length === 0) {
+        next.phase = "gameover";
+        next.loser = next.turn;
+        next.winner = next.turn === 1 ? 2 : 1;
+      }
     }
     return next;
   }

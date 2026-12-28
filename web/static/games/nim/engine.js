@@ -9,13 +9,19 @@ export const INITIAL_ROW_COUNTS = [1, 3, 5, 7];
  * @param {"pvp" | "bot"} mode
  * @param {boolean} botFirst
  */
-export function createInitialState(mode = "bot", botFirst = false) {
+export function createInitialState(mode = "bot", botFirst = false, startingPlayer = null) {
   const rows = INITIAL_ROW_COUNTS.map((count) => Array(count).fill(true));
+  const currentPlayer =
+    startingPlayer === 1 || startingPlayer === 2
+      ? startingPlayer
+      : mode === "bot" && botFirst
+        ? 2
+        : 1;
   return {
     mode,
     botFirst,
     rows,
-    currentPlayer: mode === "bot" && botFirst ? 2 : 1, // 1 = Player 1 (or Human), 2 = Player 2 (or Bot)
+    currentPlayer, // 1 = Player 1 (or Human), 2 = Player 2 (or Bot)
     winner: null,
     loser: null,
     turnCount: 0,

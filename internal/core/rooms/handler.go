@@ -23,6 +23,11 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/rooms/create", h.guard.RequireAuth(h.handleCreate))
 	mux.HandleFunc("POST /api/rooms/join", h.guard.RequireAuth(h.handleJoin))
 	mux.HandleFunc("GET /api/rooms/{code}", h.guard.RequireAuth(h.handleGet))
+	mux.HandleFunc("POST /api/rooms/{code}/bet", h.guard.RequireAuth(h.handleSetBet))
+	mux.HandleFunc("POST /api/rooms/{code}/rps", h.guard.RequireAuth(h.handleRPS))
+	mux.HandleFunc("POST /api/rooms/{code}/ready", h.guard.RequireAuth(h.handleReady))
+	mux.HandleFunc("POST /api/rooms/{code}/finish", h.guard.RequireAuth(h.handleFinish))
+	mux.HandleFunc("POST /api/rooms/{code}/rematch", h.guard.RequireAuth(h.handleRematch))
 	mux.HandleFunc("POST /api/rooms/{code}/state", h.guard.RequireAuth(h.handleUpdateState))
 	mux.HandleFunc("POST /api/rooms/{code}/leave", h.guard.RequireAuth(h.handleLeave))
 }
@@ -96,6 +101,82 @@ func (h *Handler) handleGet(w http.ResponseWriter, r *http.Request) {
 			status = http.StatusForbidden
 		}
 		httpx.Error(w, status, err.Error())
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"room": room, "seat": seat})
+}
+
+func (h *Handler) handleSetBet(w http.ResponseWriter, r *http.Request) {
+	code := r.PathValue("code")
+	var req struct {
+		Bet int64 `json:"bet"`
+	}
+	if err := httpx.DecodeJSON(r, &req); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "mức cược không hợp lệ")
+		return
+	}
+	username := auth.UsernameFromContext(r.Context())
+	room, seat, err := h.store.SetBet(code, username, req.Bet)
+	if err != nil {
+		httpx.Error(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"room": room, "seat": seat})
+}
+
+func (h *Handler) handleRPS(w http.ResponseWriter, r *http.Request) {
+	code := r.PathValue("code")
+	var req struct {
+		Choice string `json:"choice"`
+	}
+	if err := httpx.DecodeJSON(r, &req); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "lựa chọn không hợp lệ")
+		return
+	}
+	username := auth.UsernameFromContext(r.Context())
+	room, seat, err := h.store.SubmitRPS(code, username, req.Choice)
+	if err != nil {
+		httpx.Error(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"room": room, "seat": seat})
+}
+
+func (h *Handler) handleReady(w http.ResponseWriter, r *http.Request) {
+	code := r.PathValue("code")
+	username := auth.UsernameFromContext(r.Context())
+	room, seat, err := h.store.ReadyUp(r.Context(), code, username)
+	if err != nil {
+		httpx.Error(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"room": room, "seat": seat})
+}
+
+func (h *Handler) handleFinish(w http.ResponseWriter, r *http.Request) {
+	code := r.PathValue("code")
+	var req struct {
+		WinnerSeat int `json:"winnerSeat"`
+	}
+	if err := httpx.DecodeJSON(r, &req); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "dữ liệu không hợp lệ")
+		return
+	}
+	username := auth.UsernameFromContext(r.Context())
+	room, seat, err := h.store.FinishRound(r.Context(), code, username, req.WinnerSeat)
+	if err != nil {
+		httpx.Error(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"room": room, "seat": seat})
+}
+
+func (h *Handler) handleRematch(w http.ResponseWriter, r *http.Request) {
+	code := r.PathValue("code")
+	username := auth.UsernameFromContext(r.Context())
+	room, seat, err := h.store.Rematch(code, username)
+	if err != nil {
+		httpx.Error(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"room": room, "seat": seat})

@@ -8,8 +8,9 @@ export function trainKeyForPlayer(playerIndex) {
   return `p${playerIndex}`;
 }
 
-export function createInitialState(mode = "bot", numPlayers = 2) {
+export function createInitialState(mode = "bot", numPlayers = 2, firstPlayer = 0) {
   const n = Math.max(2, Math.min(4, Number(numPlayers) || 2));
+  const startIdx = Math.max(0, Math.min(n - 1, Number(firstPlayer) || 0));
   const fullSet = createDoubleSixSet();
   const remaining = shuffleArray(fullSet.filter((t) => !(t.a === 6 && t.b === 6)));
 
@@ -44,7 +45,7 @@ export function createInitialState(mode = "bot", numPlayers = 2) {
     hands,
     boneyard,
     trains,
-    currentPlayer: 0,
+    currentPlayer: startIdx,
     hasDrawn: false,
     drawnTileId: null,
     pendingDouble: null,

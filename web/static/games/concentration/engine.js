@@ -12,8 +12,9 @@ export function tilePips(tile) {
  * @param {"bot"|"pvp"} mode
  * @param {number} playerCount 2..4
  */
-export function createInitialState(mode = "bot", playerCount = 2) {
+export function createInitialState(mode = "bot", playerCount = 2, firstPlayerIndex = 0) {
   const count = mode === "bot" ? 2 : Math.max(2, Math.min(4, Number(playerCount) || 2));
+  const startIdx = Math.max(0, Math.min(count - 1, Number(firstPlayerIndex) || 0));
   const shuffled = shuffleArray(createDoubleSixSet());
 
   const board = shuffled.map((tile, index) => ({
@@ -37,7 +38,7 @@ export function createInitialState(mode = "bot", playerCount = 2) {
     playerCount: count,
     board,
     players,
-    currentPlayerIndex: 0,
+    currentPlayerIndex: startIdx,
     revealedIndices: [], // 0, 1, or 2 slot indices currently face-up
     phase: "pick_first", // "pick_first" | "pick_second" | "resolving" | "finished"
     lastPairMatch: null, // true | false | null

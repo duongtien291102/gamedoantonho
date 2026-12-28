@@ -19,8 +19,9 @@ export function handPips(hand) {
  * @param {"bot"|"pvp"} mode
  * @param {number} playerCount 2..4
  */
-export function createInitialState(mode = "bot", playerCount = 2) {
+export function createInitialState(mode = "bot", playerCount = 2, firstPlayerIndex = 0) {
   const count = Math.max(2, Math.min(4, Number(playerCount) || 2));
+  const startIdx = Math.max(0, Math.min(count - 1, Number(firstPlayerIndex) || 0));
   const tilesPerPlayer = count === 2 ? 7 : 5;
   const deck = shuffleArray(createDoubleSixSet());
 
@@ -42,7 +43,7 @@ export function createInitialState(mode = "bot", playerCount = 2) {
     playerCount: count,
     players,
     line: [], // Array of oriented tiles { id, a, b } from left to right
-    currentPlayerIndex: 0, // 0..count-1
+    currentPlayerIndex: startIdx, // 0..count-1
     phase: "await_flip", // "await_flip" | "revealing" | "choose_end" | "finished"
     revealedTile: null,
     matchInfo: null, // { canLeft, canRight }

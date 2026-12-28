@@ -8,8 +8,9 @@ export function pipTotal(hand) {
   return hand.reduce((sum, t) => sum + t.a + t.b, 0);
 }
 
-export function createInitialState(mode = "bot", numPlayers = 2) {
+export function createInitialState(mode = "bot", numPlayers = 2, firstPlayer = 0) {
   const n = Math.max(2, Math.min(4, Number(numPlayers) || 2));
+  const startIdx = Math.max(0, Math.min(n - 1, Number(firstPlayer) || 0));
   const deck = shuffleArray(createDoubleSixSet());
 
   const hands = [];
@@ -28,7 +29,7 @@ export function createInitialState(mode = "bot", numPlayers = 2) {
     line: [],
     leftEnd: null,
     rightEnd: null,
-    currentPlayer: 0,
+    currentPlayer: startIdx,
     drawnCountThisTurn: 0,
     drawnTileId: null,
     consecutivePasses: 0,

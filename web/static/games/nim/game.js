@@ -71,11 +71,15 @@ const online = createOnlineRoom({
       state = room.state;
       clearSelection();
       renderAll();
-    } else if (seat === 1 && !room.state && room.status === "playing") {
-      state = createInitialState("pvp", false);
+    } else if (online.isActive() && room.phase === "playing" && !room.state && seat === 1) {
+      state = createInitialState("pvp", false, online.getFirstSeat());
       clearSelection();
       renderAll();
       online.pushState(state);
+    } else if (!room.state && room.phase === "setup") {
+      state = createInitialState("pvp", false, online.getFirstSeat());
+      clearSelection();
+      renderAll();
     } else {
       renderAll();
     }
@@ -384,7 +388,7 @@ function handleQuickSelect(rowIndex, count) {
   renderAll();
 }
 
-function commitHumanMove() {
+async function commitHumanMove() {
   if (!isHumanTurn() || selectedRow === null || selectedSticks.size === 0) return;
 
   state = applyMove(state, selectedRow, Array.from(selectedSticks));
@@ -392,7 +396,10 @@ function commitHumanMove() {
   renderAll();
 
   if (online.isActive()) {
-    online.pushState(state);
+    await online.pushState(state);
+    if (state.winner !== null && online.isReady()) {
+      await online.reportFinish(state.winner);
+    }
   } else {
     maybeTriggerBotTurn();
   }
@@ -427,6 +434,10 @@ function maybeTriggerBotTurn() {
 }
 
 function resetGame(newMode = gameMode, newBotFirst = botFirst) {
+  if (online.isActive()) {
+    online.requestRematch();
+    return;
+  }
   if (botTimer) {
     clearTimeout(botTimer);
     botTimer = null;
@@ -438,13 +449,7 @@ function resetGame(newMode = gameMode, newBotFirst = botFirst) {
   const engineMode = newMode === "online" ? "pvp" : newMode;
   state = createInitialState(engineMode, botFirst);
   renderAll();
-  if (online.isActive()) {
-    if (online.isReady()) {
-      online.pushState(state);
-    }
-  } else {
-    maybeTriggerBotTurn();
-  }
+  maybeTriggerBotTurn();
 }
 
 // Event listeners

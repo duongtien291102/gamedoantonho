@@ -21,12 +21,13 @@ function makeWildSet(playerNum) {
   ];
 }
 
-export function createMatchState(mode = "bot") {
+export function createMatchState(mode = "bot", firstPlayer = 1) {
+  const first = firstPlayer === 2 ? 2 : 1;
   const state = {
     mode,
     round: 1,
     scores: [0, 0],
-    firstPlayer: 1,
+    firstPlayer: first,
     matchWinner: null,
     roundWinner: null,
     roundSummary: null,
@@ -35,7 +36,7 @@ export function createMatchState(mode = "bot") {
     hands: [[], []],
     wilds: [[], []],
     haggis: [],
-    currentPlayer: 1,
+    currentPlayer: first,
     trickCombo: null,
     trickPlays: [],
     lastPlayPlayer: null,

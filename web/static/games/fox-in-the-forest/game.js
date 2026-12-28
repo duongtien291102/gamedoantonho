@@ -86,18 +86,24 @@ const online = createOnlineRoom({
     clearBotTimer();
     gameMode = "online";
     if (!room.state) {
-      state = createInitialState("pvp");
+      state = createInitialState("pvp", online.getFirstSeat());
     }
     renderAll();
   },
-  onRoomUpdate(room, seat, { versionChanged }) {
+  onRoomUpdate(room, seat, { versionChanged, phaseChanged }) {
     if (room.state && versionChanged) {
       state = room.state;
       renderAll();
-    } else if (seat === 1 && !room.state && room.status === "playing") {
-      state = createInitialState("pvp");
+      if (room.phase === "playing" && state.winner !== null) {
+        online.reportFinish(state.winner);
+      }
+    } else if (online.isActive() && room.phase === "playing" && !room.state && seat === 1) {
+      state = createInitialState("pvp", online.getFirstSeat());
       renderAll();
       online.pushState(state);
+    } else if (phaseChanged && room.phase === "setup" && !room.state) {
+      state = createInitialState("pvp", online.getFirstSeat());
+      renderAll();
     } else {
       renderAll();
     }
@@ -163,7 +169,14 @@ function commitState(nextState) {
   }
   renderAll();
   if (online.isActive()) {
-    online.pushState(state);
+    if (online.isReady()) {
+      const winner = state.winner;
+      online.pushState(state).then(() => {
+        if (winner !== null && online.isReady()) {
+          online.reportFinish(winner);
+        }
+      });
+    }
   } else {
     maybeTriggerBot();
   }
@@ -213,17 +226,17 @@ function renderStatus() {
     els.privacyToggleBtn.textContent = pvpRevealed ? "Ẩn bài" : `Mở bài Người ${actor}`;
   }
 
-  if (isOnlineMode() && !online.isReady()) {
-    els.turnDot.className = "w-3 h-3 rounded-full bg-amber-400 animate-pulse";
-    els.turnTitle.textContent = "Đang chờ đủ 2 người chơi...";
-    els.turnSubtitle.textContent = "Ghép ngẫu nhiên, tạo phòng hoặc nhập mã phòng để bắt đầu.";
-    return;
-  }
-
   if (state.winner !== null) {
     els.turnDot.className = "w-3 h-3 rounded-full bg-gold";
     els.turnTitle.textContent = `${playerLabel(state.winner).toUpperCase()} VÔ ĐỊCH!`;
     els.turnSubtitle.textContent = state.winReason;
+    return;
+  }
+
+  if (isOnlineMode() && !online.isReady()) {
+    els.turnDot.className = "w-3 h-3 rounded-full bg-amber-400 animate-pulse";
+    els.turnTitle.textContent = "Đang chờ đủ 2 người chơi...";
+    els.turnSubtitle.textContent = "Ghép ngẫu nhiên, tạo phòng hoặc nhập mã phòng để bắt đầu.";
     return;
   }
 
@@ -452,7 +465,16 @@ els.modeOnlineBtn.addEventListener("click", () => {
   online.show();
   renderAll();
 });
-els.resetBtn.addEventListener("click", () => resetGame(gameMode));
+els.resetBtn.addEventListener("click", () => {
+  if (online.isActive()) {
+    const room = online.getRoom();
+    if (room && (room.phase === "playing" || room.phase === "finished")) {
+      online.requestRematch();
+    }
+    return;
+  }
+  resetGame(gameMode);
+});
 els.privacyToggleBtn.addEventListener("click", () => {
   pvpRevealed = !pvpRevealed;
   renderAll();

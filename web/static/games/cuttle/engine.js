@@ -89,27 +89,30 @@ export function getValidJackTargets(state, player) {
   return targets;
 }
 
-export function createInitialState(mode = "bot") {
+export function createInitialState(mode = "bot", firstPlayer = 1) {
   const deck = shuffleCards(createDeck());
-  const p1Hand = deck.splice(0, 5);
-  const p2Hand = deck.splice(0, 6);
+  const first = firstPlayer === 2 ? 2 : 1;
+  const second = first === 1 ? 2 : 1;
+  const hands = { 1: [], 2: [] };
+  hands[first] = deck.splice(0, 5);
+  hands[second] = deck.splice(0, 6);
 
   return {
     mode,
     deck,
     scrap: [],
-    hands: { 1: p1Hand, 2: p2Hand },
+    hands,
     fields: {
       1: { points: [], royals: [] },
       2: { points: [], royals: [] },
     },
-    currentPlayer: 1,
+    currentPlayer: first,
     turnNumber: 1,
     consecutivePasses: 0,
     pending: null, // null | { type: "discard", player, remaining } | { type: "seven", player, card }
     winner: null,
     winReason: "",
-    logs: [{ turn: 0, player: 0, text: "Chia bài: P1 nhận 5 lá, P2 nhận 6 lá. P1 đi trước!" }],
+    logs: [{ turn: 0, player: 0, text: `Chia bài: P${first} nhận 5 lá, P${second} nhận 6 lá. P${first} đi trước!` }],
   };
 }
 

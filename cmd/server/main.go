@@ -51,6 +51,7 @@ import (
 	texas42 "github.com/duongtien291102/gamedoantonho/internal/games/texas-42"
 	"github.com/duongtien291102/gamedoantonho/internal/games/trio"
 	ultimatettt "github.com/duongtien291102/gamedoantonho/internal/games/ultimate-ttt"
+	"github.com/duongtien291102/gamedoantonho/internal/games/wheel"
 	"github.com/duongtien291102/gamedoantonho/web"
 )
 
@@ -67,6 +68,7 @@ func main() {
 		txStore      wallet.TxStore
 		requestStore wallet.RequestStore
 		roundStore   doantonho.RoundStore
+		wheelStore   wheel.Store
 		storageMode  = "memory"
 	)
 
@@ -94,11 +96,16 @@ func main() {
 		if err != nil {
 			log.Fatalf("không thể khởi tạo index requests MongoDB: %v", err)
 		}
+		ws, err := wheel.NewMongoStore(ctx, conn.DB)
+		if err != nil {
+			log.Fatalf("không thể khởi tạo index wheel MongoDB: %v", err)
+		}
 		authStore = auth.NewMongoStore(conn.DB)
 		walletStore = wallet.NewMongoStore(conn.DB, cfg.InitialBalance)
 		txStore = ts
 		requestStore = rq
 		roundStore = rs
+		wheelStore = ws
 		storageMode = "mongodb:" + cfg.MongoDB
 	} else {
 		authStore = auth.NewMemoryStore()
@@ -106,6 +113,7 @@ func main() {
 		txStore = wallet.NewMemoryTxStore()
 		requestStore = wallet.NewMemoryRequestStore()
 		roundStore = doantonho.NewMemoryRoundStore()
+		wheelStore = wheel.NewMemoryStore()
 	}
 
 	if err := authStore.EnsureAdmin(ctx, cfg.AdminUsername, cfg.AdminPassword); err != nil {
@@ -169,6 +177,7 @@ func main() {
 	registry.Register(haggis.NewModule())
 	registry.Register(coup.NewModule())
 	registry.Register(ninetynine.NewModule())
+	registry.Register(wheel.NewModule(walletStore, txStore, wheelStore, guard))
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {

@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Poker (Texas Hold'em) | Hoằng Viễn 弘遠</title>
+  <link rel="icon" type="image/jpeg" href="/assets/table-bowl.jpg" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/shared/tailwind-theme.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/vip.css" />
+  <link rel="stylesheet" href="/shared/tabletop-fx.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="bg-dark-surface text-dark-on-surface min-h-screen flex flex-col">
+  <div id="vipShell"></div>
+
+  <main class="max-w-[1360px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+    <!-- Left 8 cols: Controls & Felt Poker Table -->
+    <section class="lg:col-span-8 flex flex-col gap-3.5 sm:gap-4">
+      <!-- Top Control Bar -->
+      <div class="vip-card p-3 sm:p-4 flex items-center justify-between gap-3 flex-wrap">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <a href="/" class="px-3 py-1.5 rounded-full bg-dark-surface-container border border-gold/30 hover:border-gold text-xs font-bold inline-flex items-center gap-1 transition whitespace-nowrap">
+            ← Về sảnh
+          </a>
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-gold-container/80 border border-gold/60 grid place-items-center text-base shrink-0">
+              ♠
+            </div>
+            <div>
+              <h1 class="font-display font-extrabold text-sm sm:text-base text-gold leading-tight">POKER — TEXAS HOLD'EM</h1>
+              <div class="text-[11px] text-dark-on-surface-variant">Blinds 250 / 500 • 4 người chơi • 52 lá</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="flex items-center gap-1 bg-dark-surface-dim p-1 rounded-xl border border-gold/25" role="group" aria-label="Độ khó Bot">
+            <button type="button" data-ai="easy" class="mode-pill px-2.5 py-1.5 rounded-lg text-xs font-bold text-dark-on-surface-variant hover:text-dark-on-surface transition">Dễ</button>
+            <button type="button" data-ai="medium" class="mode-pill active px-2.5 py-1.5 rounded-lg text-xs font-bold text-dark-on-surface-variant hover:text-dark-on-surface transition">Vừa</button>
+            <button type="button" data-ai="hard" class="mode-pill px-2.5 py-1.5 rounded-lg text-xs font-bold text-dark-on-surface-variant hover:text-dark-on-surface transition">Khó</button>
+          </div>
+          <button id="rulesBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-dark-surface-container border border-gold/30 hover:border-gold text-dark-on-surface inline-flex items-center gap-1.5 transition">
+            <span class="material-symbols-outlined text-[16px] text-gold">menu_book</span>
+            <span>Luật chơi</span>
+          </button>
+          <button id="resetSessionBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-dark-surface-container border border-gold/30 hover:border-gold text-gold inline-flex items-center gap-1.5 transition" title="Đặt lại 20.000 xu bàn cho cả bàn">
+            <span class="material-symbols-outlined text-[16px]">refresh</span>
+            <span>Chơi lại</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Session Stats Strip -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div class="vip-card px-3 py-2.5 border-gold/30">
+          <div class="text-[10px] uppercase tracking-wider text-dark-on-surface-variant">Xu bàn của bạn</div>
+          <div id="humanChipsStat" class="font-mono font-extrabold text-sm sm:text-base text-gold">20.000</div>
+        </div>
+        <div class="vip-card px-3 py-2.5 border-gold/30">
+          <div class="text-[10px] uppercase tracking-wider text-dark-on-surface-variant">Tổng Pot</div>
+          <div id="potStat" class="font-mono font-extrabold text-sm sm:text-base text-emerald-300">0</div>
+        </div>
+        <div class="vip-card px-3 py-2.5 border-gold/30">
+          <div class="text-[10px] uppercase tracking-wider text-dark-on-surface-variant">Vòng / Ván đấu</div>
+          <div id="handNumberStat" class="font-mono font-extrabold text-sm sm:text-base text-dark-on-surface">Ván #0</div>
+        </div>
+        <div class="vip-card px-3 py-2.5 border-gold/30">
+          <div class="text-[10px] uppercase tracking-wider text-dark-on-surface-variant">Thành tích phiên</div>
+          <div id="recordStat" class="font-mono font-extrabold text-sm sm:text-base text-dark-on-surface">0T • 0B • 0H</div>
+        </div>
+      </div>
+
+      <!-- Felt Poker Table -->
+      <div class="felt-panel poker-table rounded-2xl p-3.5 sm:p-5 shadow-2xl space-y-4">
+        <!-- 3 Bot Seats -->
+        <div id="botSeatsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <!-- Rendered by game.js -->
+        </div>
+
+        <!-- Center Pot, Street Pill & Community Cards Board -->
+        <div class="pot-arena rounded-2xl px-3.5 py-3.5 sm:px-5 sm:py-4 space-y-3">
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="pot-chip-emblem shrink-0">
+                <span class="material-symbols-outlined text-[22px]">monetization_on</span>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-[10px] font-display font-bold uppercase tracking-widest text-emerald-200/85">TỔNG POT</span>
+                  <span id="streetBadge" class="street-pill">Chờ chia</span>
+                </div>
+                <div class="flex items-baseline gap-2 flex-wrap">
+                  <span id="tablePotValue" class="font-mono font-extrabold text-xl sm:text-2xl text-gold drop-shadow">0 xu</span>
+                  <span id="currentBetBadge" class="px-2 py-0.5 rounded-full bg-black/35 border border-gold/35 text-[11px] font-mono text-emerald-200">Cược vòng: 0</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="text-center sm:text-right min-w-0">
+              <div id="statusHeadline" class="font-display font-extrabold text-sm sm:text-base text-dark-on-surface">Sẵn sàng chia bài</div>
+              <div id="statusSubtext" class="text-xs text-emerald-100/80">Bấm "Bắt đầu ván mới" để đặt mù SB 250 / BB 500.</div>
+            </div>
+          </div>
+
+          <!-- Community Cards Row (generous pt-5 pb-3 so hover never clips) -->
+          <div class="community-wrap rounded-xl px-2 sm:px-4">
+            <div id="communityCardsRow" class="flex items-center justify-center gap-2 sm:gap-3 pt-5 pb-3 min-h-[126px] overflow-x-auto">
+              <!-- 5 community slots rendered by game.js -->
+            </div>
+          </div>
+
+          <!-- Side Pots breakdown (shown when > 1 pot exists) -->
+          <div id="sidePotsRow" hidden class="flex items-center justify-center gap-2 flex-wrap pt-0.5"></div>
+        </div>
+
+        <!-- Player Seat (You) -->
+        <div id="humanSeatPanel" class="seat-panel human-seat rounded-2xl p-3.5 sm:p-4">
+          <div class="flex items-center justify-between gap-2 flex-wrap mb-1">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <img src="/assets/avatar-default.jpg" alt="Bạn" class="w-9 h-9 rounded-full object-cover border-2 border-gold/70 shrink-0" />
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span id="humanSeatName" class="font-display font-extrabold text-sm sm:text-base text-dark-on-surface truncate">Bạn</span>
+                  <span id="humanRoleBadges" class="inline-flex items-center gap-1"></span>
+                  <span id="humanStatusBadge" class="status-pill status-wait">Chờ</span>
+                </div>
+                <div class="flex items-center gap-2.5 text-xs font-mono flex-wrap">
+                  <span class="text-gold font-bold" id="humanSeatChips">20.000 xu</span>
+                  <span class="text-emerald-200/85" id="humanSeatBet">Vòng: 0</span>
+                  <span class="text-dark-on-surface-variant" id="humanTotalBet">Tổng góp: 0</span>
+                </div>
+              </div>
+            </div>
+
+            <div id="humanHandBadge" class="hand-badge hand-tier-0">--</div>
+          </div>
+
+          <!-- Generous pt-5 pb-3 so hovered SVG cards never clip -->
+          <div id="humanCardsRow" class="flex items-center justify-center gap-3.5 sm:gap-5 pt-5 pb-3 min-h-[150px]">
+            <!-- Player's 2 SVG hole cards rendered by game.js -->
+          </div>
+        </div>
+
+        <!-- Betting Action Bar -->
+        <div class="action-bar rounded-2xl p-3 sm:p-3.5">
+          <div id="playingActions" class="flex flex-col gap-2.5">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+              <button id="foldBtn" type="button" class="action-btn btn-fold px-2.5 py-2.5 rounded-xl text-xs sm:text-sm font-display font-extrabold inline-flex items-center justify-center gap-1" disabled>
+                <span class="material-symbols-outlined text-[16px]">close</span>
+                <span>Úp bài</span>
+              </button>
+              <button id="callBtn" type="button" class="action-btn felt-btn px-2.5 py-2.5 rounded-xl text-xs sm:text-sm font-display font-extrabold inline-flex items-center justify-center gap-1" disabled>
+                <span class="material-symbols-outlined text-[16px]">check_circle</span>
+                <span id="callBtnLabel">Xem</span>
+              </button>
+              <button id="raise500Btn" type="button" class="action-btn btn-raise px-2 py-2.5 rounded-xl text-xs font-mono font-extrabold" disabled>
+                Tố +500
+              </button>
+              <button id="raise1000Btn" type="button" class="action-btn btn-raise px-2 py-2.5 rounded-xl text-xs font-mono font-extrabold" disabled>
+                Tố +1.000
+              </button>
+              <button id="raise2000Btn" type="button" class="action-btn btn-raise px-2 py-2.5 rounded-xl text-xs font-mono font-extrabold" disabled>
+                Tố +2.000
+              </button>
+              <button id="raisePotBtn" type="button" class="action-btn btn-raise-pot px-2 py-2.5 rounded-xl text-xs font-mono font-extrabold" disabled>
+                Tố Pot
+              </button>
+            </div>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span id="actionHintText" class="text-[11px] sm:text-xs text-dark-on-surface-variant">Chờ chia bài để bắt đầu vòng Pre-flop.</span>
+              <button id="allInBtn" type="button" class="gold-btn px-4 py-2 rounded-xl text-xs sm:text-sm inline-flex items-center gap-1.5" disabled>
+                <span class="material-symbols-outlined text-[16px]">local_fire_department</span>
+                <span id="allInBtnLabel">Tất tay</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="roundEndActions" hidden class="flex items-center justify-center gap-3 flex-wrap py-1">
+            <button id="nextHandBtn" type="button" class="gold-btn px-6 py-2.5 rounded-xl text-sm inline-flex items-center gap-2 shadow-lg">
+              <span class="material-symbols-outlined text-[18px]">play_arrow</span>
+              <span id="nextHandBtnLabel">Ván tiếp theo</span>
+            </button>
+            <button id="restartAfterBustBtn" hidden type="button" class="felt-btn px-5 py-2.5 rounded-xl text-sm inline-flex items-center gap-2">
+              <span class="material-symbols-outlined text-[18px]">restart_alt</span>
+              <span>Nạp lại 20.000 xu bàn</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right 4 cols: Hand Rankings & Round Log -->
+    <aside class="lg:col-span-4 flex flex-col gap-4">
+      <div class="vip-card p-4 space-y-2.5 border-gold/40">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-gold font-display font-extrabold text-sm">
+            <span class="material-symbols-outlined text-[18px]">military_tech</span>
+            <span>XẾP HẠNG BÀI POKER</span>
+          </div>
+          <span class="text-[10px] font-mono text-dark-on-surface-variant px-2 py-0.5 rounded-full bg-dark-surface-container border border-gold/25">5 lá / 7 lá</span>
+        </div>
+
+        <div id="handRankGuide" class="space-y-1.5 text-[11px] sm:text-xs">
+          <div data-rank="10" class="rank-row flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 bg-amber-500/12 border border-amber-400/40">
+            <span class="font-display font-bold text-amber-300">1. Sảnh Chúa (Royal Flush)</span>
+            <span class="font-mono text-[10px] text-amber-200/90">10-J-Q-K-A đồng chất</span>
+          </div>
+          <div data-rank="9" class="rank-row flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 bg-amber-500/10 border border-amber-400/30">
+            <span class="font-display font-bold text-amber-200">2. Thùng Phá Sảnh</span>
+            <span class="font-mono text-[10px] text-dark-on-surface-variant">5 lá liền đồng chất</span>
+          </div>
+          <div data-rank="8" class="rank-row flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 bg-emerald-500/10 border border-emerald-400/30">
+            <span class="font-display font-bold text-emerald-300">3. Tứ Quý (Four of a Kind)</span>
+            <span class="font-mono text-[10px] text-dark-on-surface-variant">4 lá cùng số</span>
+          </div>
+          <div data-rank="7" class="rank-row flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 bg-emerald-500/8 border border-emerald-400/25">
+            <span class="font-display font-bold text-emerald-200">4. Cù Lũ (Full House)</span>
+            <span class="font-mono text-[10px] text-dark-on-surface-variant">1 bộ ba + 1 đôi</span>
+          </div>
+          <div data-rank="6" class="rank-row flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 bg-sky-500/10 border border-sky-400/30">
+            <span class="font-display font-bold text-sky-300">5. Thùng (Flush)</span>
+            <span class="font-mono text-[10px] text-dark-on-surface-variant">5 lá cùng chất</span>
+          </div>
+          <div data-rank="5" class="rank-row flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 bg-sky-500/8 border border-sky-400/25">
+            <span class="font-display font-bold text-sky-200">6. Sảnh (Straight)</span>
+            <span class="font-mono text-[10px] text-dark-on-surface-variant">A-2-3-4-5 đến 10-A</span>
+          </div>
+          <div data-rank="4" class="rank-row flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 bg-dark-surface-container border border-gold/20">
+            <span class="font-display font-bold text-dark-on-surface">7. Sám Cô (Three of a Kind)</span>
+            <span class="font-mono text-[10px] text-dark-on-surface-variant">3 lá cùng số</span>
+          </div>
+          <div data-rank="3" class="rank-row flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 bg-dark-surface-container border border-gold/20">
+            <span class="font-display font-bold text-dark-on-surface">8. Hai Đôi (Two Pair)</span>
+            <span class="font-mono text-[10px] text-dark-on-surface-variant">2 đôi khác số</span>
+          </div>
+          <div data-rank="2" class="rank-row flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 bg-dark-surface-container border border-gold/20">
+            <span class="font-display font-bold text-dark-on-surface">9. Một Đôi (One Pair)</span>
+            <span class="font-mono text-[10px] text-dark-on-surface-variant">2 lá cùng số</span>
+          </div>
+          <div data-rank="1" class="rank-row flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 bg-dark-surface-container border border-gold/15">
+            <span class="font-display font-bold text-dark-on-surface-variant">10. Mậu Thầu (High Card)</span>
+            <span class="font-mono text-[10px] text-dark-on-surface-variant">So lá cao nhất</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hand Log -->
+      <div class="vip-card flex-1 flex flex-col overflow-hidden border-gold/35 min-h-[240px] lg:max-h-[470px]">
+        <div class="px-4 py-3 bg-dark-surface-container border-b border-gold/25 flex items-center justify-between gap-2">
+          <span class="font-display font-extrabold text-xs sm:text-sm text-gold inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[17px]">history</span>
+            <span>NHẬT KÝ VÁN ĐẤU</span>
+          </span>
+          <span id="logCountBadge" class="px-2 py-0.5 rounded-full bg-dark-surface-dim text-gold text-[11px] font-mono font-bold">0 dòng</span>
+        </div>
+        <div id="roundLogList" class="p-3 space-y-2 overflow-y-auto flex-1 text-xs">
+          <div class="text-center text-dark-on-surface-variant py-6">Chưa có diễn biến nào.</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Rules Modal -->
+  <div id="rulesModal" hidden class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="vip-card max-w-lg w-full p-5 sm:p-6 border-gold/60 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-gold/25 pb-3">
+        <h2 class="font-display font-extrabold text-base sm:text-lg text-gold flex items-center gap-2">
+          <span class="material-symbols-outlined">menu_book</span>
+          <span>Luật chơi Poker (Texas Hold'em)</span>
+        </h2>
+        <button id="closeRulesBtn" type="button" class="w-8 h-8 rounded-full bg-dark-surface-container hover:bg-dark-surface-bright grid place-items-center text-dark-on-surface">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm text-dark-on-surface-variant leading-relaxed">
+        <p><strong class="text-dark-on-surface">1. Xu bàn &amp; Tiền mù (Blinds):</strong> Mỗi người chơi khởi đầu với <strong class="text-gold">20.000 xu bàn</strong> (xu ảo mô phỏng riêng trong bàn). Nút <strong class="text-gold">D</strong> (Dealer) xoay vòng sau mỗi ván. Người bên trái D đặt <strong class="text-sky-300">SB 250</strong>, người tiếp theo đặt <strong class="text-rose-300">BB 500</strong>.</p>
+        <p><strong class="text-dark-on-surface">2. Các vòng cược:</strong></p>
+        <ul class="list-disc pl-5 space-y-1">
+          <li><strong class="text-dark-on-surface">Pre-flop:</strong> Chia 2 lá tẩy riêng (chỉ mình bạn thấy).</li>
+          <li><strong class="text-dark-on-surface">Flop:</strong> Lật 3 lá chung giữa bàn.</li>
+          <li><strong class="text-dark-on-surface">Turn:</strong> Lật lá chung thứ 4.</li>
+          <li><strong class="text-dark-on-surface">River:</strong> Lật lá chung thứ 5 và vòng cược cuối.</li>
+          <li><strong class="text-dark-on-surface">Showdown:</strong> Ghép 2 lá tẩy + 5 lá chung, chọn <strong>5 lá mạnh nhất</strong> để so bài.</li>
+        </ul>
+        <p><strong class="text-dark-on-surface">3. Hành động:</strong></p>
+        <ul class="list-disc pl-5 space-y-1">
+          <li><strong class="text-rose-300">Úp bài (Fold):</strong> Bỏ ván, mất phần đã góp vào Pot.</li>
+          <li><strong class="text-emerald-300">Xem / Theo (Check/Call):</strong> Bỏ qua nếu chưa có tố, hoặc theo đủ mức cược cao nhất vòng này.</li>
+          <li><strong class="text-amber-300">Tố (Raise):</strong> Nâng mức cược thêm <strong>+500 / +1.000 / +2.000</strong> hoặc theo kích thước Pot (<strong>Tố Pot</strong>).</li>
+          <li><strong class="text-gold">Tất tay (All-in):</strong> Đẩy toàn bộ xu còn lại. Nếu có nhiều mức tất tay khác nhau, hệ thống tự động tách <strong>Pot chính &amp; Pot phụ (Side Pot)</strong> công bằng.</li>
+        </ul>
+        <p><strong class="text-dark-on-surface">4. Sảnh bánh xe (Wheel):</strong> <strong>A-2-3-4-5</strong> là sảnh hợp lệ thấp nhất (5 high), A không phân biệt chất khi so bằng hạng — nếu bằng nhau sẽ chia đều Pot.</p>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button id="closeRulesFooterBtn" type="button" class="gold-btn px-5 py-2 rounded-xl text-xs sm:text-sm">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

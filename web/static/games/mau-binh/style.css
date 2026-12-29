@@ -1,0 +1,328 @@
+.mode-pill.active {
+  background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
+  color: #1c1004;
+  border-color: #fde047;
+  font-weight: 800;
+}
+
+.modal-backdrop {
+  background: rgba(10, 6, 4, 0.8);
+  backdrop-filter: blur(6px);
+}
+
+.mb-table {
+  position: relative;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(16, 102, 74, 0.96) 0%, rgba(11, 59, 46, 0.98) 54%, rgba(6, 34, 26, 1) 100%);
+  border: 2px solid rgba(234, 179, 8, 0.45);
+  box-shadow:
+    inset 0 0 0 1px rgba(254, 240, 138, 0.14),
+    inset 0 24px 60px rgba(0, 0, 0, 0.35),
+    0 20px 44px rgba(0, 0, 0, 0.48);
+}
+
+.status-arena {
+  background: linear-gradient(135deg, rgba(10, 24, 19, 0.78) 0%, rgba(28, 19, 11, 0.78) 100%);
+  border: 1px solid rgba(234, 179, 8, 0.42);
+  box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.42);
+}
+
+.bot-seat {
+  background: rgba(16, 12, 10, 0.58);
+  border: 1px solid rgba(234, 179, 8, 0.28);
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.bot-seat.bot-win {
+  background: rgba(6, 62, 46, 0.78);
+  border-color: rgba(52, 211, 153, 0.85);
+  box-shadow: 0 0 18px rgba(52, 211, 153, 0.22);
+}
+
+.bot-seat.bot-lose {
+  background: rgba(58, 13, 22, 0.7);
+  border-color: rgba(251, 113, 133, 0.65);
+}
+
+.bot-seat.bot-sap {
+  border-color: rgba(251, 113, 133, 0.92);
+  box-shadow: 0 0 22px rgba(244, 63, 94, 0.28);
+}
+
+.bot-chi-block {
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid rgba(234, 179, 8, 0.16);
+  border-radius: 10px;
+  padding: 6px 8px;
+  transition: border-color 200ms ease, background-color 200ms ease;
+}
+
+.bot-chi-block.chi-active {
+  border-color: rgba(250, 204, 21, 0.8);
+  background: rgba(234, 179, 8, 0.1);
+}
+
+.bot-chi-block.chi-win {
+  border-color: rgba(52, 211, 153, 0.75);
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.bot-chi-block.chi-lose {
+  border-color: rgba(251, 113, 133, 0.75);
+  background: rgba(244, 63, 94, 0.12);
+}
+
+.bot-mini-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  padding-top: 6px;
+  padding-bottom: 4px;
+  min-height: 54px;
+}
+
+.bot-mini-card-svg {
+  width: 34px;
+  height: 48px;
+  margin-left: -10px;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  flex-shrink: 0;
+  transition: transform 160ms ease;
+}
+
+.bot-mini-card-svg:first-child {
+  margin-left: 0;
+}
+
+.bot-mini-card-svg img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.human-board {
+  background: rgba(18, 12, 9, 0.68);
+  border: 1px solid rgba(234, 179, 8, 0.44);
+}
+
+.chi-zone {
+  background: rgba(9, 26, 20, 0.56);
+  border: 1px solid rgba(234, 179, 8, 0.28);
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.chi-zone.chi-error {
+  border-color: rgba(248, 113, 113, 0.92);
+  background: rgba(69, 10, 10, 0.48);
+  box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.35), 0 0 18px rgba(248, 113, 113, 0.18);
+}
+
+.chi-zone.chi-active-reveal {
+  border-color: rgba(250, 204, 21, 0.95);
+  box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.4), 0 0 22px rgba(250, 204, 21, 0.22);
+}
+
+.chi-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 9999px;
+  background: rgba(234, 179, 8, 0.16);
+  border: 1px solid rgba(234, 179, 8, 0.48);
+  color: #fde047;
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.chi-cards-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: max-content;
+  margin: 0 auto;
+}
+
+.chi-cards-row .playing-card {
+  cursor: pointer;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.chi-cards-row .playing-card:hover:not(.card-svg-selected) {
+  transform: translateY(-9px) scale(1.04);
+  z-index: 20;
+}
+
+.chi-cards-row .playing-card.card-svg-selected {
+  transform: translateY(-14px) scale(1.06);
+  z-index: 30;
+}
+
+.chi-cards-row .playing-card.is-locked {
+  cursor: default;
+}
+
+.chi-cards-row .playing-card.is-locked:hover {
+  transform: none;
+}
+
+.hand-badge {
+  padding: 3px 9px;
+  border-radius: 9999px;
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  border: 1px solid rgba(234, 179, 8, 0.35);
+  background: rgba(18, 11, 9, 0.72);
+  color: #faf3eb;
+  white-space: nowrap;
+}
+
+.hand-badge.tier-high {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(234, 179, 8, 0.16));
+  border-color: rgba(253, 224, 71, 0.8);
+  color: #fef08a;
+}
+
+.hand-badge.tier-mid {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(52, 211, 153, 0.72);
+  color: #6ee7b7;
+}
+
+.hand-badge.tier-low {
+  background: rgba(148, 163, 184, 0.16);
+  border-color: rgba(148, 163, 184, 0.36);
+  color: #e2e8f0;
+}
+
+.lung-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #be123c 0%, #881337 100%);
+  border: 1px solid #fda4af;
+  color: #fff1f2;
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 0 18px rgba(244, 63, 94, 0.45);
+  animation: lungPulse 1.2s ease-in-out infinite;
+}
+
+.special-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #facc15 0%, #d97706 100%);
+  border: 1px solid #fef9c3;
+  color: #1c1004;
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.45);
+}
+
+.valid-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(52, 211, 153, 0.6);
+  color: #a7f3d0;
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.delta-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: 800;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: rgba(30, 41, 59, 0.72);
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+.delta-chip.pos {
+  background: rgba(16, 185, 129, 0.24);
+  border-color: rgba(52, 211, 153, 0.78);
+  color: #6ee7b7;
+}
+
+.delta-chip.neg {
+  background: rgba(244, 63, 94, 0.22);
+  border-color: rgba(251, 113, 133, 0.76);
+  color: #fda4af;
+}
+
+.btn-auto {
+  background: linear-gradient(180deg, #065f46 0%, #022c22 100%);
+  color: #a7f3d0;
+  border: 1px solid rgba(52, 211, 153, 0.55);
+}
+
+.btn-auto:hover:not(:disabled) {
+  filter: brightness(1.16);
+  border-color: #6ee7b7;
+}
+
+.action-btn {
+  transition: transform 100ms ease-out, filter 140ms ease, opacity 140ms ease;
+}
+
+.action-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.action-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.log-entry {
+  border-left: 2px solid rgba(234, 179, 8, 0.35);
+  padding: 6px 8px;
+  border-radius: 0 8px 8px 0;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.log-entry.log-win {
+  border-left-color: #34d399;
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.log-entry.log-lose {
+  border-left-color: #fb7185;
+  background: rgba(244, 63, 94, 0.08);
+}
+
+.log-entry.log-special {
+  border-left-color: #facc15;
+  background: rgba(234, 179, 8, 0.12);
+}
+
+@keyframes lungPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+@media (max-width: 640px) {
+  .chi-cards-row {
+    gap: 5px;
+  }
+}

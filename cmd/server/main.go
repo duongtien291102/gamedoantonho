@@ -45,12 +45,15 @@ import (
 	liarsdice "github.com/duongtien291102/gamedoantonho/internal/games/liars-dice"
 	"github.com/duongtien291102/gamedoantonho/internal/games/lieng"
 	"github.com/duongtien291102/gamedoantonho/internal/games/matador"
+	maubinh "github.com/duongtien291102/gamedoantonho/internal/games/mau-binh"
 	mexicantrain "github.com/duongtien291102/gamedoantonho/internal/games/mexican-train"
 	"github.com/duongtien291102/gamedoantonho/internal/games/muggins"
 	"github.com/duongtien291102/gamedoantonho/internal/games/nim"
 	ninetynine "github.com/duongtien291102/gamedoantonho/internal/games/ninety-nine"
 	numberchain "github.com/duongtien291102/gamedoantonho/internal/games/number-chain"
 	orderchaos "github.com/duongtien291102/gamedoantonho/internal/games/order-chaos"
+	"github.com/duongtien291102/gamedoantonho/internal/games/phom"
+	"github.com/duongtien291102/gamedoantonho/internal/games/poker"
 	"github.com/duongtien291102/gamedoantonho/internal/games/qwinto"
 	"github.com/duongtien291102/gamedoantonho/internal/games/qwixx"
 	"github.com/duongtien291102/gamedoantonho/internal/games/regicide"
@@ -69,6 +72,7 @@ import (
 	ultimatettt "github.com/duongtien291102/gamedoantonho/internal/games/ultimate-ttt"
 	"github.com/duongtien291102/gamedoantonho/internal/games/wheel"
 	xidach "github.com/duongtien291102/gamedoantonho/internal/games/xi-dach"
+	xito "github.com/duongtien291102/gamedoantonho/internal/games/xi-to"
 	"github.com/duongtien291102/gamedoantonho/internal/games/yahtzee"
 	"github.com/duongtien291102/gamedoantonho/web"
 )
@@ -224,6 +228,11 @@ func main() {
 	registry.Register(tienlenbac.NewModule())
 	registry.Register(samloc.NewModule())
 	registry.Register(tan.NewModule())
+	// Bài Dân Gian Việt Nam & Poker (Đợt 3 & 4)
+	registry.Register(phom.NewModule())
+	registry.Register(maubinh.NewModule())
+	registry.Register(xito.NewModule())
+	registry.Register(poker.NewModule())
 	wheelMod := wheel.NewModule(walletStore, txStore, wheelStore, guard)
 	if cfg.TuviAPIURL != "" && cfg.TuviWheelSecret != "" {
 		wheelMod.SetTuviIssuer(wheel.NewTuviHTTPClient(cfg.TuviAPIURL, cfg.TuviWheelSecret))

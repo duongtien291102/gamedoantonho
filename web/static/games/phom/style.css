@@ -1,0 +1,195 @@
+.mode-pill.active {
+  background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
+  color: #1c1004;
+  border-color: #fde047;
+  font-weight: 800;
+}
+
+.modal-backdrop {
+  background: rgba(10, 6, 4, 0.8);
+  backdrop-filter: blur(6px);
+}
+
+.phom-table {
+  position: relative;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(16, 102, 74, 0.96) 0%, rgba(11, 59, 46, 0.98) 54%, rgba(6, 34, 26, 1) 100%);
+  border: 2px solid rgba(234, 179, 8, 0.45);
+  box-shadow:
+    inset 0 0 0 1px rgba(254, 240, 138, 0.14),
+    inset 0 24px 60px rgba(0, 0, 0, 0.35),
+    0 20px 44px rgba(0, 0, 0, 0.48);
+}
+
+.seat-panel {
+  background: rgba(16, 12, 10, 0.54);
+  border: 1px solid rgba(234, 179, 8, 0.28);
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.seat-panel.active-turn {
+  background: rgba(34, 24, 16, 0.84);
+  border-color: rgba(250, 204, 21, 0.94);
+  box-shadow:
+    0 0 0 1px rgba(250, 204, 21, 0.42),
+    0 0 24px rgba(250, 204, 21, 0.24);
+}
+
+.seat-panel.winner-seat {
+  background: rgba(6, 62, 46, 0.84);
+  border-color: rgba(52, 211, 153, 0.95);
+  box-shadow:
+    0 0 0 1.5px rgba(52, 211, 153, 0.5),
+    0 0 28px rgba(52, 211, 153, 0.32);
+}
+
+.seat-panel.mom-seat {
+  border-color: rgba(244, 63, 94, 0.65);
+  background: rgba(48, 12, 20, 0.6);
+}
+
+.human-seat {
+  background: rgba(18, 12, 9, 0.64);
+  border-color: rgba(234, 179, 8, 0.42);
+}
+
+.center-arena {
+  background: linear-gradient(135deg, rgba(10, 24, 19, 0.72) 0%, rgba(28, 19, 11, 0.68) 100%);
+  border: 1px solid rgba(234, 179, 8, 0.38);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.42);
+}
+
+/* Nọc stack depth */
+.noc-pile .noc-shadow-1 {
+  position: absolute;
+  inset: 0;
+  transform: translate(3px, 3px);
+  border-radius: 6px;
+  background: rgba(4, 25, 19, 0.9);
+  border: 1px solid rgba(234, 179, 8, 0.3);
+}
+
+.noc-pile .noc-shadow-2 {
+  position: absolute;
+  inset: 0;
+  transform: translate(6px, 6px);
+  border-radius: 6px;
+  background: rgba(2, 16, 12, 0.85);
+  border: 1px solid rgba(234, 179, 8, 0.18);
+}
+
+/* Highlighted eat button when ăn bài is available */
+.eat-btn-glow {
+  background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+  color: #052e16;
+  border: 1px solid #a7f3d0;
+  box-shadow: 0 0 18px rgba(52, 211, 153, 0.55);
+  animation: phomPulseGlow 1.3s ease-in-out infinite;
+}
+
+.eat-btn-glow:hover {
+  filter: brightness(1.08);
+}
+
+@keyframes phomPulseGlow {
+  0%, 100% { box-shadow: 0 0 12px rgba(52, 211, 153, 0.45); }
+  50% { box-shadow: 0 0 24px rgba(52, 211, 153, 0.85); }
+}
+
+/* Highlight card that is part of a detected Phỏm */
+.playing-card.phom-card-hl {
+  box-shadow:
+    0 0 0 2px #34d399,
+    0 8px 18px rgba(16, 185, 129, 0.32);
+}
+
+.playing-card.phom-card-hl.card-svg-selected {
+  box-shadow:
+    0 0 0 2px #facc15,
+    0 14px 24px rgba(250, 204, 21, 0.4);
+}
+
+/* Locked eaten card indicator */
+.playing-card.eaten-card-hl {
+  box-shadow:
+    0 0 0 2px #facc15,
+    0 8px 18px rgba(250, 204, 21, 0.35);
+}
+
+/* Sendable card in Turn 4 Gửi bài phase */
+.playing-card.sendable-card-hl {
+  box-shadow:
+    0 0 0 2px #38bdf8,
+    0 10px 20px rgba(56, 189, 248, 0.4);
+}
+
+/* Highlight previous discard when eatable */
+.prev-discard-box.eatable-hl {
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 2px #34d399,
+    0 0 20px rgba(52, 211, 153, 0.5);
+  animation: phomPulseGlow 1.3s ease-in-out infinite;
+}
+
+/* Generous spacing so overlapping SVG cards never clip when lifted */
+#humanCardsRow.card-overlap {
+  padding-top: 22px;
+  padding-bottom: 14px;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+#humanCardsRow.card-overlap > .playing-card {
+  margin-left: -22px;
+}
+
+#humanCardsRow.card-overlap > .playing-card:first-child {
+  margin-left: 0;
+}
+
+@media (max-width: 640px) {
+  #humanCardsRow.card-overlap > .playing-card {
+    margin-left: -28px;
+  }
+}
+
+/* Mini overlap for laid Phỏm groups */
+.phom-group-mini {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: rgba(6, 78, 59, 0.55);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+}
+
+.phom-group-mini > .playing-card {
+  margin-left: -22px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.phom-group-mini > .playing-card:first-child {
+  margin-left: 0;
+}
+
+.log-entry {
+  border-left: 2px solid rgba(234, 179, 8, 0.45);
+  padding-left: 8px;
+}
+
+.log-entry.win {
+  border-left-color: #34d399;
+}
+
+.log-entry.eat {
+  border-left-color: #38bdf8;
+}
+
+.log-entry.warn {
+  border-left-color: #fb7185;
+}
+
+.log-entry.u {
+  border-left-color: #facc15;
+}

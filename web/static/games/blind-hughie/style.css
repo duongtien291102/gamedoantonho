@@ -67,3 +67,15 @@
   background: rgba(16, 185, 129, 0.28);
   transform: scale(1.04);
 }
+
+@media (max-width: 640px) {
+  .blind-tile-btn {
+    min-width: 40px;
+    min-height: 44px;
+    padding: 2px;
+  }
+  .end-drop-btn {
+    min-height: 40px;
+    padding: 8px 12px;
+  }
+}

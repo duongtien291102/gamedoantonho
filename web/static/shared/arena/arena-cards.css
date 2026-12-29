@@ -574,11 +574,24 @@
 
   .tl-table .trick-arena,
   .tlmb-table .trick-arena,
-  .sam-table .trick-arena {
-    min-height: 70px !important;
-    padding-top: 6px !important;
-    transform: scale(0.76);
-    transform-origin: center center;
+  .sam-table .trick-arena,
+  .tl-table > div:nth-child(2),
+  .sam-table > div:nth-child(2) {
+    min-height: 62px !important;
+    padding-top: 2px !important;
+    padding-bottom: 4px !important;
+    transform: scale(0.66) !important;
+    transform-origin: center center !important;
+  }
+
+  .tl-table .seat-panel.passed-seat::after,
+  .tlmb-table #botSeatsGrid .seat-panel.passed-seat::after,
+  .sam-table .seat-panel.passed-seat::after {
+    top: auto !important;
+    bottom: -14px !important;
+    transform: translateX(-50%) rotate(0deg) !important;
+    font-size: 8px !important;
+    padding: 1px 4px !important;
   }
 
   .sam-table #samPhaseBar {
@@ -668,9 +681,9 @@ body .game-felt:is(.tl-table,.sam-table) #humanSeatPanel > div:last-child {
   position: relative;
   z-index: 8;
 }
-body .game-felt:is(.tl-table,.tlmb-table,.sam-table) :is(#playBtn,#passBtn,#clearBtn,#hvArenaSortBtn) {
+body .game-felt:is(.tl-table,.tlmb-table,.sam-table) :is(#playBtn,#passBtn,#clearBtn) {
   box-shadow: none !important;
-  border-radius: 8px !important;
+  border-radius: 9999px !important;
 }
 body .game-felt:is(.tl-table,.tlmb-table,.sam-table) #playBtn {
   background: #f3cf84 !important;

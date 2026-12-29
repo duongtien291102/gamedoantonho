@@ -69,3 +69,24 @@
     filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.95));
   }
 }
+
+@media (max-width: 640px) {
+  .grid-cols-7 {
+    grid-template-columns: repeat(7, minmax(46px, 1fr)) !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 6px;
+  }
+  .freecell-col,
+  .foundation-box {
+    min-width: 46px;
+    min-height: 44px;
+  }
+  .tableau-tile-btn {
+    min-width: 40px;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}

@@ -62,3 +62,16 @@
   align-items: center;
   justify-content: center;
 }
+
+@media (max-width: 640px) {
+  .grid-slot-btn {
+    min-width: 44px;
+    min-height: 44px;
+    width: 100%;
+    padding: 3px;
+  }
+  .grid-cols-7 {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+}

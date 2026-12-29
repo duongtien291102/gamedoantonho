@@ -175,3 +175,21 @@
   border-color: #fecaca;
   color: #ffffff;
 }
+
+@media (max-width: 640px) {
+  .qw-row {
+    grid-template-columns: repeat(11, minmax(36px, 1fr)) 36px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 8px;
+  }
+  .qw-cell {
+    min-width: 36px;
+    height: 40px;
+    font-size: 13px;
+  }
+  .qw-lock-badge {
+    width: 36px;
+    height: 40px;
+  }
+}

@@ -148,16 +148,22 @@
 }
 
 @media (max-width: 640px) {
-  .mini-cell {
-    min-width: 30px;
-    min-height: 30px;
-  }
-  .mini-board {
-    padding: 3px;
-    gap: 2px;
-  }
-  .macro-board {
+  .meta-board {
     gap: 4px;
     padding: 4px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    aspect-ratio: auto;
+  }
+  .mini-board {
+    padding: 2px;
+    gap: 2px;
+    min-width: 103px;
+  }
+  .mini-cell {
+    min-width: 32px;
+    min-height: 32px;
+    font-size: 0.95rem;
+    border-radius: 4px;
   }
 }

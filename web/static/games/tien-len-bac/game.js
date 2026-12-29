@@ -29,6 +29,8 @@ const state = {
   players: [], // { id, name, isHuman, hand, passed, finished, thoi2 }
   turn: 0,
   currentTrick: null, // { owner, combo, cards }
+  trickHistory: [], // array of { cards, rot, dx, dy } for stacked visual pile
+  showingFaceDown: false,
   isFirstPlayOfRound: false,
   mustInclude3S: false,
   lastWinnerId: null,
@@ -618,17 +620,32 @@ function renderBotSeats() {
 }
 
 function renderTrickArea() {
-  if (!state.currentTrick) {
+  if (state.showingFaceDown) {
+    dom.trickCardsArea.innerHTML = `<div class="trick-facedown-pile" title="Lượt đã kết thúc — úp bài">
+      <img src="/assets/cards/BACK.svg" alt="" />
+      <img src="/assets/cards/BACK.svg" alt="" />
+      <img src="/assets/cards/BACK.svg" alt="" />
+    </div>`;
+    dom.trickOwnerLabel.textContent = "Đã úp bài — vòng mới sắp bắt đầu";
+  } else if (!state.currentTrick) {
     dom.trickCardsArea.innerHTML = `<div class="text-xs text-emerald-100/55 border border-dashed border-gold/30 rounded-xl px-5 py-7 text-center">
       ${state.mustInclude3S ? "Lượt đầu tiên: cần đánh bộ có lá 3♠" : "Vòng mới — Đánh tự do"}
     </div>`;
     dom.trickOwnerLabel.textContent = "Người đánh gần nhất: --";
   } else {
     const owner = state.players[state.currentTrick.owner];
-    const cardsHtml = state.currentTrick.cards
-      .map((c) => renderCardHtml(c, { size: "md" }))
+    const layers = state.trickHistory.slice(-4);
+    const layersHtml = layers
+      .map((entry, idx) => {
+        const isTop = idx === layers.length - 1;
+        const dim = isTop ? "" : "opacity: 0.72; filter: brightness(0.76);";
+        const cardsHtml = entry.cards.map((c) => renderCardHtml(c, { size: "md" })).join("");
+        return `<div class="trick-stack-layer ${isTop ? "is-top" : ""}" style="--toss-rot:${entry.rot}deg; transform:translate(${entry.dx}px, ${entry.dy}px) rotate(${entry.rot}deg); z-index:${idx + 1}; ${dim}">
+          <div class="card-overlap justify-center">${cardsHtml}</div>
+        </div>`;
+      })
       .join("");
-    dom.trickCardsArea.innerHTML = `<div class="card-overlap justify-center pt-2 pb-1">${cardsHtml}</div>`;
+    dom.trickCardsArea.innerHTML = `<div class="trick-stack">${layersHtml}</div>`;
     dom.trickOwnerLabel.textContent = `Người đánh gần nhất: ${owner ? owner.name : "--"} (${comboDisplayName(state.currentTrick.combo)})`;
   }
 
@@ -637,7 +654,7 @@ function renderTrickArea() {
   renderRequiredIndicator();
 }
 
-function renderHumanHand() {
+function updateHumanSeatHeader() {
   const human = state.players[0];
   if (!human) return;
   const isMyTurn = !state.roundOver && state.turn === 0 && !state.busy;
@@ -664,34 +681,20 @@ function renderHumanHand() {
     dom.humanTurnBadge.className = "status-pill status-wait";
     dom.humanTurnBadge.textContent = "Chờ";
   }
+}
 
-  dom.humanHand.innerHTML = human.hand
-    .map((card) => {
-      const selected = state.selectedIds.has(card.id);
-      return `<div class="hand-card-slot" data-card-id="${card.id}">${renderCardHtml(card, {
-        size: "lg",
-        selected,
-        playable: !state.roundOver,
-      })}</div>`;
-    })
-    .join("");
+function updateSelectionUI() {
+  const human = state.players[0];
+  if (!human) return;
 
-  // Bind clicks on card slots
   dom.humanHand.querySelectorAll(".hand-card-slot").forEach((slot) => {
-    slot.addEventListener("click", () => {
-      if (state.roundOver) return;
-      const id = Number(slot.dataset.cardId);
-      if (state.selectedIds.has(id)) state.selectedIds.delete(id);
-      else state.selectedIds.add(id);
-      haptic(8);
-      dom.actionErrorText.textContent = "";
-      dom.actionErrorText.className = "text-[11px] sm:text-xs text-center text-emerald-100/80 min-h-[18px]";
-      renderHumanHand();
-      updateActionButtons();
-    });
+    const id = Number(slot.dataset.cardId);
+    const cardEl = slot.querySelector(".playing-card");
+    if (cardEl) {
+      cardEl.classList.toggle("card-svg-selected", state.selectedIds.has(id));
+    }
   });
 
-  // Update selection badge
   const selectedCards = human.hand.filter((c) => state.selectedIds.has(c.id));
   if (selectedCards.length === 0) {
     dom.selectionBadge.textContent = "Chưa chọn lá nào";
@@ -709,6 +712,86 @@ function renderHumanHand() {
         "px-2.5 py-1 rounded-full bg-rose-500/15 border border-rose-400/50 text-[11px] font-bold text-rose-300";
     }
   }
+  updateActionButtons();
+}
+
+function renderHumanHand() {
+  const human = state.players[0];
+  if (!human) return;
+  updateHumanSeatHeader();
+
+  dom.humanHand.innerHTML = human.hand
+    .map((card) => {
+      const selected = state.selectedIds.has(card.id);
+      return `<div class="hand-card-slot" data-card-id="${card.id}">${renderCardHtml(card, {
+        size: "lg",
+        selected,
+        playable: !state.roundOver,
+      })}</div>`;
+    })
+    .join("");
+
+  // Zero-flicker tap/click select + Swipe-Up-to-Play gesture
+  dom.humanHand.querySelectorAll(".hand-card-slot").forEach((slot) => {
+    let startY = 0;
+    let dragging = false;
+    let moved = false;
+    const cardId = Number(slot.dataset.cardId);
+
+    const onDown = (e) => {
+      if (state.roundOver || e.button > 0) return;
+      startY = e.clientY;
+      dragging = true;
+      moved = false;
+      slot.setPointerCapture?.(e.pointerId);
+    };
+
+    const onMove = (e) => {
+      if (!dragging) return;
+      const dy = e.clientY - startY;
+      if (dy < -8) {
+        moved = true;
+        slot.classList.add("is-dragging");
+        const clamped = Math.max(dy, -90);
+        slot.style.transform = `translateY(${clamped}px)`;
+      }
+    };
+
+    const onUp = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      const dy = e.clientY - startY;
+      slot.classList.remove("is-dragging");
+      slot.style.transform = "";
+
+      if (dy <= -48 && !state.roundOver && state.turn === 0 && !state.busy) {
+        // Swipe UP >= 48px plays immediately (keeps multi-selection if this card is part of it)
+        if (!state.selectedIds.has(cardId)) {
+          state.selectedIds.clear();
+          state.selectedIds.add(cardId);
+        }
+        updateSelectionUI();
+        dom.playBtn.click();
+        return;
+      }
+
+      if (!moved && !state.roundOver) {
+        if (state.selectedIds.has(cardId)) state.selectedIds.delete(cardId);
+        else state.selectedIds.add(cardId);
+        haptic(8);
+        dom.actionErrorText.textContent = "";
+        dom.actionErrorText.className = "text-[11px] sm:text-xs text-center text-emerald-100/80 min-h-[18px]";
+        updateSelectionUI();
+      }
+    };
+
+    slot.addEventListener("pointerdown", onDown);
+    slot.addEventListener("pointermove", onMove);
+    slot.addEventListener("pointerup", onUp);
+    slot.addEventListener("pointercancel", onUp);
+  });
+
+  updateSelectionUI();
 }
 
 function updateActionButtons() {
@@ -760,6 +843,8 @@ function startRound(isFullReset = false) {
   state.roundOver = false;
   state.busy = false;
   state.currentTrick = null;
+  state.trickHistory = [];
+  state.showingFaceDown = false;
   state.selectedIds.clear();
 
   const deck = shuffleCards(createDeck());
@@ -822,13 +907,25 @@ function nextActivePlayerFrom(startId) {
 }
 
 function resetTrickTo(newLeaderId) {
+  const hadTrick = state.trickHistory.length > 0;
   state.currentTrick = null;
+  state.trickHistory = [];
+  state.showingFaceDown = hadTrick;
   for (const p of state.players) p.passed = false;
   state.turn = newLeaderId;
   const leader = state.players[newLeaderId];
   dom.statusHeadline.textContent = `${leader.name} nắm cái (vòng mới)`;
-  dom.statusSubtext.textContent = "Mọi người đã bỏ lượt — được đánh tự do.";
+  dom.statusSubtext.textContent = "Mọi người đã bỏ lượt — úp bài, bắt đầu vòng mới.";
   addLog(`Vòng mới: ${leader.name} đánh tự do.`, "normal");
+
+  if (hadTrick) {
+    setTimeout(() => {
+      if (state.showingFaceDown && !state.currentTrick) {
+        state.showingFaceDown = false;
+        renderTrickArea();
+      }
+    }, 950);
+  }
 
   // Deadlock guard: if leader literally only holds 2(s), declare thối 2
   if (leader.hand.length > 0 && leader.hand.every((c) => c.rank === 2)) {
@@ -856,6 +953,12 @@ function executePlay(playerId, combo) {
   // Remove cards from hand
   const usedIds = new Set(combo.cards.map((c) => c.id));
   player.hand = player.hand.filter((c) => !usedIds.has(c.id));
+
+  state.showingFaceDown = false;
+  const rot = Math.round((Math.random() * 14 - 7) * 10) / 10;
+  const dx = Math.round(Math.random() * 18 - 9);
+  const dy = Math.round(Math.random() * 10 - 5);
+  state.trickHistory.push({ cards: combo.cards, rot, dx, dy });
 
   state.currentTrick = {
     owner: playerId,
@@ -893,7 +996,16 @@ function executePlay(playerId, combo) {
     state.turn = nextId;
   }
 
-  renderAll();
+  // Only re-render human hand when human ACTUALLY played cards (prevents flickering on bot turns)
+  if (playerId === 0) {
+    renderAll();
+  } else {
+    updateStatsStrip();
+    renderBotSeats();
+    renderTrickArea();
+    updateHumanSeatHeader();
+    updateActionButtons();
+  }
   if (state.turn === 0) {
     setActionError("Đến lượt bạn!", false);
   } else {
@@ -915,7 +1027,11 @@ function executePass(playerId) {
     state.turn = nextActivePlayerFrom(playerId);
   }
 
-  renderAll();
+  updateStatsStrip();
+  renderBotSeats();
+  renderTrickArea();
+  updateHumanSeatHeader();
+  updateActionButtons();
   if (state.turn === 0) {
     setActionError(state.currentTrick ? "Đến lượt bạn! Chọn bài chặn hoặc bỏ lượt." : "Vòng mới — Đánh tự do!", false);
   } else {

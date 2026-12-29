@@ -41,7 +41,7 @@ const els = {
   okRulesBtn: document.getElementById("okRulesBtn"),
 };
 
-let gameMode = "pvp"; // "pvp" | "bot" | "online"
+let gameMode = "bot"; // "pvp" | "bot" | "online"
 let state = createInitialState();
 let botTimerId = null;
 let isBotThinking = false;

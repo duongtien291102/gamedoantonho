@@ -43,7 +43,7 @@ if (logoutBtn) {
   logoutBtn.addEventListener("click", () => logout());
 }
 
-let mode = "pvp"; // "pvp" | "bot" | "online"
+let mode = "bot"; // "pvp" | "bot" | "online"
 let state = createGameState();
 let botThinking = false;
 let botTimer = null;

@@ -48,7 +48,7 @@ const els = {
   confirmRulesBtn: document.getElementById("confirmRulesBtn"),
 };
 
-let mode = "pvp"; // "pvp" | "bot" | "online"
+let mode = "bot"; // "pvp" | "bot" | "online"
 let state = createInitialState();
 let botTimer = null;
 

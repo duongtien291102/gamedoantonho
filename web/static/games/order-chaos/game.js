@@ -52,7 +52,7 @@ const els = {
 };
 
 let gameState = createInitialState();
-let gameMode = "pvp"; // "pvp" | "bot" | "online"
+let gameMode = "bot"; // "pvp" | "bot" | "online"
 let humanRoleInBot = ROLES.ORDER; // ROLES.ORDER | ROLES.CHAOS
 let selectedSymbol = SYMBOLS.X;
 let botTimer = null;

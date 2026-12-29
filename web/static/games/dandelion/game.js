@@ -67,7 +67,7 @@ const els = {
 };
 
 let state = createInitialState();
-let mode = "pvp"; // "pvp" | "bot" | "online"
+let mode = "bot"; // "pvp" | "bot" | "online"
 let humanSide = "dandelion"; // "dandelion" | "wind" (when mode === "bot")
 let hoveredWindDir = null;
 let botTimer = null;

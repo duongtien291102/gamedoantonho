@@ -7,6 +7,25 @@ const gameStatsSelect = document.getElementById("gameStatsSelect");
 const gameStatsBody = document.getElementById("gameStatsBody");
 
 const AVATARS = ["/assets/avatar-2.jpg", "/assets/avatar-3.jpg", "/assets/avatar-default.jpg"];
+const gameNameMap = new Map();
+
+async function loadGameOptions() {
+  if (!gameStatsSelect) return;
+  try {
+    const { games } = await apiRequest("/api/games");
+    const playable = (games || []).filter((g) => g.id && g.id !== "wheel");
+    playable.sort((a, b) => String(a.name || a.id).localeCompare(String(b.name || b.id), "vi"));
+    for (const g of playable) {
+      gameNameMap.set(g.id, g.name || g.id);
+    }
+    const current = gameStatsSelect.value;
+    gameStatsSelect.innerHTML = [
+      `<option value="">Tất cả game (${playable.length})</option>`,
+      ...playable.map((g) => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.name || g.id)}</option>`),
+    ].join("");
+    if (current && gameNameMap.has(current)) gameStatsSelect.value = current;
+  } catch (_) {}
+}
 
 function podiumCard(entry, rank, style) {
   if (!entry) return `<div></div>`;
@@ -26,6 +45,7 @@ async function init() {
   const me = await mountVipShell("leaderboard");
   if (!me) return;
 
+  loadGameOptions();
   const { leaderboard } = await apiRequest("/api/leaderboard");
   const list = leaderboard || [];
 
@@ -95,7 +115,7 @@ async function loadGameStats(gameId = "") {
           <tr>
             <td class="py-2.5 pr-3 font-mono text-dark-on-surface-variant">${String(i + 1).padStart(2, "0")}</td>
             <td class="py-2.5 pr-3 font-bold">${escapeHtml(r.username)}</td>
-            <td class="py-2.5 pr-3 text-xs text-gold font-mono">${escapeHtml(r.gameId)}</td>
+            <td class="py-2.5 pr-3 text-xs text-gold font-mono">${escapeHtml(gameNameMap.get(r.gameId) || r.gameId)}</td>
             <td class="py-2.5 pr-3 text-right font-mono font-bold text-dark-secondary">${r.wins || 0}</td>
             <td class="py-2.5 pr-3 text-right font-mono text-rose-300">${r.losses || 0}</td>
             <td class="py-2.5 pr-3 text-right font-mono text-dark-on-surface-variant">${r.draws || 0}</td>

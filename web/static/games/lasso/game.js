@@ -74,7 +74,7 @@ const confirmRulesBtn = document.getElementById("confirmRulesBtn");
 
 // Game State
 let state = createInitialState();
-let gameMode = "pvp"; // "pvp" | "bot" | "online"
+let gameMode = "bot"; // "pvp" | "bot" | "online"
 let botDifficulty = "hard"; // "easy" | "hard"
 let selectedStartId = null;
 let legalStartIds = new Set();

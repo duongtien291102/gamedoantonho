@@ -103,6 +103,8 @@ const state = {
   currentCombo: null, // evaluated combo object
   currentCards: [],
   currentOwnerIdx: -1,
+  trickHistory: [], // { cards, rot, dx, dy } for stacked visual pile
+  showingFaceDown: false,
   passedSet: new Set(),
   finishOrder: [],
   selectedIds: new Set(),
@@ -647,6 +649,8 @@ function startNewRound() {
   state.currentCombo = null;
   state.currentCards = [];
   state.currentOwnerIdx = -1;
+  state.trickHistory = [];
+  state.showingFaceDown = false;
   state.passedSet.clear();
   state.finishOrder = [];
   state.selectedIds.clear();
@@ -707,9 +711,14 @@ function applyPlay(playerIdx, cards, combo, isChop, chopLabel) {
   player.hand = player.hand.filter((c) => !cardIdSet.has(c.id));
 
   state.firstPlayOfGame = false;
+  state.showingFaceDown = false;
   state.currentCombo = combo;
   state.currentCards = sortTlCards(cards);
   state.currentOwnerIdx = playerIdx;
+  const rot = Math.round((Math.random() * 14 - 7) * 10) / 10;
+  const dx = Math.round(Math.random() * 18 - 9);
+  const dy = Math.round(Math.random() * 10 - 5);
+  state.trickHistory.push({ cards: state.currentCards, rot, dx, dy });
 
   // Chopping resets passes only? In standard TLMN, active players continue; here keep passed players out except owner unless it's a chop
   if (isChop) {
@@ -779,7 +788,14 @@ function applyPlay(playerIdx, cards, combo, isChop, chopLabel) {
     state.turnIdx = next;
   }
 
-  renderAll();
+  if (playerIdx === 0) {
+    renderAll();
+  } else {
+    renderStats();
+    renderBotSeats();
+    renderCenterArena();
+    updateHumanHeaderAndButtons();
+  }
   maybeScheduleBotTurn();
 }
 
@@ -823,14 +839,20 @@ function applyPass(playerIdx) {
     }
   }
 
-  renderAll();
+  renderStats();
+  renderBotSeats();
+  renderCenterArena();
+  updateHumanHeaderAndButtons();
   maybeScheduleBotTurn();
 }
 
 function resetTrick(leaderIdx) {
+  const hadTrick = state.trickHistory.length > 0;
   state.currentCombo = null;
   state.currentCards = [];
   state.currentOwnerIdx = -1;
+  state.trickHistory = [];
+  state.showingFaceDown = hadTrick;
   state.passedSet.clear();
   state.turnIdx = leaderIdx;
   for (const p of state.players) {
@@ -838,6 +860,14 @@ function resetTrick(leaderIdx) {
       p.lastAction = "Chờ";
       p.lastKind = "wait";
     }
+  }
+  if (hadTrick) {
+    setTimeout(() => {
+      if (state.showingFaceDown && !state.currentCombo) {
+        state.showingFaceDown = false;
+        renderCenterArena();
+      }
+    }, 950);
   }
   if (leaderIdx >= 0) {
     addLog(`↺ Vòng mới — ${state.players[leaderIdx].name} được đi trước tự do.`, "info");
@@ -989,7 +1019,7 @@ function toggleCardSelection(cardId) {
   }
   playSfx("click");
   haptic(8);
-  renderPlayerHandAndActions();
+  updateSelectionUI();
 }
 
 function getSelectedCards() {
@@ -1155,15 +1185,27 @@ function renderCenterArena() {
     els.statusSubtext.textContent = "Nhấn \"Ván tiếp theo\" để chia bài mới.";
   }
 
-  if (state.currentCombo && state.currentCards.length > 0) {
+  if (state.showingFaceDown) {
+    els.currentComboBadge.textContent = "Úp bài — vòng mới";
+    els.centerCardsArea.innerHTML = `<div class="trick-facedown-pile" title="Lượt đã kết thúc — úp bài">
+      <img src="/assets/cards/BACK.svg" alt="" />
+      <img src="/assets/cards/BACK.svg" alt="" />
+      <img src="/assets/cards/BACK.svg" alt="" />
+    </div>`;
+  } else if (state.currentCombo && state.currentCards.length > 0) {
     els.currentComboBadge.textContent = comboDisplayName(state.currentCombo);
-    els.centerCardsArea.innerHTML = `
-      <div class="card-overlap center-cards-overlap justify-center">
-        ${state.currentCards
-          .map((c) => renderCardHtml(c, { size: "md" }))
-          .join("")}
-      </div>
-    `;
+    const layers = state.trickHistory.slice(-4);
+    const layersHtml = layers
+      .map((entry, idx) => {
+        const isTop = idx === layers.length - 1;
+        const dim = isTop ? "" : "opacity: 0.72; filter: brightness(0.76);";
+        const cardsHtml = entry.cards.map((c) => renderCardHtml(c, { size: "md" })).join("");
+        return `<div class="trick-stack-layer ${isTop ? "is-top" : ""}" style="--toss-rot:${entry.rot}deg; transform:translate(${entry.dx}px, ${entry.dy}px) rotate(${entry.rot}deg); z-index:${idx + 1}; ${dim}">
+          <div class="card-overlap center-cards-overlap justify-center">${cardsHtml}</div>
+        </div>`;
+      })
+      .join("");
+    els.centerCardsArea.innerHTML = `<div class="trick-stack">${layersHtml}</div>`;
   } else {
     els.currentComboBadge.textContent = "Vòng mới — tự do";
     els.centerCardsArea.innerHTML = `<span class="text-xs text-emerald-100/75 italic text-center">${
@@ -1174,7 +1216,7 @@ function renderCenterArena() {
   }
 }
 
-function renderPlayerHandAndActions() {
+function updateHumanHeaderAndButtons() {
   const human = state.players[0];
   if (!human) return;
   const isHumanTurn = state.phase === "playing" && state.turnIdx === 0;
@@ -1204,31 +1246,19 @@ function renderPlayerHandAndActions() {
   els.humanStatusBadge.textContent = sText;
   els.humanStatusBadge.className = `status-pill ${statusPillClass(sKind)}`;
 
-  // Render hand
-  if (human.hand.length === 0) {
-    els.humanHandRow.innerHTML = `<span class="text-xs text-emerald-300 font-bold py-6">Bạn đã hết bài!</span>`;
-  } else {
-    els.humanHandRow.innerHTML = human.hand
-      .map((c) => {
-        const selected = state.selectedIds.has(c.id);
-        return renderCardHtml(c, {
-          size: "md",
-          selected,
-          playable: isHumanTurn,
-          extraClass: `js-tl-card`,
-        }).replace("<div ", `<div data-card-id="${c.id}" `);
-      })
-      .join("");
+  updateSelectionUI();
+}
 
-    els.humanHandRow.querySelectorAll(".js-tl-card").forEach((node) => {
-      node.addEventListener("click", () => {
-        const id = Number(node.getAttribute("data-card-id"));
-        toggleCardSelection(id);
-      });
-    });
-  }
+function updateSelectionUI() {
+  const human = state.players[0];
+  if (!human) return;
+  const isHumanTurn = state.phase === "playing" && state.turnIdx === 0;
 
-  // Selection status & buttons
+  els.humanHandRow.querySelectorAll(".js-tl-card").forEach((node) => {
+    const id = Number(node.getAttribute("data-card-id"));
+    node.classList.toggle("card-svg-selected", state.selectedIds.has(id));
+  });
+
   const selectedCards = getSelectedCards();
   if (selectedCards.length === 0) {
     els.selectionBadge.textContent = "Chưa chọn lá nào";
@@ -1262,12 +1292,80 @@ function renderPlayerHandAndActions() {
         ? `Chờ ${state.players[state.turnIdx]?.name || "đối thủ"} đánh bài...`
         : "Ván đấu đã kết thúc.";
   } else if (state.firstPlayOfGame) {
-    els.actionHintText.textContent = "Bạn giữ 3♠ — hãy chọn bộ có lá 3♠ (hoặc bấm Gợi ý).";
-  } else if (!state.currentCombo) {
-    els.actionHintText.textContent = "Bạn được đi trước tự do — chọn bộ bài muốn đánh.";
+    els.actionHintText.textContent = "Bạn giữ 3♠ — chọn bộ có lá 3♠ rồi vuốt lên hoặc bấm Đánh bài.";
   } else {
-    els.actionHintText.textContent = `Chọn bộ mạnh hơn ${comboDisplayName(state.currentCombo)}, Gợi ý, hoặc Bỏ lượt.`;
+    els.actionHintText.textContent = "Chạm bài để chọn sáng, hoặc giữ vuốt lên để đánh ngay!";
   }
+}
+
+function renderPlayerHandAndActions() {
+  const human = state.players[0];
+  if (!human) return;
+  const isHumanTurn = state.phase === "playing" && state.turnIdx === 0;
+
+  if (human.hand.length === 0) {
+    els.humanHandRow.innerHTML = `<span class="text-xs text-emerald-300 font-bold py-6">Bạn đã hết bài!</span>`;
+  } else {
+    els.humanHandRow.innerHTML = human.hand
+      .map((c) => {
+        const selected = state.selectedIds.has(c.id);
+        return renderCardHtml(c, {
+          size: "md",
+          selected,
+          playable: isHumanTurn || state.phase === "playing",
+          extraClass: `js-tl-card`,
+        }).replace("<div ", `<div data-card-id="${c.id}" `);
+      })
+      .join("");
+
+    els.humanHandRow.querySelectorAll(".js-tl-card").forEach((node) => {
+      let startY = 0;
+      let dragging = false;
+      let moved = false;
+      const cardId = Number(node.getAttribute("data-card-id"));
+
+      node.addEventListener("pointerdown", (e) => {
+        if (state.phase !== "playing" || e.button > 0) return;
+        startY = e.clientY;
+        dragging = true;
+        moved = false;
+        node.setPointerCapture?.(e.pointerId);
+      });
+      node.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const dy = e.clientY - startY;
+        if (dy < -8) {
+          moved = true;
+          node.style.transition = "none";
+          node.style.transform = `translateY(${Math.max(dy, -90)}px)`;
+          node.style.zIndex = "60";
+        }
+      });
+      const finish = (e) => {
+        if (!dragging) return;
+        dragging = false;
+        const dy = e.clientY - startY;
+        node.style.transition = "";
+        node.style.transform = "";
+        node.style.zIndex = "";
+
+        if (dy <= -48 && state.phase === "playing" && state.turnIdx === 0) {
+          if (!state.selectedIds.has(cardId)) {
+            state.selectedIds.clear();
+            state.selectedIds.add(cardId);
+          }
+          updateSelectionUI();
+          onPlayClicked();
+          return;
+        }
+        if (!moved) toggleCardSelection(cardId);
+      };
+      node.addEventListener("pointerup", finish);
+      node.addEventListener("pointercancel", finish);
+    });
+  }
+
+  updateHumanHeaderAndButtons();
 }
 
 function renderStats() {

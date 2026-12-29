@@ -116,6 +116,8 @@ const state = {
   leadPlayer: 0,
   lastWinner: 0,
   currentTrick: null, // { owner, cards, combo }
+  trickHistory: [],
+  showingFaceDown: false,
   passed: new Set(),
   samCaller: -1,
   samTimerId: null,
@@ -609,7 +611,12 @@ function playCards(playerIdx, cards, combo) {
 
   removeCardsFromHand(player, cards);
   player.playedCount += cards.length;
+  state.showingFaceDown = false;
   state.currentTrick = { owner: playerIdx, cards, combo };
+  const rot = Math.round((Math.random() * 14 - 7) * 10) / 10;
+  const dx = Math.round(Math.random() * 18 - 9);
+  const dy = Math.round(Math.random() * 10 - 5);
+  state.trickHistory.push({ cards, rot, dx, dy });
   state.selectedIds.clear();
 
   addLog(`${player.name} đánh ${comboLabel(combo)} (${cards.map(cardText).join(" ")})`);
@@ -650,14 +657,25 @@ function advanceTurnAfterAction(lastIdx) {
   // If everyone else passed and control returns to trick owner -> new trick!
   if (state.currentTrick && nextIdx === state.currentTrick.owner) {
     const owner = state.currentTrick.owner;
+    const hadTrick = state.trickHistory.length > 0;
     state.currentTrick = null;
+    state.trickHistory = [];
+    state.showingFaceDown = hadTrick;
     state.passed.clear();
     state.turn = owner;
     state.leadPlayer = owner;
     setStatus(
       `Vòng mới — ${state.players[owner].name} đi trước`,
-      owner === 0 ? "Tất cả đã bỏ lượt. Bạn được đánh bộ mới tùy ý." : `${state.players[owner].name} thắng vòng và đánh tiếp.`
+      owner === 0 ? "Tất cả đã bỏ lượt. Úp bài, bắt đầu vòng mới." : `${state.players[owner].name} thắng vòng và đánh tiếp.`
     );
+    if (hadTrick) {
+      setTimeout(() => {
+        if (state.showingFaceDown && !state.currentTrick) {
+          state.showingFaceDown = false;
+          renderCenter();
+        }
+      }, 950);
+    }
   } else {
     state.turn = nextIdx;
     const p = state.players[nextIdx];
@@ -671,7 +689,14 @@ function advanceTurnAfterAction(lastIdx) {
     );
   }
 
-  renderAll();
+  if (lastIdx === 0) {
+    renderAll();
+  } else {
+    renderStats();
+    renderBots();
+    renderCenter();
+    updateHumanSelectionUI();
+  }
   if (state.phase === "playing" && !state.players[state.turn].isHuman) {
     scheduleBotTurn();
   }
@@ -899,6 +924,16 @@ function renderCenter() {
     els.samCallerBadge.textContent = `🔥 ${state.players[state.samCaller].name} BÁO SÂM`;
   }
 
+  if (state.showingFaceDown) {
+    els.tableComboBadge.textContent = "Úp bài — vòng mới";
+    els.centerCardsRow.innerHTML = `<div class="trick-facedown-pile" title="Lượt đã kết thúc — úp bài">
+      <img src="/assets/cards/BACK.svg" alt="" />
+      <img src="/assets/cards/BACK.svg" alt="" />
+      <img src="/assets/cards/BACK.svg" alt="" />
+    </div>`;
+    return;
+  }
+
   if (!state.currentTrick) {
     els.tableComboBadge.textContent = "Chưa có bài trên bàn";
     els.centerCardsRow.innerHTML = `<div class="text-xs text-emerald-100/65 italic">${
@@ -911,12 +946,20 @@ function renderCenter() {
 
   const owner = state.players[state.currentTrick.owner];
   els.tableComboBadge.textContent = `${owner.name}: ${comboLabel(state.currentTrick.combo)}`;
-  els.centerCardsRow.innerHTML = state.currentTrick.cards
-    .map((c) => renderCardHtml(c, { size: "md" }))
-    .join("");
+  const layers = state.trickHistory.slice(-4);
+  els.centerCardsRow.innerHTML = `<div class="trick-stack">${layers
+    .map((entry, idx) => {
+      const isTop = idx === layers.length - 1;
+      const dim = isTop ? "" : "opacity: 0.72; filter: brightness(0.76);";
+      const cardsHtml = entry.cards.map((c) => renderCardHtml(c, { size: "md" })).join("");
+      return `<div class="trick-stack-layer ${isTop ? "is-top" : ""}" style="--toss-rot:${entry.rot}deg; transform:translate(${entry.dx}px, ${entry.dy}px) rotate(${entry.rot}deg); z-index:${idx + 1}; ${dim}">
+        <div class="card-overlap justify-center">${cardsHtml}</div>
+      </div>`;
+    })
+    .join("")}</div>`;
 }
 
-function renderHuman() {
+function updateHumanSelectionUI() {
   const me = state.players[0];
   const isMyTurn = state.phase === "playing" && state.turn === 0;
   const isWinner = state.phase === "ended" && state.lastWinner === 0;
@@ -942,6 +985,11 @@ function renderHuman() {
       ? "Đã bỏ lượt"
       : "Chờ lượt";
 
+  els.humanCardsRow.querySelectorAll("[data-card-id]").forEach((node) => {
+    const id = Number(node.getAttribute("data-card-id"));
+    node.classList.toggle("card-svg-selected", state.selectedIds.has(id));
+  });
+
   const selectedCards = me.hand.filter((c) => state.selectedIds.has(c.id));
   const selectedCombo = selectedCards.length ? detectCombo(selectedCards) : null;
   const canPlaySelected =
@@ -960,19 +1008,6 @@ function renderHuman() {
     els.selectedComboPreview.className = "px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-200 font-bold";
   }
 
-  els.humanCardsRow.innerHTML = me.hand
-    .map((c) => {
-      const selected = state.selectedIds.has(c.id);
-      const html = renderCardHtml(c, {
-        size: "lg",
-        selected,
-        playable: isMyTurn || state.phase === "sam",
-      });
-      return html.replace('class="playing-card', `data-card-id="${c.id}" class="playing-card`);
-    })
-    .join("");
-
-  // Toggle action buttons
   const showPlayControls = state.phase === "playing";
   els.dealBtn.hidden = state.phase === "playing" || state.phase === "sam";
   els.dealBtn.querySelector("span:last-child").textContent = state.handNumber === 0 ? "Chia bài" : "Ván mới";
@@ -988,6 +1023,25 @@ function renderHuman() {
   els.hintBtn.classList.toggle("opacity-45", els.hintBtn.disabled);
   els.playBtn.classList.toggle("opacity-45", els.playBtn.disabled);
   els.passBtn.classList.toggle("opacity-45", els.passBtn.disabled);
+}
+
+function renderHuman() {
+  const me = state.players[0];
+  const isMyTurn = state.phase === "playing" && state.turn === 0;
+
+  els.humanCardsRow.innerHTML = me.hand
+    .map((c) => {
+      const selected = state.selectedIds.has(c.id);
+      const html = renderCardHtml(c, {
+        size: "lg",
+        selected,
+        playable: isMyTurn || state.phase === "playing" || state.phase === "sam",
+      });
+      return html.replace('class="playing-card', `data-card-id="${c.id}" class="playing-card`);
+    })
+    .join("");
+
+  updateHumanSelectionUI();
 }
 
 function renderLogs() {
@@ -1068,24 +1122,65 @@ function bindEvents() {
   els.callSamBtn.addEventListener("click", () => finishSamPhase(true));
   els.skipSamBtn.addEventListener("click", () => finishSamPhase(false));
 
-  // Hand card click selection
-  els.humanCardsRow.addEventListener("click", (e) => {
+  // Hand card click + swipe-up-to-play gesture (zero flicker, no DOM rebuild)
+  let dragCard = null;
+  let dragStartY = 0;
+  let dragMoved = false;
+
+  els.humanCardsRow.addEventListener("pointerdown", (e) => {
     const cardEl = e.target.closest("[data-card-id]");
-    if (!cardEl) return;
+    if (!cardEl || e.button > 0) return;
     if (state.phase !== "playing" && state.phase !== "sam") return;
-    const id = Number(cardEl.dataset.cardId);
-    if (state.selectedIds.has(id)) {
-      state.selectedIds.delete(id);
-    } else {
-      state.selectedIds.add(id);
-    }
-    haptic(10);
-    renderHuman();
+    dragCard = cardEl;
+    dragStartY = e.clientY;
+    dragMoved = false;
+    cardEl.setPointerCapture?.(e.pointerId);
   });
+
+  els.humanCardsRow.addEventListener("pointermove", (e) => {
+    if (!dragCard) return;
+    const dy = e.clientY - dragStartY;
+    if (dy < -8) {
+      dragMoved = true;
+      dragCard.style.transition = "none";
+      dragCard.style.transform = `translateY(${Math.max(dy, -90)}px)`;
+      dragCard.style.zIndex = "60";
+    }
+  });
+
+  const endCardDrag = (e) => {
+    if (!dragCard) return;
+    const cardEl = dragCard;
+    const dy = e.clientY - dragStartY;
+    dragCard = null;
+    cardEl.style.transition = "";
+    cardEl.style.transform = "";
+    cardEl.style.zIndex = "";
+
+    const id = Number(cardEl.dataset.cardId);
+    if (dy <= -48 && state.phase === "playing" && state.turn === 0) {
+      if (!state.selectedIds.has(id)) {
+        state.selectedIds.clear();
+        state.selectedIds.add(id);
+      }
+      updateHumanSelectionUI();
+      els.playBtn.click();
+      return;
+    }
+    if (!dragMoved && (state.phase === "playing" || state.phase === "sam")) {
+      if (state.selectedIds.has(id)) state.selectedIds.delete(id);
+      else state.selectedIds.add(id);
+      haptic(10);
+      updateHumanSelectionUI();
+    }
+  };
+
+  els.humanCardsRow.addEventListener("pointerup", endCardDrag);
+  els.humanCardsRow.addEventListener("pointercancel", endCardDrag);
 
   els.clearSelBtn.addEventListener("click", () => {
     state.selectedIds.clear();
-    renderHuman();
+    updateHumanSelectionUI();
   });
 
   // Hint button

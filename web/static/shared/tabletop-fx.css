@@ -71,13 +71,80 @@
     0 4px 12px rgba(0, 0, 0, 0.32);
   transform-origin: bottom center;
   transition:
-    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.18s ease,
-    filter 0.18s ease;
-  animation: hvCardLift 0.2s ease-out;
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.16s ease,
+    filter 0.16s ease;
   user-select: none;
   flex-shrink: 0;
   overflow: visible;
+}
+
+/* Stacked overlapping trick pile + face-down pile at end of trick */
+.trick-stack {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 112px;
+  min-width: 140px;
+}
+
+.trick-stack-layer {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+
+.trick-stack-layer.is-top {
+  position: relative;
+  z-index: 10;
+  animation: hvCardToss 0.24s cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+
+@keyframes hvCardToss {
+  0% {
+    opacity: 0.4;
+    transform: translateY(28px) scale(0.92) rotate(-6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(var(--toss-rot, 0deg));
+  }
+}
+
+.trick-facedown-pile {
+  position: relative;
+  width: 68px;
+  height: 96px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: hvFlipDown 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.trick-facedown-pile img {
+  position: absolute;
+  width: 62px;
+  height: 88px;
+  border-radius: 6px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+}
+
+.trick-facedown-pile img:nth-child(1) { transform: translate(-4px, 3px) rotate(-7deg); opacity: 0.82; }
+.trick-facedown-pile img:nth-child(2) { transform: translate(3px, 1px) rotate(5deg); opacity: 0.92; }
+.trick-facedown-pile img:nth-child(3) { transform: translate(0, 0) rotate(-2deg); }
+
+@keyframes hvFlipDown {
+  0% {
+    opacity: 0.5;
+    transform: perspective(600px) rotateY(90deg) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(600px) rotateY(0deg) scale(1);
+  }
 }
 
 .playing-card.card-svg-wrap > img {

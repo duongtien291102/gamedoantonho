@@ -216,11 +216,13 @@ func (e *Engine) Spin(ctx context.Context, username string) (SpinResult, error) 
 		status = "pending"
 	} else if prize.Type == "tuvi" {
 		if e.tuviIssuer != nil {
-			if code, err := e.tuviIssuer.IssueCode(ctx, username); err == nil && code != "" {
-				voucher = code
+			spinID := generateVoucher("SPIN")
+			spinID = fmt.Sprintf("hv-%s-%s", dayKey, spinID)
+			if issued, err := e.tuviIssuer.IssueCode(ctx, username, spinID); err == nil && issued.Code != "" {
+				voucher = issued.Code
 				status = "delivered"
 			} else {
-				log.Printf("[wheel] không thể sinh mã tự động từ tuvi.hoangvien.io.vn cho user=%s: %v", username, err)
+				log.Printf("[wheel] không thể sinh mã tự động từ tuvi.hoangvien.io.vn cho user=%s spinId=%s: %v", username, spinID, err)
 			}
 		}
 		if voucher == "" {

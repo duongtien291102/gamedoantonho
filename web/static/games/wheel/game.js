@@ -191,7 +191,7 @@ function showSpinResult(rec) {
     resultTitle.textContent = "Chúc mừng! Xem 1 lá tử vi Free 1 lần";
     resultDesc.innerHTML =
       rec.status === "delivered"
-        ? `Mã đã được kích hoạt từ <b>Tử Vi Hoằng Viễn</b> (hạn 30 ngày, 1 lượt). <a href="https://tuvi.hoangvien.io.vn/account#redeem-gift-code" target="_blank" rel="noopener" class="text-gold underline font-bold">Mở trang nhập mã →</a>`
+        ? `Mã đã được kích hoạt từ <b>Tử Vi Hoằng Viễn</b> (hạn 3 tháng, 1 lượt). <a href="https://tuvi.hoangvien.io.vn/account#redeem-gift-code" target="_blank" rel="noopener" class="text-gold underline font-bold">Mở trang nhập mã →</a>`
         : `Gửi mã bên dưới cho Admin hoặc nhập tại <a href="https://tuvi.hoangvien.io.vn/account#redeem-gift-code" target="_blank" rel="noopener" class="text-gold underline font-bold">Tử Vi Hoằng Viễn →</a>`;
     resultVoucher.hidden = false;
     resultVoucher.textContent = rec.voucherCode;

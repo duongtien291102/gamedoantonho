@@ -2,6 +2,9 @@ package wheel
 
 import (
 	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/duongtien291102/gamedoantonho/internal/core/wallet"
@@ -41,5 +44,47 @@ func TestWheelFreeAndPaidSpin(t *testing.T) {
 	}
 	if sum != 95 {
 		t.Fatalf("expected weight sum 95, got %d", sum)
+	}
+}
+
+func TestTuviHTTPClientIdempotency(t *testing.T) {
+	var gotSecret, gotIdem, gotUser, gotSpin string
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		gotSecret = r.Header.Get("X-Wheel-Secret")
+		gotIdem = r.Header.Get("X-Idempotency-Key")
+		var body struct {
+			Username string `json:"username"`
+			SpinID   string `json:"spinId"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		gotUser = body.Username
+		gotSpin = body.SpinID
+		if calls == 1 {
+			w.WriteHeader(http.StatusCreated)
+		} else {
+			w.WriteHeader(http.StatusOK)
+		}
+		_ = json.NewEncoder(w).Encode(map[string]string{
+			"code":      "TUVI-ABCD-EFGH",
+			"expiresAt": "2027-03-29T02:13:50.000Z",
+			"url":       "https://tuvi.hoangvien.io.vn/account#redeem-gift-code",
+		})
+	}))
+	defer srv.Close()
+
+	client := NewTuviHTTPClient(srv.URL, "super-secret")
+	res1, err := client.IssueCode(context.Background(), "alice", "hv-2026-12-29-SPIN-123456")
+	if err != nil || res1.Code != "TUVI-ABCD-EFGH" {
+		t.Fatalf("unexpected res1=%+v err=%v", res1, err)
+	}
+	if gotSecret != "super-secret" || gotIdem != "hv-2026-12-29-SPIN-123456" || gotUser != "alice" || gotSpin != "hv-2026-12-29-SPIN-123456" {
+		t.Fatalf("unexpected headers/body secret=%q idem=%q user=%q spin=%q", gotSecret, gotIdem, gotUser, gotSpin)
+	}
+
+	res2, err := client.IssueCode(context.Background(), "alice", "hv-2026-12-29-SPIN-123456")
+	if err != nil || res2.Code != "TUVI-ABCD-EFGH" {
+		t.Fatalf("expected 200 idempotent replay, got res2=%+v err=%v", res2, err)
 	}
 }

@@ -20,6 +20,7 @@ import (
 	"github.com/duongtien291102/gamedoantonho/internal/core/wallet"
 	"github.com/duongtien291102/gamedoantonho/internal/games"
 	rails30 "github.com/duongtien291102/gamedoantonho/internal/games/30-rails"
+	batay "github.com/duongtien291102/gamedoantonho/internal/games/ba-tay"
 	"github.com/duongtien291102/gamedoantonho/internal/games/bergen"
 	blackhole "github.com/duongtien291102/gamedoantonho/internal/games/black-hole"
 	blindhughie "github.com/duongtien291102/gamedoantonho/internal/games/blind-hughie"
@@ -42,6 +43,7 @@ import (
 	"github.com/duongtien291102/gamedoantonho/internal/games/knucklebones"
 	"github.com/duongtien291102/gamedoantonho/internal/games/lasso"
 	liarsdice "github.com/duongtien291102/gamedoantonho/internal/games/liars-dice"
+	"github.com/duongtien291102/gamedoantonho/internal/games/lieng"
 	"github.com/duongtien291102/gamedoantonho/internal/games/matador"
 	mexicantrain "github.com/duongtien291102/gamedoantonho/internal/games/mexican-train"
 	"github.com/duongtien291102/gamedoantonho/internal/games/muggins"
@@ -62,6 +64,7 @@ import (
 	"github.com/duongtien291102/gamedoantonho/internal/games/trio"
 	ultimatettt "github.com/duongtien291102/gamedoantonho/internal/games/ultimate-ttt"
 	"github.com/duongtien291102/gamedoantonho/internal/games/wheel"
+	xidach "github.com/duongtien291102/gamedoantonho/internal/games/xi-dach"
 	"github.com/duongtien291102/gamedoantonho/internal/games/yahtzee"
 	"github.com/duongtien291102/gamedoantonho/web"
 )
@@ -208,6 +211,10 @@ func main() {
 	registry.Register(rails30.NewModule())
 	registry.Register(tenzi.NewModule())
 	registry.Register(liarsdice.NewModule())
+	// Bài Dân Gian Việt Nam (Đợt 1)
+	registry.Register(batay.NewModule())
+	registry.Register(lieng.NewModule())
+	registry.Register(xidach.NewModule())
 	wheelMod := wheel.NewModule(walletStore, txStore, wheelStore, guard)
 	if cfg.TuviAPIURL != "" && cfg.TuviWheelSecret != "" {
 		wheelMod.SetTuviIssuer(wheel.NewTuviHTTPClient(cfg.TuviAPIURL, cfg.TuviWheelSecret))

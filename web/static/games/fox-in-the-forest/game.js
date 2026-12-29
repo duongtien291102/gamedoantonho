@@ -1,3 +1,4 @@
+import { mountCardTable, throwToButton } from "/shared/card-table-motion.js";
 import { formatCoins, logout, requireSession } from "/shared/api.js";
 import { renderCardHtml, SUITS } from "/shared/card-ui.js";
 import { createOnlineRoom } from "/shared/online-room.js";
@@ -12,6 +13,15 @@ import {
   resolveWoodcutterDiscard,
   startNextRound,
 } from "./engine.js";
+
+mountCardTable({
+  hand: "#selfHandRow", table: "#leadSlot, #followSlot, #decreeSlot", opponents: "#oppHandRow",
+  offer(card, over, up) {
+    const label = state.pending?.type === "fox_swap" ? "Đổi lá chủ"
+      : state.pending?.type === "woodcutter_discard" ? "Bỏ một lá" : "Đánh bài";
+    return throwToButton(label)(card, over, up);
+  },
+});
 
 const els = {
   balance: document.getElementById("balance"),
@@ -276,7 +286,7 @@ function renderStatus() {
       ? "Quân vương (11): Nếu có cùng chất, buộc phải đánh lá 1 hoặc lá lớn nhất của chất đó!"
       : state.trick.leadCard
         ? `Phải theo chất ${SUITS[state.trick.leadCard.suit]?.symbol || ""} nếu trên tay có.`
-        : "Chọn bất kỳ lá nào để dẫn lượt.";
+        : "Chạm hoặc vuốt một lá lên để dẫn lượt.";
   }
 }
 

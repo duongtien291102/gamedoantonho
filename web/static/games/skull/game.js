@@ -1,3 +1,4 @@
+import { mountCardTable, throwToButton } from "/shared/card-table-motion.js";
 import { mountUserBar } from "/shared/api.js";
 import { renderCardHtml } from "/shared/card-ui.js";
 import {
@@ -13,6 +14,18 @@ import {
   startChallenge,
 } from "./engine.js";
 import { chooseBotAction } from "./ai.js";
+
+mountCardTable({
+  hand: "#activeHandRow", table: "#matsGrid",
+  draggable: "[data-place-idx], .flip-target",
+  offer(card, over, up) {
+    const mat = card.closest(".flip-target");
+    if (mat && up && card.classList.contains("card-svg-playable")) {
+      return { label: "Lật lá trên cùng", run: () => mat.click() };
+    }
+    return throwToButton("Đặt úp")(card, over, up);
+  },
+});
 
 const balanceEl = document.getElementById("balance");
 const userNameEl = document.getElementById("userName");
@@ -331,7 +344,7 @@ function renderActionPanel() {
     selectedBidValue = Math.min(total, Math.max(minBid, selectedBidValue));
     bidControlsRowEl.innerHTML = `
       <div class="text-xs text-dark-on-surface-variant">
-        ${viewer.hand.length > 0 ? "Chọn 1 lá ở trên để đặt úp, hoặc hô Thử thách:" : "Bạn đã hết bài trên tay — hãy hô Thử thách:"}
+        ${viewer.hand.length > 0 ? "Chạm hoặc vuốt một lá lên để đặt úp. Bạn cũng có thể hô Thử thách." : "Bạn đã hết bài trên tay — hãy hô Thử thách:"}
       </div>
       <div class="flex items-center gap-2 ml-auto flex-wrap">
         <label class="text-xs font-mono text-gold flex items-center gap-1.5">

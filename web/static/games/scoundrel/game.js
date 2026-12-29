@@ -1,3 +1,4 @@
+import { mountCardTable } from "/shared/card-table-motion.js";
 import { formatCoins, logout, requireSession } from "/shared/api.js";
 import { renderCardHtml } from "/shared/card-ui.js";
 import { getScoundrelHint } from "./ai.js";
@@ -12,6 +13,21 @@ import {
   getCardPower,
   getWeaponMaxTarget,
 } from "./engine.js";
+
+mountCardTable({
+  hand: "#roomGrid", table: "#weaponSlot, #slainStackRow",
+  offer(card, over, up) {
+    const slot = card.closest(".room-card-slot");
+    const target = over.closest("button:enabled");
+    if (target && slot.contains(target)) {
+      return { label: target.textContent, target, run: () => target.click() };
+    }
+    const choices = slot.querySelectorAll("button");
+    if (up && choices.length === 1 && !choices[0].disabled) {
+      return { label: choices[0].textContent, run: () => choices[0].click() };
+    }
+  },
+});
 
 const els = {
   balance: document.getElementById("balance"),

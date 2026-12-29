@@ -1,3 +1,4 @@
+import { bindCardMotion } from "/shared/card-motion.js";
 import { createDeck, renderCardHtml, shuffleCards } from "/shared/card-ui.js";
 import { compareTlCard } from "/shared/card-rules.js";
 import {
@@ -13,7 +14,6 @@ import {
 } from "./rules.js";
 import { chooseBestMove, shouldBotCallSam } from "./ai.js";
 import {
-  animateEntrance,
   haptic,
   launchConfetti,
   playSfx,
@@ -220,7 +220,7 @@ function startNewRound() {
   setStatus("Giai đoạn Báo Sâm", "Bạn có 10 giây để chọn Báo Sâm (Xin làng) hoặc Không báo.");
   startSamPhase();
   renderAll();
-  animateEntrance("#humanCardsRow .playing-card", { y: 18, stagger: 0.03 });
+  motion.deal();
 }
 
 function startSamPhase() {
@@ -295,6 +295,7 @@ function finishSamPhase(humanCalled) {
 }
 
 function playCards(playerIdx, cards, combo) {
+  motion.beforePlay(playerIdx, cards);
   const player = state.players[playerIdx];
   const prevTrick = state.currentTrick;
 
@@ -791,7 +792,27 @@ function renderAll() {
   renderHuman();
 }
 
+let motion;
 function bindEvents() {
+  motion = bindCardMotion({
+    hand: els.humanCardsRow,
+    table: els.centerCardsRow,
+    seats: els.botSeatsGrid,
+    selection: () => state.selectedIds,
+    canSelect: () => state.phase === "playing" || state.phase === "sam",
+    canPlay: () => state.phase === "playing" && state.turn === 0,
+    tap(id) {
+      if (state.selectedIds.has(id)) state.selectedIds.delete(id);
+      else state.selectedIds.add(id);
+      haptic(8);
+      updateHumanSelectionUI();
+    },
+    play() {
+      updateHumanSelectionUI();
+      handleThrow();
+    },
+  });
+
   // AI difficulty pills
   els.aiBtns().forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -843,63 +864,6 @@ function bindEvents() {
   // Báo Sâm controls
   els.callSamBtn.addEventListener("click", () => finishSamPhase(true));
   els.skipSamBtn.addEventListener("click", () => finishSamPhase(false));
-
-  // Hand card click + swipe-up-to-play gesture (zero flicker, no DOM rebuild)
-  let dragCard = null;
-  let dragStartY = 0;
-  let dragMoved = false;
-
-  els.humanCardsRow.addEventListener("pointerdown", (e) => {
-    const cardEl = e.target.closest("[data-card-id]");
-    if (!cardEl || e.button > 0) return;
-    if (state.phase !== "playing" && state.phase !== "sam") return;
-    dragCard = cardEl;
-    dragStartY = e.clientY;
-    dragMoved = false;
-    cardEl.setPointerCapture?.(e.pointerId);
-  });
-
-  els.humanCardsRow.addEventListener("pointermove", (e) => {
-    if (!dragCard) return;
-    const dy = e.clientY - dragStartY;
-    if (dy < -8) {
-      dragMoved = true;
-      dragCard.style.transition = "none";
-      dragCard.style.transform = `translateY(${Math.max(dy, -90)}px)`;
-      dragCard.style.zIndex = "60";
-    }
-  });
-
-  const endCardDrag = (e) => {
-    if (!dragCard) return;
-    const cardEl = dragCard;
-    const dy = e.clientY - dragStartY;
-    dragCard = null;
-    cardEl.style.transition = "";
-    cardEl.style.transform = "";
-    cardEl.style.zIndex = "";
-
-    const id = Number(cardEl.dataset.cardId);
-    if (dy <= -48 && state.phase === "playing" && state.turn === 0) {
-      if (!state.selectedIds.has(id)) {
-        state.selectedIds.clear();
-        state.selectedIds.add(id);
-      }
-      updateHumanSelectionUI();
-      els.playBtn.click();
-      return;
-    }
-    if (!dragMoved && (state.phase === "playing" || state.phase === "sam")) {
-      if (state.selectedIds.has(id)) state.selectedIds.delete(id);
-      else state.selectedIds.add(id);
-      haptic(10);
-      updateHumanSelectionUI();
-    }
-  };
-
-  els.humanCardsRow.addEventListener("pointerup", endCardDrag);
-  els.humanCardsRow.addEventListener("pointercancel", endCardDrag);
-
   els.clearSelBtn.addEventListener("click", () => {
     state.selectedIds.clear();
     updateHumanSelectionUI();
@@ -921,7 +885,8 @@ function bindEvents() {
   });
 
   // Play button
-  els.playBtn.addEventListener("click", () => {
+  els.playBtn.addEventListener("click", handleThrow);
+  function handleThrow() {
     if (state.phase !== "playing" || state.turn !== 0) return;
     const me = state.players[0];
     const cards = me.hand.filter((c) => state.selectedIds.has(c.id));
@@ -932,7 +897,7 @@ function bindEvents() {
       return;
     }
     playCards(0, cards, combo);
-  });
+  }
 
   // Pass button
   els.passBtn.addEventListener("click", () => {

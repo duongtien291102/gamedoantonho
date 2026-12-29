@@ -1,3 +1,4 @@
+import { mountCardTable, throwToButton } from "/shared/card-table-motion.js";
 import { mountVipShell, escapeHtml } from "/shared/shell.js";
 import { createDeck, shuffleCards, renderCardHtml, SUITS } from "/shared/card-ui.js";
 import { evalBaTay, VN_SUIT_ORDER, highRankValue } from "/shared/card-rules.js";
@@ -9,6 +10,11 @@ import {
   animateEntrance,
   haptic,
 } from "/shared/game-fx.js";
+
+const resetDealMotion = mountCardTable({
+  hand: "#playerCardsRow", opponents: "#opponentsGrid", deck: "#centerPotAmount",
+  offer: throwToButton("Lật bài", "[data-card-idx]"),
+});
 
 const GAME_ID = "ba-tay";
 const STORAGE_KEY = "hv_batay_state_v1";
@@ -354,6 +360,7 @@ function renderHistory() {
 }
 
 function renderAll(flippedIndex = -1) {
+  document.querySelector(".ba-tay-table").classList.toggle("awaiting-deal", state.phase === "betting");
   const you = state.players[0];
   els.tableChipsText.textContent = fmt(you.chips);
   els.roundNumber.textContent = String(state.round);
@@ -406,7 +413,7 @@ function dealNewRound() {
   state.phase = "reveal";
   resetCenterBanner();
   setStatus(
-    "Nặn bài từng lá hoặc Lật tất cả",
+    "Vuốt lên để lật từng lá hoặc bấm Lật tất cả",
     `Đã chia 3 lá úp cho 4 người. Pot hiện tại: ${fmt(state.pot)} xu.`,
     "bg-amber-400 animate-pulse"
   );
@@ -414,7 +421,7 @@ function dealNewRound() {
   renderAll();
   playSfx("place");
   haptic(14);
-  animateEntrance(".ba-tay-card-row .playing-card", { y: -18, scale: 0.9, duration: 0.34, stagger: 0.045 });
+  resetDealMotion();
   persistState();
 }
 
@@ -497,25 +504,22 @@ async function resolveRound() {
     playSfx("win");
     haptic([25, 40, 25]);
     launchConfetti({ count: 95 });
-    showFxToast(`Chúc mừng! Bạn thắng +${fmt(delta)} xu (${you.eval.name})`, "gold");
     recordGameResult(GAME_ID, "win", you.eval.score);
   } else {
     state.losses += 1;
     playSfx("lose");
-    showFxToast(`${winner.name} thắng với ${winner.eval.name}`, "rose");
     recordGameResult(GAME_ID, "loss", you.eval.score);
   }
 
   const winBest = bestCardOf(winner.cards);
-  const youBest = bestCardOf(you.cards);
 
   els.tableCenterIdle.hidden = true;
   els.winnerBanner.hidden = false;
   els.winnerKicker.textContent = youWon ? "Chiến thắng rực rỡ" : "Kết quả ván đấu";
   els.winnerHeadline.textContent = youWon
-    ? `Bạn thắng Pot +${fmt(state.pot)} xu!`
-    : `${winner.name} thắng ván này!`;
-  els.winnerDetail.textContent = `${winner.eval.name} (lá cao nhất ${cardLabelText(winBest)}) · Bài bạn: ${you.eval.name} (${cardLabelText(youBest)})`;
+    ? `Bạn thắng +${fmt(delta)} xu`
+    : `${winner.name} thắng`;
+  els.winnerDetail.textContent = `${winner.eval.name} · Lá cao nhất ${cardLabelText(winBest)}`;
 
   state.history.unshift({
     round: state.round,

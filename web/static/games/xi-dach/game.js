@@ -1,7 +1,7 @@
+import { mountCardTable } from "/shared/card-table-motion.js";
 import { createDeck, renderCardHtml, shuffleCards } from "/shared/card-ui.js";
 import { evalXiDach } from "/shared/card-rules.js";
 import {
-  animateEntrance,
   launchConfetti,
   playSfx,
   recordGameResult,
@@ -17,6 +17,10 @@ import {
   comparePlayerToDealer,
 } from "./rules.js";
 import { botShouldDraw } from "./ai.js";
+
+const resetDealMotion = mountCardTable({
+  hand: ".seat-hero .card-row", opponents: ".seat-card:not(.seat-hero) .card-row", deck: "#potLabel",
+});
 
 const state = {
   role: "player", // "player" = Bạn làm Tụ con | "dealer" = Bạn làm Nhà Cái
@@ -390,7 +394,7 @@ async function startHand() {
   state.phase = "player-turn";
   render();
 
-  animateEntrance(".card-row .playing-card", { y: -14, stagger: 0.04, duration: 0.3 });
+  resetDealMotion();
 
   const dealer = getDealer();
   const dEval = evalXiDach(dealer.cards);
@@ -701,6 +705,7 @@ function renderLogs() {
 }
 
 function render() {
+  document.querySelector(".xidach-table").classList.toggle("awaiting-deal", state.phase === "betting");
   for (const s of state.seats) renderSeat(s);
   renderLogs();
 

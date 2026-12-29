@@ -1,3 +1,4 @@
+import { mountCardTable } from "/shared/card-table-motion.js";
 import { formatCoins, logout, requireSession } from "/shared/api.js";
 import { renderCardHtml } from "/shared/card-ui.js";
 import { createOnlineRoom } from "/shared/online-room.js";
@@ -10,6 +11,21 @@ import {
   startNextRound,
 } from "./engine.js";
 import { chooseBotBet, chooseBotMove } from "./ai.js";
+
+mountCardTable({
+  hand: "#myHandRow, #myWildRow", table: "#trickArea", opponents: "#oppFaceDownRow, #oppWildRow",
+  multi: true,
+  offer(card, over, up) {
+    if (!up || state.phase !== "playing" || !canHumanInteract()) return;
+    return { label: "Đánh bài", run() {
+      if (!card.classList.contains("card-svg-selected")) {
+        selectedIds.clear();
+        card.closest("button").click();
+      }
+      playBtn.click();
+    } };
+  },
+});
 
 const balanceEl = document.getElementById("balance");
 const userNameEl = document.getElementById("userName");
@@ -388,7 +404,7 @@ function renderAll() {
   playBtn.disabled = !interactive || state.phase !== "playing" || !validCombo;
 
   if (chosenCards.length === 0) {
-    selectionInfoEl.textContent = "Chọn bài để đánh (Lẻ, Đôi, Sám, Sảnh, Tứ quý hoặc Bom J-Q-K).";
+    selectionInfoEl.textContent = "Chạm để chọn bộ, vuốt lên để đánh. Có thể chọn cả lá WILD.";
     selectionInfoEl.className = "text-xs font-medium text-dark-on-surface-variant";
   } else if (validCombo) {
     selectionInfoEl.textContent = `Hợp lệ: ${validCombo.label}`;

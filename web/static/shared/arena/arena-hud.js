@@ -17,8 +17,9 @@ const SORTABLE_TABLE_SEL = ".tl-table, .tlmb-table, .sam-table";
   const table = document.querySelector(ARENA_TABLE_SEL);
   if (!table || document.getElementById("hvArenaHud")) return;
 
-  const pageTitle = document.title.split("|")[0].trim() || "Hoằng Viễn";
+  const pageTitle = document.title.split(/[|(—]/)[0].trim() || "Hoằng Viễn";
 
+  table.classList.add("game-felt");
   const hud = document.createElement("header");
   hud.id = "hvArenaHud";
   hud.innerHTML = `
@@ -50,7 +51,26 @@ const SORTABLE_TABLE_SEL = ".tl-table, .tlmb-table, .sam-table";
       </button>
     </div>
   `;
+  const icons = {
+    arrow_back: "M20 12H4m7-7-7 7 7 7",
+    tune: "M4 7h6m4 0h6M4 17h10m4 0h2M10 4v6m6 4v6",
+    history: "M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l4 2",
+    help: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M9 9a3 3 0 1 1 5 2.3c-1.5 1-2 1-2 2.7m0 3h.01",
+    refresh: "M20 10a8 8 0 1 0-1 7m1-13v6h-6",
+    volume_up: "M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q6 7 0 14",
+    volume_off: "M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6",
+    fullscreen: "M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6",
+    fullscreen_exit: "M10 4v6H4m16 0h-6V4m0 16v-6h6M4 14h6v6",
+  };
+  function icon(name) {
+    return `<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[name]}"/></svg>`;
+  }
+  hud.querySelectorAll(".material-symbols-outlined").forEach(el => {
+    el.parentElement.setAttribute("aria-label", el.parentElement.title);
+    el.outerHTML = icon(el.textContent);
+  });
   document.body.appendChild(hud);
+  setupBetChoices(table);
 
   const callout = document.createElement("div");
   callout.id = "hvArenaCallout";
@@ -107,7 +127,21 @@ const SORTABLE_TABLE_SEL = ".tl-table, .tlmb-table, .sam-table";
           .join("")}</div>`
       );
     }
+    for (const [title, ids] of [
+      ["Bộ bài", ["deck36Btn", "deck52Btn"]],
+      ["Số người", ["mode2pBtn", "mode4pBtn"]],
+      ["Vai trò", ["rolePlayerBtn", "roleDealerBtn"]],
+    ]) {
+      const buttons = ids.map(id => document.getElementById(id)).filter(Boolean);
+      if (!buttons.length) continue;
+      parts.push(`<div>${title}</div><div class="hv-cfg-group">${buttons.map(b =>
+        `<button type="button" class="hv-cfg-chip ${b.classList.contains("active") ? "is-active" : ""}" data-control="${b.id}" ${b.disabled ? "disabled" : ""}>${b.textContent.trim()}</button>`
+      ).join("")}</div>`);
+    }
     cfgDrawer.innerHTML = parts.join("");
+    cfgDrawer.querySelectorAll("[data-control]").forEach(b => {
+      b.onclick = () => { document.getElementById(b.dataset.control).click(); renderCfgDrawer(); };
+    });
     cfgDrawer.querySelector("#hvCloseCfgDrawer")?.addEventListener("click", () => (cfgDrawer.hidden = true));
     cfgDrawer.querySelectorAll("[data-proxy-ai]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -135,7 +169,19 @@ const SORTABLE_TABLE_SEL = ".tl-table, .tlmb-table, .sam-table";
   `;
   document.body.appendChild(logDrawer);
 
-  const srcLog = document.getElementById("roundLogList") || document.getElementById("logList");
+  const srcLog = document.querySelector("#roundLogList, #logList, #logsList, #roundHistoryList");
+  const stats = document.getElementById("playersStandings");
+  if (!document.querySelector("[data-ai], [data-rule], #deck36Btn, #rolePlayerBtn")) {
+    hud.querySelector("#hvHudCfgBtn").hidden = true;
+  }
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") logDrawer.hidden = cfgDrawer.hidden = true;
+  });
+  document.addEventListener("pointerdown", e => {
+    if (!e.target.closest("#hvArenaHud, #hvArenaSettingsDrawer, #hvArenaLogDrawer")) {
+      logDrawer.hidden = cfgDrawer.hidden = true;
+    }
+  });
   const drawerBody = logDrawer.querySelector("#hvArenaLogBody");
 
   hud.querySelector("#hvHudCfgBtn").addEventListener("click", () => {
@@ -145,27 +191,27 @@ const SORTABLE_TABLE_SEL = ".tl-table, .tlmb-table, .sam-table";
   });
   hud.querySelector("#hvHudLogBtn").addEventListener("click", () => {
     cfgDrawer.hidden = true;
-    if (srcLog && drawerBody) drawerBody.innerHTML = srcLog.innerHTML;
+    if (srcLog && drawerBody) drawerBody.innerHTML = (stats?.innerHTML || "") + srcLog.innerHTML;
     logDrawer.hidden = !logDrawer.hidden;
   });
   logDrawer.querySelector("#hvCloseLogDrawer").addEventListener("click", () => (logDrawer.hidden = true));
 
   hud.querySelector("#hvHudRulesBtn").addEventListener("click", () => document.getElementById("rulesBtn")?.click());
   hud.querySelector("#hvHudRestartBtn").addEventListener("click", () => {
-    (document.getElementById("resetBtn") || document.getElementById("restartBtn"))?.click();
+    document.querySelector("#resetBtn, #restartBtn, #resetMatchBtn, #resetSessionBtn, #newMatchBtn, #replayBtn")?.click();
   });
 
   const sfxBtn = hud.querySelector("#hvHudSfxBtn");
   sfxBtn.addEventListener("click", () => {
     const nextMuted = !isSfxMuted();
     setSfxMuted(nextMuted);
-    sfxBtn.innerHTML = `<span class="material-symbols-outlined text-[18px]">${nextMuted ? "volume_off" : "volume_up"}</span>`;
+    sfxBtn.innerHTML = icon(nextMuted ? "volume_off" : "volume_up");
   });
 
   const fsBtn = hud.querySelector("#hvHudFsBtn");
   function syncFsIcon() {
     const isFs = Boolean(document.fullscreenElement || document.body.classList.contains("hv-table-fullscreen"));
-    fsBtn.innerHTML = `<span class="material-symbols-outlined text-[18px]">${isFs ? "fullscreen_exit" : "fullscreen"}</span>`;
+    fsBtn.innerHTML = icon(isFs ? "fullscreen_exit" : "fullscreen");
   }
   fsBtn.addEventListener("click", async () => {
     const active = Boolean(document.fullscreenElement || document.body.classList.contains("hv-table-fullscreen"));
@@ -272,7 +318,7 @@ const SORTABLE_TABLE_SEL = ".tl-table, .tlmb-table, .sam-table";
     let lastTopSrc = "";
     new MutationObserver(() => {
       const topImg = trickEl.querySelector(".trick-stack-layer.is-top img");
-      if (topImg && topImg.src && topImg.src !== lastTopSrc) {
+      if (!trickEl.classList.contains("motion-table") && topImg && topImg.src && topImg.src !== lastTopSrc) {
         lastTopSrc = topImg.src;
         spawnCardFlight(topImg.src);
       }
@@ -283,3 +329,37 @@ const SORTABLE_TABLE_SEL = ".tl-table, .tlmb-table, .sam-table";
   upgradeSeatEmojiAvatars(table);
   recordActiveSeatRect();
 })();
+
+// Preserve each table's bet handlers and turn checks. Only expand the amounts on request.
+function setupBetChoices(table) {
+  const amounts = [...table.querySelectorAll("#raise500Btn, #raise1000Btn, #raise2000Btn, #raisePotBtn")];
+  if (!amounts.length) return;
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.textContent = "Tố ▴";
+  toggle.id = "raiseMenuBtn";
+  const panel = document.createElement("div");
+  panel.id = "raiseMenu";
+  toggle.setAttribute("aria-controls", panel.id);
+  amounts[0].before(toggle, panel);
+  panel.append(...amounts);
+  function expand(open) {
+    panel.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+  }
+  function sync() {
+    toggle.disabled = amounts.every(b => b.disabled);
+    expand(false);
+  }
+  sync();
+  toggle.onclick = () => expand(panel.hidden);
+  panel.onclick = () => expand(false);
+  const observer = new MutationObserver(sync);
+  for (const b of amounts) observer.observe(b, { attributes: true, attributeFilter: ["disabled"] });
+  document.addEventListener("pointerdown", e => {
+    if (!panel.contains(e.target) && e.target !== toggle) expand(false);
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !panel.hidden) { expand(false); toggle.focus(); }
+  });
+}

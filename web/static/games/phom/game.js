@@ -1,6 +1,6 @@
+import { mountCardTable } from "/shared/card-table-motion.js";
 import { createDeck, renderCardHtml, shuffleCards, SUITS } from "/shared/card-ui.js";
 import {
-  animateEntrance,
   haptic,
   launchConfetti,
   playSfx,
@@ -30,6 +30,31 @@ import {
   sumDeadwood,
 } from "./rules.js";
 import { chooseBotDiscard, shouldBotEat } from "./ai.js";
+
+const resetDealMotion = mountCardTable({
+  hand: "#humanCardsRow", table: "#prevDiscardBox, #humanLaidCards, #humanDiscardsCards, #nocPileBox",
+  opponents: "#botSeatsGrid", deck: "#nocPileBox",
+  playedFrom: card => card.closest("#prevDiscardBox") && els.botSeatsGrid.children[state.lastDiscard?.fromSeat - 1],
+  draggable: "#humanCardsRow, #prevDiscardBox, #nocPileBox",
+  offer(card, over, up) {
+    const hand = over.closest("#humanCardsRow");
+    if (card.closest("#nocPileBox")) {
+      if (hand && !els.drawBtn.hidden) return { label: "Bốc nọc", target: hand, run: handleHumanDraw };
+      return;
+    }
+    if (card.closest("#prevDiscardBox")) {
+      if (hand && !els.eatBtn.hidden) return { label: "Ăn bài", target: hand, run: handleHumanEat };
+      return;
+    }
+    const id = Number(card.dataset.cardId);
+    if (!up || els.discardBtn.hidden || state.players[0].eatenCardIds.has(id)) return;
+    return { label: "Đánh bài", run() {
+      state.selectedCardId = id;
+      handleHumanDiscard();
+      renderHumanSeat();
+    } };
+  },
+});
 
 const BOT_DELAY_MS = 650;
 
@@ -209,7 +234,7 @@ function dealNewRound() {
       setStatus("Bài bạn có Ù Khan!", "Có thể bấm 'Báo Ù Khan!' để thắng ngay, hoặc đánh 1 lá để chơi tiếp.");
       showFxToast("✨ Phát hiện Ù Khan!", "gold");
     } else {
-      setStatus("Lượt đầu của bạn (10 lá)", "Chọn 1 lá bài rác để đánh ra bàn.");
+      setStatus("Lượt đầu của bạn (10 lá)", "Ném một lá rác lên bàn hoặc chọn lá rồi bấm Đánh.");
     }
   } else {
     setStatus(`Lượt đầu của ${state.players[state.turn].name}`, "Đang suy nghĩ đánh lá đầu tiên...");
@@ -217,7 +242,7 @@ function dealNewRound() {
   }
 
   renderAll();
-  animateEntrance("#humanCardsRow .playing-card", { y: 12, stagger: 0.025, duration: 0.25 });
+  resetDealMotion();
 }
 
 function handleHumanEat() {
@@ -282,7 +307,7 @@ function handleHumanDraw() {
     setStatus("Vòng 4: Hạ Phỏm!", "Bạn đã rút nọc vòng cuối. Bấm 'Hạ Phỏm' để hệ thống gợi ý bộ Phỏm tốt nhất.");
   } else {
     state.phase = "discard";
-    setStatus(`Bạn rút được ${cardText(card)}`, "Chọn 1 lá bài rác để đánh ra bàn.");
+    setStatus(`Bạn rút được ${cardText(card)}`, "Ném một lá rác lên bàn hoặc chọn lá rồi bấm Đánh.");
   }
 
   renderAll();
@@ -448,10 +473,10 @@ function executeDiscard(player, card) {
   if (next.id === 0) {
     const canEat = playerCanEatNow(next);
     if (canEat) {
-      setStatus(`Có thể ăn ${cardText(state.lastDiscard.card)}!`, "Bấm 'Ăn bài' (nổi bật) hoặc 'Rút nọc' để tiếp tục.");
+      setStatus(`Có thể ăn ${cardText(state.lastDiscard.card)}!`, "Kéo lá vừa đánh hoặc lá trên nọc về tay. Bạn cũng có thể bấm Ăn bài hoặc Rút nọc.");
       playSfx("score");
     } else {
-      setStatus("Lượt của bạn", "Không ăn được lá trước — bấm 'Rút nọc'.");
+      setStatus("Lượt của bạn", "Kéo lá trên nọc về tay hoặc bấm Rút nọc.");
     }
     renderAll();
   } else {
@@ -699,7 +724,7 @@ function renderBotSeats() {
                 })
                 .join("")}
             </div>`
-          : `<span class="text-[10px] text-dark-on-surface-variant italic">Chưa đánh</span>`;
+          : "";
 
       const statusText = isWinner
         ? state.specialWinType === "u-khan"
@@ -770,7 +795,7 @@ function renderCenterArena() {
     els.prevDiscardLabel.textContent = "Lá trước đã được ăn";
   } else {
     els.prevDiscardBox.innerHTML = `<div class="w-[64px] h-[90px] rounded-lg border border-dashed border-gold/35 grid place-items-center text-[10px] text-emerald-100/50 text-center px-1">Lá chờ ăn</div>`;
-    els.prevDiscardLabel.textContent = "Chưa có bài đánh";
+    els.prevDiscardLabel.textContent = "";
   }
 }
 
@@ -950,6 +975,7 @@ function renderLogs() {
 }
 
 function renderAll() {
+  document.querySelector(".phom-table").classList.toggle("awaiting-deal", state.phase === "idle");
   renderStats();
   renderBotSeats();
   renderCenterArena();

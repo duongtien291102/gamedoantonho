@@ -634,3 +634,79 @@
     bottom: 10px !important;
   }
 }
+
+@media (max-height: 520px) and (orientation: landscape) {
+  #humanSeatPanel .motion-hand .playing-card.card-svg-selected {
+    transform: translateY(-16px) !important;
+  }
+}
+
+/* Use one dedicated action lane across all three shedding games. */
+body .game-felt:is(.tl-table,.sam-table) #humanSeatPanel { display: contents !important; }
+body .game-felt:is(.tl-table,.sam-table) #humanSeatPanel > div:first-child {
+  grid-area: south;
+  justify-self: start;
+  align-self: center;
+  max-width: 12vw;
+  margin-left: 1vw;
+}
+body .game-felt:is(.tl-table,.sam-table) #humanSeatPanel > div:nth-child(2) {
+  grid-area: south;
+  justify-self: center;
+  margin: 0 !important;
+  max-width: 72vw;
+}
+body .game-felt:is(.tl-table,.sam-table) #humanSeatPanel > div:last-child {
+  grid-area: acts;
+  justify-self: center;
+  align-self: center;
+  justify-content: center !important;
+  border: 0;
+  padding: 0;
+  margin: 0 !important;
+  gap: 8px;
+  position: relative;
+  z-index: 8;
+}
+body .game-felt:is(.tl-table,.tlmb-table,.sam-table) :is(#playBtn,#passBtn,#clearBtn,#hvArenaSortBtn) {
+  box-shadow: none !important;
+  border-radius: 8px !important;
+}
+body .game-felt:is(.tl-table,.tlmb-table,.sam-table) #playBtn {
+  background: #f3cf84 !important;
+  color: #17342c !important;
+  border-color: transparent !important;
+}
+body .game-felt:is(.tl-table,.tlmb-table,.sam-table) #passBtn {
+  background: #1b594c !important; border: 1px solid #679489 !important; color: #fff !important;
+}
+body .game-felt #humanHandRow.motion-hand,
+body .game-felt #humanHand.motion-hand,
+body .game-felt #humanCardsRow.motion-hand { translate: none; min-height: 0 !important; }
+@media (max-height: 540px) and (orientation: landscape) {
+  body main .game-felt:is(.tl-table,.tlmb-table,.sam-table) {
+    grid-template-rows: 58px minmax(0,1fr) 36px 86px !important;
+    padding: 11px 16px !important;
+  }
+  body .game-felt #humanSeatPanel .motion-hand { padding: 8px 0 0 !important; }
+  body .game-felt #humanSeatPanel .motion-hand .playing-card {
+    width: 52px !important; height: 73px !important; min-height: 0 !important;
+  }
+  body .game-felt #actionErrorText:not(.text-rose-300) { display: none; }
+  body .game-felt #actionErrorText.text-rose-300 { position: absolute; bottom: 100%; background: #182a26; padding: 4px 8px; }
+  body .game-felt #humanSeatPanel > div:first-child { margin-top: 0; }
+}
+body .game-felt #humanSeatPanel #clearBtn:disabled { display: none; }
+body .game-felt:is(.tl-table,.tlmb-table,.sam-table) :is(#humanHandRow,#humanHand,#humanCardsRow) {
+  padding-bottom: 0 !important;
+  max-width: 72vw;
+}
+body .game-felt:is(.tl-table,.tlmb-table,.sam-table) .motion-hand > :not(:first-child) {
+  margin-left: min(-26px,calc(5.45vw - 89px)) !important;
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  body .game-felt:is(.tl-table,.tlmb-table,.sam-table) .motion-hand > :not(:first-child) {
+    margin-left: min(-16px,calc(5.5vw - 59px)) !important;
+  }
+  body #hvArenaCallout { font-size: 17px; top: 27%; }
+}

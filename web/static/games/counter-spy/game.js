@@ -1,3 +1,4 @@
+import { mountCardTable } from "/shared/card-table-motion.js";
 import { formatCoins, logout, requireSession } from "/shared/api.js";
 import { RANK_LABELS, SUITS, renderCardHtml } from "/shared/card-ui.js";
 import { createOnlineRoom } from "/shared/online-room.js";
@@ -11,6 +12,10 @@ import {
   cardKey,
   createInitialState,
 } from "./engine.js";
+
+mountCardTable({
+  hand: "#myHandRow, #clueSlots", table: "#spySlot", opponents: "#oppHandRow",
+});
 
 const els = {
   balance: document.getElementById("balance"),

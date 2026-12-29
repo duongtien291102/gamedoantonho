@@ -1,3 +1,4 @@
+import { mountCardTable, throwToButton } from "/shared/card-table-motion.js";
 import { formatCoins, logout, requireSession } from "/shared/api.js";
 import { SUITS, renderCardHtml } from "/shared/card-ui.js";
 import {
@@ -11,6 +12,17 @@ import {
   submitBid,
 } from "./engine.js";
 import { chooseBotBid, chooseBotPlay } from "./ai.js";
+
+mountCardTable({
+  hand: "#myHandRow", table: "#trickCardsRow, #summaryGrid",
+  playedFrom(card) {
+    const player = card.closest("[data-trick-player]")?.dataset.trickPlayer;
+    return playersStripEl.children[Number(player) - 1];
+  },
+  offer(card, over, up) {
+    return throwToButton(state.phase === "bid" ? "Chọn lá dự đoán" : "Đánh bài")(card, over, up);
+  },
+});
 
 const balanceEl = document.getElementById("balance");
 const userNameEl = document.getElementById("userName");
@@ -246,6 +258,7 @@ function renderAll() {
       } else {
         state.currentTrick.forEach((play) => {
           const wrap = document.createElement("div");
+          wrap.dataset.trickPlayer = play.playerId;
           wrap.className = "flex flex-col items-center gap-1";
           wrap.innerHTML = `
             ${renderCardHtml(play.card, { size: "md" })}

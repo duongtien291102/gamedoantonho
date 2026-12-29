@@ -1,6 +1,6 @@
+import { mountCardTable } from "/shared/card-table-motion.js";
 import { cardSvgPath, createDeck, renderCardHtml, shuffleCards } from "/shared/card-ui.js";
 import {
-  animateEntrance,
   haptic,
   launchConfetti,
   playSfx,
@@ -17,6 +17,19 @@ import {
   sortDesc,
 } from "./rules.js";
 import { autoArrange } from "./ai.js";
+
+const resetDealMotion = mountCardTable({
+  hand: "#humanBoard", opponents: "#botSeatsGrid", edgeScroll: true,
+  offer(card, over) {
+    const source = card.closest("[data-chi]");
+    const target = over.closest("#humanBoard [data-chi]");
+    if (state.phase !== "arranging" || !target || !source || target === source) return;
+    return { label: "Đổi hai lá", target, run() {
+      state.selected = { chi: source.dataset.chi, idx: Number(source.dataset.idx) };
+      handleCardClick(target.dataset.chi, Number(target.dataset.idx));
+    } };
+  },
+});
 
 const BOT_NAMES = ["Bắc", "Đông", "Tây"];
 const BOT_AVATARS = ["🂠", "🃟", "🂿"];
@@ -242,18 +255,18 @@ function renderHumanBoard() {
       headline.textContent = `Tới trắng! (${ev.special.name})`;
       subtext.textContent = `Bạn sở hữu ${ev.special.name} (+${ev.special.bonus} chi/nhà). Bấm "So bài" ngay để ăn trắng!`;
     } else if (ev.isLung) {
-      headline.textContent = "Cảnh báo: Bài đang BINH LỦNG!";
       const reasons = [];
       if (ev.frontOverMid) reasons.push("Chi đầu đang mạnh hơn Chi giữa");
       if (ev.midOverBack) reasons.push("Chi giữa đang mạnh hơn Chi cuối");
-      subtext.textContent = `${reasons.join(" • ")}. Đổi chỗ bài hoặc bấm "Xếp tự động (Gợi ý)".`;
+      headline.textContent = "Binh lủng · " + reasons.join(" · ");
+      subtext.textContent = "Đổi chỗ hai lá hoặc chọn Xếp tự động.";
     } else if (state.selected) {
       const selCard = human[state.selected.chi][state.selected.idx];
       headline.textContent = `Đang chọn lá ${selCard.label} ở ${CHI_LABELS[state.selected.chi]}`;
       subtext.textContent = "Nhấn vào lá bài thứ 2 ở bất kỳ chi nào để đổi chỗ.";
     } else {
-      headline.textContent = "Đang xếp 3 chi...";
-      subtext.textContent = "Chạm 2 lá bất kỳ để đổi chỗ. Đảm bảo Chi cuối ≥ Chi giữa ≥ Chi đầu.";
+      headline.textContent = "Kéo một lá lên lá khác để đổi chỗ";
+      subtext.textContent = "Kéo một lá lên lá khác hoặc chạm hai lá để đổi chỗ. Chi cuối ≥ chi giữa ≥ chi đầu.";
     }
   }
 
@@ -395,7 +408,6 @@ function handleAutoArrange() {
   playSfx("score");
   showFxToast("Đã xếp tối ưu 3 chi!", "emerald");
   renderAll();
-  animateEntrance(".chi-cards-row .playing-card", { y: 10, stagger: 0.02, duration: 0.25 });
 }
 
 function finishComparison(comp) {
@@ -409,10 +421,6 @@ function finishComparison(comp) {
     result = "win";
     playSfx("win");
     launchConfetti({ count: comp.isSapLang ? 130 : 85 });
-    showFxToast(
-      comp.isSapLang ? `SẬP LÀNG! +${comp.totalDelta} chi` : `Thắng +${comp.totalDelta} chi!`,
-      "emerald"
-    );
     document.getElementById("statusHeadline").textContent = comp.isSapLang
       ? "SẬP LÀNG! Chiến thắng tuyệt đối!"
       : `Kết thúc so bài — Bạn thắng ${fmtSigned(comp.totalDelta)} chi!`;
@@ -420,7 +428,6 @@ function finishComparison(comp) {
     state.losses++;
     result = "loss";
     playSfx("lose");
-    showFxToast(`Thua ${comp.totalDelta} chi`, "rose");
     document.getElementById("statusHeadline").textContent = `Kết thúc so bài — Bạn thua ${comp.totalDelta} chi.`;
   } else {
     state.draws++;
@@ -530,7 +537,7 @@ function dealNewRound(resetSession = false) {
 
   playSfx("place");
   renderAll();
-  animateEntrance(".chi-cards-row .playing-card", { y: 14, stagger: 0.025, duration: 0.3 });
+  resetDealMotion();
 
   const hEval = evaluateArrangement(state.players[0]);
   if (hEval.special) {

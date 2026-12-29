@@ -1,3 +1,4 @@
+import { bindCardMotion } from "/shared/card-motion.js";
 import { createDeck, renderCardHtml, shuffleCards } from "/shared/card-ui.js";
 import { compareTlCard, sortTlCards } from "/shared/card-rules.js";
 import {
@@ -18,7 +19,6 @@ import {
 } from "./rules.js";
 import { pickBestMove } from "./ai.js";
 import {
-  animateEntrance,
   haptic,
   launchConfetti,
   playSfx,
@@ -347,66 +347,6 @@ function renderHumanHand() {
     })
     .join("");
 
-  // Zero-flicker tap/click select + Swipe-Up-to-Play gesture
-  dom.humanHand.querySelectorAll(".hand-card-slot").forEach((slot) => {
-    let startY = 0;
-    let dragging = false;
-    let moved = false;
-    const cardId = Number(slot.dataset.cardId);
-
-    const onDown = (e) => {
-      if (state.roundOver || e.button > 0) return;
-      startY = e.clientY;
-      dragging = true;
-      moved = false;
-      slot.setPointerCapture?.(e.pointerId);
-    };
-
-    const onMove = (e) => {
-      if (!dragging) return;
-      const dy = e.clientY - startY;
-      if (dy < -8) {
-        moved = true;
-        slot.classList.add("is-dragging");
-        const clamped = Math.max(dy, -90);
-        slot.style.transform = `translateY(${clamped}px)`;
-      }
-    };
-
-    const onUp = (e) => {
-      if (!dragging) return;
-      dragging = false;
-      const dy = e.clientY - startY;
-      slot.classList.remove("is-dragging");
-      slot.style.transform = "";
-
-      if (dy <= -48 && !state.roundOver && state.turn === 0 && !state.busy) {
-        // Swipe UP >= 48px plays immediately (keeps multi-selection if this card is part of it)
-        if (!state.selectedIds.has(cardId)) {
-          state.selectedIds.clear();
-          state.selectedIds.add(cardId);
-        }
-        updateSelectionUI();
-        dom.playBtn.click();
-        return;
-      }
-
-      if (!moved && !state.roundOver) {
-        if (state.selectedIds.has(cardId)) state.selectedIds.delete(cardId);
-        else state.selectedIds.add(cardId);
-        haptic(8);
-        dom.actionErrorText.textContent = "";
-        dom.actionErrorText.className = "text-[11px] sm:text-xs text-center text-emerald-100/80 min-h-[18px]";
-        updateSelectionUI();
-      }
-    };
-
-    slot.addEventListener("pointerdown", onDown);
-    slot.addEventListener("pointermove", onMove);
-    slot.addEventListener("pointerup", onUp);
-    slot.addEventListener("pointercancel", onUp);
-  });
-
   updateSelectionUI();
 }
 
@@ -508,7 +448,7 @@ function startRound(isFullReset = false) {
   );
 
   renderAll();
-  animateEntrance("#humanHand .playing-card", { y: 18, stagger: 0.025, duration: 0.3 });
+  motion.deal();
 
   if (state.turn !== 0) scheduleBotTurn();
 }
@@ -562,6 +502,7 @@ function pickNonThoiWinner(excludedId) {
 }
 
 function executePlay(playerId, combo) {
+  motion.beforePlay(playerId, combo.cards);
   const player = state.players[playerId];
   const prevTrick = state.currentTrick;
   const beatInfo = canBeat(combo, prevTrick ? prevTrick.combo : null);
@@ -838,7 +779,28 @@ function handleHint() {
   showFxToast(msg, "emerald");
 }
 
+let motion;
 function bindEvents() {
+  motion = bindCardMotion({
+    hand: dom.humanHand,
+    table: dom.trickCardsArea,
+    seats: dom.botSeatsGrid,
+    selection: () => state.selectedIds,
+    canSelect: () => !state.roundOver,
+    canPlay: () => !state.roundOver && state.turn === 0 && !state.busy,
+    tap(id) {
+      if (state.selectedIds.has(id)) state.selectedIds.delete(id);
+      else state.selectedIds.add(id);
+      haptic(8);
+      dom.actionErrorText.textContent = "";
+      updateSelectionUI();
+    },
+    play() {
+      updateSelectionUI();
+      handleHumanPlay();
+    },
+  });
+
   dom.playBtn.addEventListener("click", handleHumanPlay);
   dom.passBtn.addEventListener("click", handleHumanPass);
   dom.hintBtn.addEventListener("click", handleHint);

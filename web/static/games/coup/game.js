@@ -1,3 +1,4 @@
+import { mountCardTable, throwToButton } from "/shared/card-table-motion.js";
 import { formatCoins, logout, requireSession } from "/shared/api.js";
 import { renderCardHtml } from "/shared/card-ui.js";
 import { createOnlineRoom } from "/shared/online-room.js";
@@ -19,6 +20,14 @@ import {
   respondChallenge,
 } from "./engine.js";
 import { chooseBotDecision } from "./ai.js";
+
+mountCardTable({
+  hand: "#myCardsRow, #exchangeCardsRow, #loseCardsRow", opponents: "#playersGrid",
+  offer(card, over, up) {
+    if (card.closest("#exchangeCardsRow")) return throwToButton("Chọn lá giữ lại")(card, over, up);
+    if (card.closest("#loseCardsRow")) return throwToButton("Mất ảnh hưởng")(card, over, up);
+  },
+});
 
 const balanceEl = document.getElementById("balance");
 const userNameEl = document.getElementById("userName");

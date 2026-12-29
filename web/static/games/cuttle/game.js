@@ -1,3 +1,4 @@
+import { mountCardTable, throwToButton } from "/shared/card-table-motion.js";
 import { formatCoins, logout, requireSession } from "/shared/api.js";
 import { renderCardHtml } from "/shared/card-ui.js";
 import { createOnlineRoom } from "/shared/online-room.js";
@@ -18,6 +19,30 @@ import {
   playHandCard,
   resolveSeven,
 } from "./engine.js";
+
+mountCardTable({
+  hand: "#selfHandRow", opponents: "#oppHandRow",
+  table: "#selfPointField, #selfRoyalField, #oppPointField, #oppRoyalField, #pendingChoices",
+  deck: "#drawDeckBtn", edgeScroll: true,
+  offer(card, over, up) {
+    if (!canHumanAct()) return;
+    const button = card.closest("button");
+    if (state.pending?.type === "discard") return throwToButton("Bỏ bài")(card, over, up);
+    if (state.pending || targetMode) return;
+    const id = Number(button.dataset.cardId);
+    const { self } = getPerspective();
+    const chosen = state.hands[self].find(c => c.id === id);
+    if (!chosen) return;
+    const target = over.closest("#selfPointField, #selfRoyalField");
+    if (target) {
+      const points = target === els.selfPointField;
+      if (points ? chosen.rank > 10 : ![8, 12, 13].includes(chosen.rank)) return;
+      return { label: points ? "Hạ điểm" : "Hạ hoàng gia", target,
+        run: () => commitState(playHandCard(state, self, id, { kind: points ? "point" : "royal" })) };
+    }
+    if (up && selectedCardId !== id) return { label: "Chọn hành động", run: () => button.click() };
+  },
+});
 
 const els = {
   balance: document.getElementById("balance"),
@@ -611,7 +636,7 @@ function renderPendingAndActionDock() {
 
   const card = state.hands[self].find((c) => c.id === selectedCardId);
   if (!card) {
-    els.selectedCardInfo.textContent = "Chọn 1 lá bài trên tay hoặc bấm Rút 1 lá.";
+    els.selectedCardInfo.textContent = "Kéo lá vào ô điểm hoặc ô hoàng gia của bạn. Chạm lá để xem các cách đánh khác.";
     return;
   }
 

@@ -1,7 +1,7 @@
+import { mountCardTable } from "/shared/card-table-motion.js";
 import { createDeck, renderCardHtml, shuffleCards } from "/shared/card-ui.js";
 import { evalLieng } from "/shared/card-rules.js";
 import {
-  animateEntrance,
   launchConfetti,
   playSfx,
   recordGameResult,
@@ -16,6 +16,10 @@ import {
   distributeSidePots,
 } from "./rules.js";
 import { chooseBotAction } from "./ai.js";
+
+const resetDealMotion = mountCardTable({
+  hand: "#humanCardsRow", opponents: "#botSeatsGrid", deck: "#tablePotValue",
+});
 
 const els = {
   aiBtns: () => Array.from(document.querySelectorAll("[data-ai]")),
@@ -231,8 +235,7 @@ function startNewHand() {
   );
   render();
 
-  animateEntrance("#humanCardsRow .playing-card", { y: 18, stagger: 0.08, duration: 0.32 });
-  animateEntrance("#botSeatsGrid .playing-card", { y: 10, stagger: 0.025, duration: 0.25 });
+  resetDealMotion();
 
   if (!current.isHuman) {
     scheduleBotTurn(current);
@@ -495,7 +498,6 @@ function resolveShowdown() {
   }
 
   render();
-  animateEntrance("#botSeatsGrid .playing-card", { y: 12, stagger: 0.04, duration: 0.3 });
 }
 
 function renderBotSeats() {

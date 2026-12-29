@@ -1,3 +1,4 @@
+import { mountCardTable, throwToButton } from "/shared/card-table-motion.js";
 import { mountUserBar } from "/shared/api.js";
 import { renderCardHtml } from "/shared/card-ui.js";
 import {
@@ -9,6 +10,12 @@ import {
   resolveTurnTransition,
 } from "./engine.js";
 import { chooseBotPick, createBotMemory } from "./ai.js";
+
+mountCardTable({
+  hand: "#playersList, #centerGrid", table: "#revealedTray",
+  draggable: "[data-player-index][data-edge], [data-center-index]",
+  offer: throwToButton("Lật bài"),
+});
 
 const balanceEl = document.getElementById("balance");
 const userNameEl = document.getElementById("userName");

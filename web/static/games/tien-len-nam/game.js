@@ -1,3 +1,4 @@
+import { bindCardMotion } from "/shared/card-motion.js";
 import { createDeck, renderCardHtml, shuffleCards } from "/shared/card-ui.js";
 import { compareTlCard, sortTlCards } from "/shared/card-rules.js";
 import {
@@ -12,7 +13,6 @@ import {
 } from "./rules.js";
 import { chooseBotMove } from "./ai.js";
 import {
-  animateEntrance,
   haptic,
   launchConfetti,
   playSfx,
@@ -240,7 +240,7 @@ function startNewRound() {
 
   playSfx("place");
   renderAll();
-  animateEntrance("#humanHandRow > .playing-card", { y: 18, stagger: 0.025, duration: 0.28 });
+  motion.deal();
   maybeScheduleBotTurn();
 }
 
@@ -256,6 +256,7 @@ function nextActivePlayerIdx(fromIdx, respectPass = true) {
 }
 
 function applyPlay(playerIdx, cards, combo, isChop, chopLabel) {
+  motion.beforePlay(playerIdx, sortTlCards(cards));
   const player = state.players[playerIdx];
   const cardIdSet = new Set(cards.map((c) => c.id));
   player.hand = player.hand.filter((c) => !cardIdSet.has(c.id));
@@ -841,7 +842,7 @@ function updateSelectionUI() {
   } else if (state.firstPlayOfGame) {
     els.actionHintText.textContent = "Bạn giữ 3♠ — chọn bộ có lá 3♠ rồi vuốt lên hoặc bấm Đánh bài.";
   } else {
-    els.actionHintText.textContent = "Chạm bài để chọn sáng, hoặc giữ vuốt lên để đánh ngay!";
+    els.actionHintText.textContent = "Chạm để chọn bộ. Kéo lên rồi thả để đánh, kéo về để hủy.";
   }
 }
 
@@ -865,51 +866,6 @@ function renderPlayerHandAndActions() {
       })
       .join("");
 
-    els.humanHandRow.querySelectorAll(".js-tl-card").forEach((node) => {
-      let startY = 0;
-      let dragging = false;
-      let moved = false;
-      const cardId = Number(node.getAttribute("data-card-id"));
-
-      node.addEventListener("pointerdown", (e) => {
-        if (state.phase !== "playing" || e.button > 0) return;
-        startY = e.clientY;
-        dragging = true;
-        moved = false;
-        node.setPointerCapture?.(e.pointerId);
-      });
-      node.addEventListener("pointermove", (e) => {
-        if (!dragging) return;
-        const dy = e.clientY - startY;
-        if (dy < -8) {
-          moved = true;
-          node.style.transition = "none";
-          node.style.transform = `translateY(${Math.max(dy, -90)}px)`;
-          node.style.zIndex = "60";
-        }
-      });
-      const finish = (e) => {
-        if (!dragging) return;
-        dragging = false;
-        const dy = e.clientY - startY;
-        node.style.transition = "";
-        node.style.transform = "";
-        node.style.zIndex = "";
-
-        if (dy <= -48 && state.phase === "playing" && state.turnIdx === 0) {
-          if (!state.selectedIds.has(cardId)) {
-            state.selectedIds.clear();
-            state.selectedIds.add(cardId);
-          }
-          updateSelectionUI();
-          onPlayClicked();
-          return;
-        }
-        if (!moved) toggleCardSelection(cardId);
-      };
-      node.addEventListener("pointerup", finish);
-      node.addEventListener("pointercancel", finish);
-    });
   }
 
   updateHumanHeaderAndButtons();
@@ -953,7 +909,22 @@ function renderAll() {
 
 /* ---------------- Bind Controls & Init ---------------- */
 
+let motion;
 function bindEvents() {
+  motion = bindCardMotion({
+    hand: els.humanHandRow,
+    table: els.centerCardsArea,
+    seats: els.botSeatsGrid,
+    selection: () => state.selectedIds,
+    canSelect: () => state.phase === "playing" && state.turnIdx === 0,
+    canPlay: () => state.phase === "playing" && state.turnIdx === 0,
+    tap: toggleCardSelection,
+    play() {
+      updateSelectionUI();
+      onPlayClicked();
+    },
+  });
+
   els.aiBtns().forEach((btn) => {
     btn.addEventListener("click", () => {
       const level = btn.getAttribute("data-ai");

@@ -30,7 +30,7 @@ body:has(.phom-table, .tan-felt, .mb-table, .ba-tay-table, .poker-table, .xito-t
   padding: 0 !important;
 }
 
-/* Warm VIP lounge backdrop */
+/* Reserve the top row for the shared toolbar. */
 body:has(.phom-table, .tan-felt, .mb-table, .ba-tay-table, .poker-table, .xito-table, .lieng-table, .xidach-table) main > section {
   display: flex !important;
   align-items: center !important;
@@ -40,64 +40,7 @@ body:has(.phom-table, .tan-felt, .mb-table, .ba-tay-table, .poker-table, .xito-t
   margin: 0 !important;
   padding: 50px 16px 14px !important;
   box-sizing: border-box !important;
-  background:
-    radial-gradient(ellipse 66% 52% at 50% 44%, rgba(180, 120, 48, 0.22) 0%, rgba(22, 68, 52, 0.28) 38%, transparent 74%),
-    radial-gradient(ellipse 100% 90% at 50% 0%, #2b1a11 0%, #140d09 62%, #0c0806 100%) !important;
-}
-
-/* Shared 3D VIP Walnut/Leather/Brass Oval Table Shell */
-.phom-table,
-.tan-felt,
-.mb-table,
-.ba-tay-table,
-.poker-table,
-.xito-table,
-.lieng-table,
-.xidach-table {
-  position: relative !important;
-  width: min(1200px, 100%) !important;
-  max-height: calc(100dvh - 66px) !important;
-  overflow-y: auto !important;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(250, 204, 21, 0.35) transparent;
-  padding: 20px 28px 20px !important;
-  border-radius: 68px / 54px !important;
-  background:
-    radial-gradient(ellipse 52% 40% at 50% 42%, rgba(254, 215, 102, 0.14) 0%, rgba(20, 128, 92, 0.32) 44%, transparent 76%),
-    radial-gradient(ellipse 84% 78% at 50% 46%, #13684c 0%, #0b4130 56%, #062118 96%) !important;
-  border: 14px solid #3f2214 !important;
-  box-shadow:
-    inset 0 0 0 3px #1c0f09,
-    inset 0 0 0 5px rgba(242, 198, 73, 0.56),
-    inset 0 24px 60px rgba(0, 0, 0, 0.55),
-    0 0 0 2px rgba(105, 62, 34, 0.65),
-    0 28px 72px rgba(0, 0, 0, 0.85) !important;
-  box-sizing: border-box !important;
-}
-
-/* Clean card lift inside classic games (no neon yellow ring) */
-.phom-table .playing-card.card-svg-selected,
-.tan-felt .playing-card.card-svg-selected,
-.mb-table .playing-card.card-svg-selected,
-.poker-table .playing-card.card-svg-selected,
-.xito-table .playing-card.card-svg-selected,
-.lieng-table .playing-card.card-svg-selected {
-  transform: translateY(-20px) !important;
-  box-shadow:
-    0 0 0 0.75px rgba(0, 0, 0, 0.55),
-    0 14px 24px rgba(0, 0, 0, 0.52) !important;
-}
-
-/* Hide legacy hint button inside classic card arenas */
-.phom-table #hintBtn,
-.tan-felt #hintBtn,
-.mb-table #hintBtn,
-.poker-table #hintBtn,
-.xito-table #hintBtn,
-.lieng-table #hintBtn,
-.xidach-table #hintBtn,
-.ba-tay-table #hintBtn {
-  display: none !important;
+  background: #101c1b !important;
 }
 
 /* Mobile Portrait: rotate-to-landscape prompt */
@@ -131,194 +74,482 @@ body:has(.phom-table, .tan-felt, .mb-table, .ba-tay-table, .poker-table, .xito-t
   }
 }
 
-/* Mobile Landscape compact spacing */
-@media (max-height: 520px) and (orientation: landscape) {
-  body:has(.phom-table, .tan-felt, .mb-table, .ba-tay-table, .poker-table, .xito-table, .lieng-table, .xidach-table) main > section {
-    padding: 38px 8px 6px !important;
-  }
-
-  .phom-table,
-  .tan-felt,
-  .mb-table,
-  .ba-tay-table,
-  .poker-table,
-  .xito-table,
-  .lieng-table,
-  .xidach-table {
-    max-height: calc(100dvh - 44px) !important;
-    border-width: 8px !important;
-    border-radius: 32px !important;
-    padding: 10px 14px !important;
-  }
+/* Keep one shared layout for the eight tables with private hands. */
+body:has(.ba-tay-table) main > :not(:has(.ba-tay-table)),
+body:has(.ba-tay-table) main aside { display: none !important; }
+body:has(.ba-tay-table) main > div:has(.ba-tay-table) { display: block; margin: 0 !important; }
+body:has(.ba-tay-table) main section { height: 100%; }
+main .game-felt {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  padding: clamp(16px, 3dvh, 30px) clamp(22px, 3vw, 48px) !important;
+  gap: clamp(6px, 1.4dvh, 14px);
+  min-width: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #588376 transparent;
 }
-
-/* =====================================================================
- * Negative-Space 4-Seat Oval Layout for Poker, Xì Tố, Liêng, Phỏm
- * Breaks "box-in-box" top row -> West / North / East / South on bare felt
- * ===================================================================== */
-.poker-table,
-.xito-table,
-.lieng-table,
-.phom-table {
-  display: grid !important;
-  grid-template-columns: minmax(150px, 210px) minmax(0, 1fr) minmax(150px, 210px) !important;
-  grid-template-rows: auto minmax(0, 1fr) auto auto !important;
-  grid-template-areas:
-    " .     north   .    "
-    " west  center  east "
-    " south south   south"
-    " acts  acts    acts " !important;
-  align-items: center !important;
-  gap: 8px 12px !important;
-  height: min(690px, calc(100dvh - 66px)) !important;
-  border-radius: 138px / 108px !important;
-  overflow: visible !important;
-}
-
-.poker-table > :not([hidden]) ~ :not([hidden]),
-.xito-table > :not([hidden]) ~ :not([hidden]),
-.lieng-table > :not([hidden]) ~ :not([hidden]),
-.phom-table > :not([hidden]) ~ :not([hidden]) {
-  margin-top: 0 !important;
-}
-
-.poker-table #botSeatsGrid,
-.xito-table #botSeatsGrid,
-.lieng-table #botSeatsGrid,
-.phom-table #botSeatsGrid {
-  display: contents !important;
-}
-
-.poker-table #botSeatsGrid > :nth-child(1),
-.xito-table #botSeatsGrid > :nth-child(1),
-.lieng-table #botSeatsGrid > :nth-child(1),
-.phom-table #botSeatsGrid > :nth-child(1) { grid-area: west; justify-self: start; }
-
-.poker-table #botSeatsGrid > :nth-child(2),
-.xito-table #botSeatsGrid > :nth-child(2),
-.lieng-table #botSeatsGrid > :nth-child(2),
-.phom-table #botSeatsGrid > :nth-child(2) { grid-area: north; justify-self: center; }
-
-.poker-table #botSeatsGrid > :nth-child(3),
-.xito-table #botSeatsGrid > :nth-child(3),
-.lieng-table #botSeatsGrid > :nth-child(3),
-.phom-table #botSeatsGrid > :nth-child(3) { grid-area: east; justify-self: end; }
-
-/* Strip heavy nested box borders -> bare felt negative space */
-.poker-table .seat-panel,
-.xito-table .seat-panel,
-.lieng-table .seat-panel,
-.phom-table .seat-panel,
-.poker-table > div:not(#botSeatsGrid):not(#humanSeatPanel),
-.xito-table > div:not(#botSeatsGrid):not(#humanSeatPanel),
-.lieng-table > div:not(#botSeatsGrid):not(#humanSeatPanel),
-.phom-table > div:not(#botSeatsGrid):not(#humanSeatPanel) {
+main .game-felt > * { margin: 0 !important; min-width: 0; max-width: 100%; }
+main .game-felt :is(.pot-arena,.center-arena,.status-arena,.action-bar,.action-console,.human-board,.center-felt-zone,.tan-arena,.chi-zone,.bot-chi-block,.community-wrap,#playerSeat),
+main .game-felt > div {
   background: transparent !important;
-  border: 0 !important;
+  border: none !important;
   box-shadow: none !important;
+  min-height: 0 !important;
+  padding: 0 !important;
 }
-
-.poker-table .seat-panel.active-turn,
-.xito-table .seat-panel.active-turn,
-.lieng-table .seat-panel.active-turn,
-.phom-table .seat-panel.active-turn {
-  filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.5));
+main .game-felt :is(.seat-panel,.bot-seat,.opp-seat,.seat-card) {
+  min-height: 0 !important;
+  padding: 0 !important;
 }
-
-.poker-table #humanSeatPanel,
-.xito-table #humanSeatPanel,
-.lieng-table #humanSeatPanel,
-.phom-table #humanSeatPanel {
-  grid-area: south !important;
-  justify-self: center !important;
-  width: 100%;
-  max-width: 780px;
+.game-felt :is(.card-row,.bot-cards-row,.ba-tay-card-row,#humanCardsRow,#myHandRow,.chi-cards-row,#communityCardsRow) {
+  padding: 0 !important;
+  min-height: 0 !important;
+  justify-content: center !important;
+  flex-wrap: nowrap;
 }
+.game-felt :is(#humanCardsRow,#playerCardsRow,#myHandRow,.seat-hero .card-row) .playing-card {
+  width: var(--hand) !important;
+  height: calc(var(--hand) * 1.4) !important;
+  min-height: 0 !important;
+}
+.game-felt :is(#botSeatsGrid,#opponentsGrid,.seat-card:not(.seat-hero)) .playing-card {
+  width: var(--small) !important;
+  height: calc(var(--small) * 1.4) !important;
+  min-height: 0 !important;
+}
+.game-felt .playing-card.card-svg-selected { transform: translateY(-14px) !important; }
+.game-felt .overflow-x-auto { padding-block: 16px 4px !important; max-width: 100%; }
+.game-felt .action-bar, .game-felt .action-console { width: 100%; }
+.game-felt :is(#betControls,#bettingControls,#resultControls,#revealControls,#playControls,#roundEndActions) {
+  justify-content: center !important;
+  gap: 16px;
+}
+.game-felt :is(#actionHintText,#selectedCardHint,#squeezeTip,#centerHintText,#playHint,#streetStepper) { display: none; }
+.game-felt :is(.phom-table,.pot-arena,.center-arena) :is(#statusHeadline,#statusSubtext) { display: none; }
+.game-felt :is(.seat-panel,.seat-card,.bot-seat) .font-mono { color: #c3dcd3; }
 
-.poker-table > div:nth-child(2),
-.xito-table > div:nth-child(2),
-.lieng-table > div:nth-child(2),
-.phom-table > div:nth-child(2) {
-  grid-area: center !important;
-  justify-self: center !important;
-  width: 100%;
+/* Private betting games and three-card reveal */
+:is(.poker-table,.lieng-table,.xito-table,.ba-tay-table).game-felt {
+  grid-template-columns: minmax(0,1fr) minmax(0,2.4fr) minmax(0,1fr);
+  grid-template-rows: auto minmax(min-content,1fr) auto auto;
+  grid-template-areas: ". north ." "west center east" "hand hand hand" "act act act";
+}
+:is(.poker-table,.lieng-table,.xito-table,.ba-tay-table).game-felt :is(#botSeatsGrid,#opponentsGrid) { display: contents; }
+.game-felt :is(#botSeatsGrid,#opponentsGrid) > :nth-child(1) { grid-area: west; }
+.game-felt :is(#botSeatsGrid,#opponentsGrid) > :nth-child(2) { grid-area: north; }
+.game-felt :is(#botSeatsGrid,#opponentsGrid) > :nth-child(3) { grid-area: east; }
+.game-felt :is(#botSeatsGrid,#opponentsGrid) > div {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  max-width: 100%;
+}
+.game-felt :is(#botSeatsGrid,#opponentsGrid) > div > * { margin: 0 !important; }
+.game-felt :is(#botSeatsGrid,#opponentsGrid) > div > div:first-child { gap: 7px; justify-content: center; }
+.game-felt :is(#botSeatsGrid,#opponentsGrid) > div:nth-child(2) { flex-direction: row; gap: 16px; }
+.game-felt :is(.bot-cards-row,.ba-tay-card-row) { gap: 5px !important; }
+.game-felt :is(.pot-arena,.center-felt-zone) {
+  grid-area: center;
+  width: 100%;
   align-items: center;
   justify-content: center;
   text-align: center;
 }
-
-.poker-table > div:last-of-type:not(#humanSeatPanel),
-.xito-table > div:last-of-type:not(#humanSeatPanel),
-.lieng-table > div:last-of-type:not(#humanSeatPanel),
-.phom-table > div:last-of-type:not(#humanSeatPanel) {
-  grid-area: acts !important;
-  justify-self: center !important;
+.game-felt .pot-arena > div:first-child, .game-felt .pot-arena .min-w-0 > div { justify-content: center; }
+.game-felt :is(.pot-chip-emblem,.deck-stack,.pot-arena > .text-center,.pot-arena .text-center:has(#statusHeadline),#tableCenterIdle .text-left > div:first-child) { display: none; }
+.game-felt :is(#tablePotValue,#centerPotAmount) {
+  color: var(--gold);
+  font: 700 clamp(20px,3.6dvh,32px)/1.2 system-ui,sans-serif;
+  text-shadow: none;
+  text-align: center;
 }
-
-/* Strip verbose text & nested containers -> true negative space */
-.poker-table #statusHeadline,
-.poker-table #statusSubtext,
-.poker-table #streetBadge,
-.poker-table #currentBetBadge,
-.poker-table #sidePotRow,
-.poker-table #humanStreetBet,
-.poker-table #humanTotalContrib,
-.poker-table #humanStatusBadge,
-.poker-table .seat-panel .text-\[10px\],
-.poker-table #communityCardsWrap > div:first-child,
-.poker-table .text-\[10px\].uppercase,
-.xito-table #statusHeadline,
-.xito-table #statusSubtext,
-.xito-table #streetBadge,
-.xito-table #currentBetBadge,
-.lieng-table #statusHeadline,
-.lieng-table #statusSubtext,
-.lieng-table #streetBadge,
-.phom-table #statusHeadline,
-.phom-table #statusSubtext,
-.phom-table #roundInfoBadge {
-  display: none !important;
+.game-felt .pot-arena .min-w-0 > div:first-child:not(:has(#tablePotValue)) { display: none; }
+.game-felt :is(#centerPotAmount,#tablePotValue)::before {
+  content: "Tổng cược";
+  display: block;
+  font: 500 12px/1.6 system-ui;
+  color: #bed8cd;
 }
-
-/* Remove inner dark box around community cards & center Pot cleanly */
-.poker-table #communityCards,
-.poker-table .bg-black\/20,
-.poker-table .bg-black\/25,
-.poker-table .bg-black\/30,
-.xito-table .bg-black\/20,
-.xito-table .bg-black\/25,
-.lieng-table .bg-black\/20,
-.lieng-table .bg-black\/25,
-.phom-table .bg-black\/20,
-.phom-table .bg-black\/25 {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
+.game-felt :is(#humanSeatPanel,#playerSeat) { grid-area: hand; }
+:is(.poker-table,.lieng-table,.xito-table,.ba-tay-table).game-felt :is(#humanSeatPanel,#playerSeat) {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 12px;
 }
-
-.poker-table > div:nth-child(2) > div:first-child {
-  justify-content: center !important;
-  gap: 8px !important;
+.game-felt :is(#playerCardsRow,#humanCardsRow) { margin: 0 !important; }
+.game-felt :is(#playerSeat,#humanSeatPanel) > div:first-child { gap: 18px; }
+.game-felt :is(#humanStatusBadge,#humanTotalBet,#humanStreetBet,#currentBetBadge) { display: none; }
+.game-felt #humanHandBadge:not(.hand-tier-0) { max-width: 168px; }
+.game-felt :is(.action-bar,.ba-tay-table > div:last-child) { grid-area: act; }
+.game-felt #playingActions {
+  position: relative;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
 }
-
-.poker-table #tablePotValue,
-.xito-table #tablePotValue,
-.lieng-table #tablePotValue {
-  font-size: 24px !important;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+.game-felt #playingActions > div:first-child { display: flex; gap: 10px; position: relative; }
+.game-felt #raiseMenu:not([hidden]) {
+  position: absolute;
+  left: 100%; margin-left: 12px; bottom: calc(100% + 10px);
+  z-index: 12;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  padding: 8px;
+  background: #102d26;
+  border: 1px solid #527c6d;
+  border-radius: 14px;
 }
+.game-felt #communityCardsRow { margin-top: 12px; gap: 7px; }
+.game-felt #communityCardsRow > * {
+  width: var(--hand) !important;
+  height: calc(var(--hand) * 1.4) !important;
+  min-height: 0;
+}
+.game-felt .community-slot { color: transparent; background: none; border: 1px dashed #ffffff35; }
+.game-felt .bot-cards-row .playing-card:not(:first-child) { margin-left: -10px; }
+:is(.lieng-table,.xito-table).game-felt #botSeatsGrid .hand-tier-0 { display:none; }
+.ba-tay-table #tableCenterIdle { justify-content: center; }
+.ba-tay-table #winnerBanner { padding: 0; }
+.ba-tay-table #playerHandBadge { margin-left: 6px; }
 
-/* Mobile landscape compact oval */
-@media (max-height: 520px) and (orientation: landscape) {
-  .poker-table,
-  .xito-table,
-  .lieng-table,
-  .phom-table {
-    height: calc(100dvh - 44px) !important;
-    border-radius: 56px / 44px !important;
-    grid-template-columns: minmax(112px, 140px) minmax(0, 1fr) minmax(112px, 140px) !important;
-    gap: 2px 6px !important;
+/* Phỏm keeps the draw and discard piles separate from the player's melds. */
+.game-felt.phom-table {
+  grid-template-columns: minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);
+  grid-template-rows: auto minmax(min-content,1fr) auto;
+  grid-template-areas: ". north ." "west center east" "hand hand hand";
+}
+.phom-table #botSeatsGrid { display: contents; }
+.phom-table #botSeatsGrid .seat-panel > div:nth-child(2) > span:last-child,
+.phom-table #humanCountBadge, .phom-table #humanStatusBadge,
+.phom-table .center-arena > div:last-child { display: none; }
+.phom-table .center-arena { grid-area: center; gap: 8px; width: 100%; }
+.phom-table .center-arena > div:first-child { justify-content: center; }
+.phom-table #humanSeatPanel { width: min(900px,100%); }
+.phom-table #humanSeatPanel > div:is(:first-child,:last-child) { justify-content: center; border: 0; padding: 0; }
+.phom-table #humanSeatPanel > .overflow-x-auto { margin: 5px 0 !important; }
+.phom-table #humanCardsRow > .playing-card:not(:first-child) { margin-left: calc(var(--hand) * -.29); }
+.phom-table #humanSeatPanel > div:last-child > div { justify-content: center; }
+.phom-table #humanLaidRow { padding: 0; background: none; border: none; }
+.phom-table #humanLaidCards { justify-content: center; }
+.phom-table #humanLaidCards .playing-card { width: 28px !important; height: 40px !important; }
+.phom-table #humanLaidRow > div:first-child { display: none; }
+.phom-table #humanDiscardsStrip { margin: 0; padding: 0; border: none; justify-content: center; }
+
+/* Durak */
+.game-felt.tan-felt { grid-template-rows: auto 1fr auto; }
+.tan-felt > div { width: 100%; }
+.tan-felt #opponentsZone { display: flex; justify-content: space-evenly; }
+.tan-felt .opp-seat > div { display: flex; align-items: center; gap: 12px; }
+.tan-felt .opp-fan { margin: 0; }
+.tan-felt .tan-arena > div:first-child { justify-content: center; }
+.tan-felt .tan-arena > .grid { display: grid; grid-template-columns: 1fr 4fr 1fr; align-items: center; }
+.tan-felt .tan-arena > .grid > div { grid-column: auto; }
+.tan-felt #tablePairs { min-height: 0; justify-content: center; }
+.tan-felt #tablePairs > .text-xs, .tan-felt #pairsCapacityLabel { display: none; }
+.tan-felt > div:last-child > div:is(:first-child,:last-child) { justify-content: center; border: none; padding: 0; gap: 16px; }
+.tan-felt #myHandRow { margin: auto; width: max-content; }
+.tan-felt #myNameLabel, .tan-felt #myCountBadge { display: none; }
+.tan-felt #sortToggleBtn { max-width: 200px; }
+
+/* Blackjack */
+.game-felt.xidach-table { grid-template-rows: auto 1fr auto auto; }
+.xidach-table #playersRow { display: flex; align-items: center; justify-content: space-evenly; width: 100%; }
+.xidach-table .seat-card { width: auto; }
+.xidach-table .seat-card > div:first-child { justify-content: center; gap: 10px; }
+.xidach-table .seat-card > div:last-child:empty { display: none; }
+.xidach-table .card-row { margin-top: 12px; }
+.xidach-table .pot-pill { background: none; border: 0; box-shadow: none; }
+.xidach-table #phaseChip { display: none; }
+.xidach-table .seat-card:not(.seat-hero) .card-row > * + * { margin-left: -12px; }
+
+/* Mậu Binh: all three rows are visible at once while arranging. */
+.game-felt.mb-table { grid-template-rows: auto minmax(44px,1fr) auto auto; }
+.mb-table #botSeatsGrid { width: 100%; display: flex; justify-content: space-evenly; align-items: start; }
+.mb-table #botSeatsGrid > .bot-seat { flex-direction: column !important; gap: 8px !important; }
+.mb-table #botSeatsGrid .bot-seat > div:first-child :is(.w-7,.text-\[10px\]) { display: none; }
+.mb-table .bot-seat > div:nth-child(2) { display: flex; gap: 12px; }
+.mb-table .bot-chi-block { margin: 0; }
+.mb-table .bot-chi-block > div:first-child { display: none; }
+.mb-table .bot-mini-row { padding: 0; min-height: 0; }
+.mb-table .status-arena { align-self: center; }
+.mb-table #statusSubtext, .mb-table #phaseDot, .mb-table #validBadge, .mb-table #lungBadge { display: none; }
+.mb-table #humanBoard {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 3.5fr 5fr 5fr;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 1.5vw;
+}
+.mb-table #humanBoard > div:first-child { grid-column: 1/-1; grid-row: 2; justify-content: center; }
+.mb-table #humanBoard > div:first-child > div:first-child { display: none; }
+.mb-table .chi-zone { min-width: 0; margin: 0 !important; }
+.mb-table .chi-zone > div:first-child { justify-content: center; gap: 10px; }
+.mb-table .chi-zone .text-\[11px\] { display: none; }
+.mb-table .chi-cards-row { margin: auto; gap: 4px; }
+.mb-table .chi-cards-row .playing-card {
+  width: clamp(38px,5.55vw,78px) !important;
+  height: clamp(53px,7.77vw,109px) !important;
+}
+.mb-table #roundSummaryBox { width: 100%; }
+
+/* Compact tables reserve independent space for cards and the action row. */
+.game-felt.tan-felt > div:last-child > div:last-child > .ml-auto { margin-left: 0; }
+.game-felt #tablePairs { flex-wrap: nowrap; overflow-x: auto; padding: 6px; }
+.game-felt #tablePairs .pair-slot { flex-shrink: 0; }
+.game-felt #tablePairs:has(.pair-slot:nth-child(6)) { justify-content: safe center; }
+.game-felt #humanCardsRow, .game-felt #myHandRow { justify-content: safe center !important; }
+.game-felt #humanHandBadge, .game-felt .status-pill { white-space: nowrap; }
+.game-felt .bot-chi-block .bot-mini-card-svg:first-child { margin-left: 0; }
+.game-felt .bot-chi-block .bot-mini-row { margin-top: 0; }
+.game-felt #revealControls > div:first-child,
+.game-felt #resultControls > div:first-child,
+.game-felt #winnerKicker,
+.game-felt.poker-table.awaiting-deal #botSeatsGrid .text-\[10px\] { display: none; }
+.game-felt #winnerBanner { background: transparent; border: 0; box-shadow: none; }
+.game-felt #winnerHeadline { color: var(--gold); font-size: clamp(18px,3dvh,26px); }
+.game-felt #winnerDetail { color: #d8e7df; }
+.game-felt .seat-card > div:last-child:not(:has(*)):empty { display: none; }
+.game-felt .seat-card > div:last-child { min-height: 0; margin-top: 4px; }
+.game-felt:has(#roundEndActions:not([hidden])) .pot-arena :is(.text-center,#statusHeadline) {
+  display: block;
+  font-size: 14px;
+}
+.game-felt:has(#roundEndActions:not([hidden])) .pot-arena > div:first-child { flex-wrap: wrap; }
+.game-felt #humanDiscardsStrip { gap: 4px; }
+.game-felt #humanDiscardsCards { display: flex; }
+.game-felt.phom-table .seat-panel .playing-card { width: 24px !important; height: 34px !important; }
+.game-felt.phom-table #humanCardsRow .playing-card { width: var(--hand) !important; height: calc(var(--hand)*1.4) !important; }
+@media (max-height: 620px), (max-width: 940px) {
+  body:has(main .game-felt) main > section { padding: 40px 7px 6px !important; }
+  body main .game-felt { padding: 12px 20px !important; gap: 5px 8px; }
+  .game-felt :is(#humanSeatPanel,#playerSeat) > div:first-child { gap: 8px; }
+  .game-felt :is(#humanSeatPanel,#playerSeat) > div:first-child .w-9 { display: none; }
+  .game-felt :is(#botSeatsGrid,#opponentsGrid) > div { gap: 5px; }
+  .game-felt :is(#botSeatsGrid,#opponentsGrid) > div:nth-child(2) { gap: 9px; }
+  .game-felt :is(#botSeatsGrid,#opponentsGrid) > div > div:first-child { flex-wrap: wrap; gap: 4px; }
+  .game-felt :is(#botSeatsGrid,#opponentsGrid) > div > div:first-child :is(.w-7,.w-8) { display: none; }
+  .game-felt :is(.seat-panel,.seat-card,.bot-seat) .font-display { font-size: 12px; }
+  .game-felt :is(#playerSeat,#humanSeatPanel) > div:first-child > div > div > .flex { gap: 5px; }
+  :is(.poker-table,.lieng-table,.xito-table,.ba-tay-table).game-felt :is(#humanSeatPanel,#playerSeat) {
+    display: grid;
+    width: 100%;
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-rows: auto;
+    gap: 16px;
   }
+  :is(.poker-table,.lieng-table,.xito-table,.ba-tay-table).game-felt :is(#humanSeatPanel,#playerSeat) > div:first-child {
+    justify-self: end;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .game-felt :is(#humanSeatChips,#humanSeatBet,#playerSeatChips) { font-size: 10px; }
+  .game-felt :is(#tablePotValue,#centerPotAmount) { font-size: 19px; }
+  .game-felt :is(#tablePotValue,#centerPotAmount)::before { display: inline; margin-right: 8px; }
+  .game-felt #communityCardsRow { margin-top: 0; padding: 0; }
+  .game-felt #communityCardsRow > * { width: 10dvh !important; height: 14dvh !important; }
+  .game-felt .community-wrap:not(:has(.playing-card)) { display: none; }
+  .game-felt .community-wrap { margin-top: 3px; }
+  .game-felt :is(.pot-arena,.center-felt-zone) { gap: 2px !important; }
+  .game-felt .pot-arena > div { margin-block: 0 !important; }
+  .game-felt #humanHandBadge { max-width: 130px; font-size: 10px; }
+  .game-felt .action-bar { margin-top: 0; }
+  .game-felt #bettingControls > div, .game-felt #betControls > div { gap: 4px; flex-wrap: nowrap; }
+  .game-felt #bettingControls > div > span, .game-felt #betControls > div > span { display: none; }
+  .game-felt.xidach-table { grid-template-rows: 1fr auto; position: relative; }
+  .game-felt.xidach-table > div:first-child { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); }
+  .game-felt.xidach-table > div:nth-child(2) { position: absolute; top: 16px; left: 22px; }
+  .game-felt.xidach-table #playersRow { height: 100%; align-items: center; }
+  .game-felt.xidach-table #seat-center { align-self: end; }
+  .xidach-table .seat-card .card-row { margin-top: 5px; }
+  .xidach-table .seat-card > div:first-child { gap: 6px; }
+  .xidach-table .seat-card > div:last-child { padding: 0; }
+  .xidach-table .seat-card > div:last-child:not(:has(button)) { font-size: 10px; }
+  .game-felt.phom-table { grid-template-rows: auto 1fr auto; }
+  .phom-table .center-arena > div:first-child { position: absolute; left: 50%; top: 34%; translate: -50% 0; width: auto; }
+  .phom-table .center-arena :is(#nocPileBox,#prevDiscardBox) { zoom: .69; }
+  .phom-table .center-arena { align-self: center; position: relative; }
+  .phom-table #humanSeatPanel { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0 8px; }
+  .phom-table #humanSeatPanel > div:first-child { grid-area: 1/1; flex-direction: column; align-items: center; }
+  .phom-table #humanSeatPanel > div:first-child > div:first-child { justify-content: center; }
+  .phom-table #humanSeatPanel > div:first-child :is(.text-base,#humanSeatName) { display: none; }
+  .phom-table #humanSeatPanel > .overflow-x-auto { grid-area: 1/2; margin: 0 !important; }
+  .phom-table #humanSeatPanel > div:last-child { grid-area: 2/1/3/4; margin: 0; }
+  .phom-table #humanDiscardsStrip { grid-area: 1/3; flex-direction: column; }
+  .phom-table #humanLaidRow { grid-area: 2/3; margin: 0; }
+  .phom-table #humanLaidCards { gap: 3px; }
+  .phom-table #humanLaidCards > div { gap: 0; }
+  .game-felt.phom-table #humanLaidCards .playing-card { margin-left: -10px; }
+  .game-felt.phom-table #humanCardsRow > .playing-card:not(:first-child) { margin-left: calc(var(--hand)*-.38); }
+  .game-felt.tan-felt { position: relative; grid-template-rows: auto 1fr auto; }
+  .game-felt.tan-felt .tan-arena { margin: 0; }
+  .game-felt.tan-felt .tan-arena > div:first-child, .game-felt.tan-felt .opp-fan { display: none; }
+  .game-felt.tan-felt .tan-arena > .grid { margin-top: 0; gap: 4px; }
+  .game-felt.tan-felt .tan-arena > .grid > div:not(:nth-child(2)) { zoom: .69; }
+  .game-felt.tan-felt #tablePairs { zoom: .72; padding: 4px; gap: 7px; }
+  .game-felt.tan-felt > div:last-child { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+  .game-felt.tan-felt > div:last-child > div:first-child { flex-direction: column; grid-area: 1/1; gap: 4px; }
+  .game-felt.tan-felt > div:last-child > div:last-child { grid-area: 2/1/3/4; margin: 0; }
+  .game-felt.tan-felt > div:last-child > .overflow-x-auto { grid-area: 1/2; max-width: 65vw; margin: 0; }
+  .game-felt.tan-felt #sortToggleBtn { font-size: 11px !important; padding: 4px 8px !important; }
+  .game-felt.tan-felt #myHandRow { gap: 0; }
+  .game-felt.tan-felt #myHandRow > div:not(:first-child) { margin-left: -9px; }
+  .game-felt.mb-table #humanBoard { gap: 1vw; }
+  .game-felt.mb-table #botSeatsGrid .bot-seat { gap: 4px !important; }
+  .game-felt.mb-table .chi-zone > div:first-child { gap: 4px; }
+  .game-felt.mb-table .chi-cards-row { gap: 2px; }
+  .game-felt.mb-table .chi-cards-row .playing-card { width: min(5.4vw,15dvh) !important; height: min(7.56vw,21dvh) !important; }
 }
+
+/* Comparison keeps the three opponents visible above the player's layout. */
+.game-felt.mb-table #botSeatsGrid > .bot-seat { min-width: 0; flex: 1; }
+.game-felt.mb-table #botSeatsGrid > .bot-seat > div:nth-child(2) { gap: 1vw; }
+.game-felt.mb-table:has(#roundSummaryBox:not([hidden])) {
+  grid-template-rows: auto auto auto;
+  align-content: space-evenly;
+}
+.game-felt.mb-table:has(#roundSummaryBox:not([hidden])) .status-arena,
+.game-felt.mb-table #roundSummaryBox > div:first-child { display: none; }
+.game-felt.mb-table:has(#roundSummaryBox:not([hidden])) #roundSummaryBox {
+  order: 1;
+  margin: 0;
+}
+.game-felt.mb-table:has(#roundSummaryBox:not([hidden])) #humanBoard { order: 2; }
+.game-felt.mb-table:has(#roundSummaryBox:not([hidden])) #humanBoard > div:first-child > div:first-child {
+  display: flex;
+}
+.game-felt.mb-table #humanBoard > div:first-child :is(.w-9,#humanSeatName) { display: none; }
+.game-felt.mb-table #summaryDetails { grid-template-columns: repeat(3,minmax(0,1fr)); margin: 0; }
+.game-felt.mb-table #summaryDetails > div { border: none; background: transparent; padding: 2px 12px; }
+.game-felt.mb-table #statusHeadline { font-size: 15px; font-weight: 600; color: #f7e0ae; }
+.game-felt.mb-table .chi-zone { background: none; }
+.game-felt.mb-table .chi-zone.chi-error .chi-label { background: #713730; color: #ffddd0; }
+.game-felt.mb-table #botSeatsGrid .bot-mini-row { justify-content: center; }
+.game-felt.mb-table #botSeatsGrid .bot-mini-card-svg { width: min(2.5vw,34px); height: min(3.5vw,48px); }
+.game-felt.mb-table #botSeatsGrid .bot-mini-card-svg:not(:first-child) { margin-left: max(-1.24vw,-17px); }
+.game-felt.mb-table #summaryDetails > div > div { max-width: 240px; margin-inline: auto; }
+.game-felt.mb-table #humanBoard > div:first-child { gap: 16px; }
+.game-felt.mb-table .chi-cards-row > div { flex: none; }
+.game-felt.mb-table .chi-cards-row { width: fit-content; }
+.game-felt #raiseMenuBtn { min-width: 78px; }
+.game-felt .action-bar { position: relative; z-index: 10; }
+.game-felt.tan-felt #gameOverPanel:not([hidden]) {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  background: #173a30;
+  width: min(480px,85vw);
+  max-height: 78dvh;
+  overflow: auto;
+  z-index: 25;
+}
+.game-felt:has(#roundEndActions:not([hidden])) .pot-arena .text-center { margin-top: 4px; }
+.game-felt.phom-table #botSeatsGrid .seat-panel:has(.playing-card) { flex-wrap: wrap; }
+.game-felt.phom-table .center-arena > div:nth-child(2) { gap: clamp(56px,9vw,124px); }
+.game-felt.phom-table #eatAvailableBadge { display: none; }
+.game-felt.phom-table #prevDiscardLabel { max-width: 150px; }
+@media (max-height: 620px), (max-width: 940px) {
+  .game-felt.mb-table #botSeatsGrid .bot-mini-card-svg { width: min(2.3vw,6dvh); height: min(3.22vw,8.4dvh); }
+  .game-felt.mb-table #botSeatsGrid .bot-mini-card-svg:not(:first-child) { margin-left: max(-1.1vw,-3dvh); }
+  .game-felt.mb-table #summaryDetails > div { padding: 0 3px; }
+  .game-felt.mb-table #summaryDetails > div > div { max-width: 170px; font-size: 10px; }
+  .game-felt.mb-table .chi-zone .overflow-x-auto { padding-block: 14px 0 !important; }
+  .game-felt.mb-table .chi-zone { padding: 0 !important; }
+  .game-felt.mb-table #humanBoard > div:first-child { margin: 0; }
+  .game-felt.mb-table #botSeatsGrid .bot-seat > div:nth-child(3) { display: none; }
+  .game-felt.mb-table #statusHeadline { font-size: 13px; }
+  .game-felt.phom-table .center-arena > div:nth-child(2) { gap: 96px; }
+  .game-felt.phom-table #prevDiscardLabel { max-width: 97px; line-height: 1.15; }
+  .game-felt.phom-table #botSeatsGrid > :nth-child(2) { flex-wrap: nowrap; }
+  .game-felt .pot-arena #statusHeadline { max-width: 190px; line-height: 1.15; }
+}
+
+/* Balance legibility of settled hands against the space needed by the next bet. */
+.game-felt.xidach-table .seat-card { gap: 4px; backdrop-filter: none; }
+.game-felt.xidach-table .card-row { overflow: visible; }
+.game-felt.xidach-table .seat-card > div:nth-child(3) { justify-content: center; min-height: 0; }
+.game-felt.xidach-table .seat-card > div:nth-child(3) > span:not(.outcome-badge) { display: none; }
+.game-felt.xidach-table .seat-card .outcome-badge { white-space: nowrap; }
+body main .game-felt button[data-bet].active {
+  background: #f3cf8421 !important;
+  border-color: #f3cf84 !important;
+  color: #ffdf9e !important;
+}
+.game-felt #humanHandBadge:empty { display: none; }
+.game-felt .action-console { backdrop-filter: none; }
+.game-felt #sortToggleBtn { font-weight: 500 !important; }
+.game-felt.mb-table #humanBoard > div:first-child .text-\[11px\] { display: none; }
+.game-felt.mb-table .chi-zone > div:first-child { min-height: 25px; }
+@media (max-height: 620px), (max-width: 940px) {
+  .game-felt.xidach-table #seat-dealer { display: flex; align-items: center; flex-direction: row; gap: 10px; }
+  .game-felt.xidach-table #seat-dealer > div:first-child { flex-wrap: wrap; }
+  .game-felt.xidach-table .card-row { margin-top: 0; }
+  .game-felt.xidach-table #playersRow { display: grid; grid-template-columns: 1fr 1.35fr 1fr; gap: 8px; }
+  .game-felt.xidach-table #playersRow .seat-card { min-width: 0; }
+  .game-felt.xidach-table #playersRow .seat-card > div:first-child { flex-wrap: wrap; }
+  .game-felt.xidach-table .seat-hero .card-row > .playing-card + .playing-card { margin-left: -14px; }
+  .game-felt.xidach-table > div:nth-child(2) { top: auto; bottom: 18%; left: 3%; }
+  .game-felt.xidach-table .pot-pill { padding: 0; font-size: 11px; }
+  .game-felt.xidach-table .seat-card > div:nth-child(3) { margin: 0; }
+  .game-felt #raiseMenu:not([hidden]) { left: auto; right: 0; margin: 0; }
+  .game-felt.mb-table .chi-zone > div:first-child { min-height: 36px; align-content: center; }
+  .game-felt.mb-table .chi-zone > div:first-child > .flex { gap: 3px; }
+  .game-felt.mb-table .chi-zone :is(.hand-badge,.chi-label,.delta-chip) { padding: 2px 5px; font-size: 10px; }
+  .game-felt #humanSeatPanel > div:first-child #humanHandBadge { white-space: normal; text-align: center; }
+}
+
+/* Before the deal the deck itself is the only object in the middle. */
+body main .game-felt.awaiting-deal {
+  position: relative;
+  grid-template-rows: auto 1fr auto auto;
+}
+body main .game-felt.awaiting-deal::after {
+  display: block !important;
+  content: "";
+  position: absolute;
+  top: 43%;
+  left: 50%;
+  width: clamp(46px, 10dvh, 86px);
+  height: clamp(65px, 14dvh, 120px);
+  translate: -50% -50%;
+  rotate: -7deg;
+  border-radius: 5px;
+  background: #16352d url("/assets/cards/BACK.svg") center / cover;
+  box-shadow: 2px 2px #dddbc8, 3px 3px #284a42, 5px 5px #dddbc8;
+  pointer-events: none;
+}
+.game-felt.awaiting-deal :is(.center-arena,.pot-arena,.center-felt-zone,.ba-tay-card-row,.bot-cards-row,
+  #humanHandBadge,#humanCardsRow,#playerHandBadge,#playerCardsRow,.card-row,#humanSeatPanel > .overflow-x-auto,
+  .bot-seat > div:first-child > span,.status-pill,.seat-card > div:first-child > div:last-child,
+  #humanPhomCountBadge,#humanDeadwoodBadge,#sortBtn,#humanSeatBet) { display: none !important; }
+.game-felt.phom-table.awaiting-deal #humanSeatPanel { display: flex; flex-direction: column; gap: 15px; }
+.game-felt.phom-table.awaiting-deal #humanSeatPanel > div:first-child { display: none; }
+.game-felt.phom-table.awaiting-deal #humanSeatPanel > div:last-child { margin: 0; }
+.game-felt.phom-table.awaiting-deal #botSeatsGrid .seat-panel > div:first-child > span { display: none; }
+.game-felt.awaiting-deal:is(.poker-table,.ba-tay-table) :is(#humanSeatPanel,#playerSeat) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.game-felt.xidach-table.awaiting-deal { grid-template-rows: auto 1fr auto auto; }
+.game-felt.xidach-table.awaiting-deal > div:nth-child(2) { visibility: hidden; }
+.game-felt.xidach-table.awaiting-deal #playersRow { align-self: end; height: auto; }
+@media (max-height: 620px), (max-width: 940px) {
+  .game-felt.xidach-table.awaiting-deal { grid-template-rows: 1fr auto auto; }
+  .game-felt.xidach-table.awaiting-deal #playersRow { align-items: end; }
+  .game-felt.xidach-table.awaiting-deal .action-console { margin-top: 9px !important; }
+}
+/* All three hands fit side by side. A horizontal drag swaps cards here. */
+.game-felt.mb-table .chi-zone .card-grabbable,
+.game-felt.phom-table #humanCardsRow .card-grabbable { touch-action: none; }
+.game-felt.mb-table:not(:has(#roundSummaryBox:not([hidden]))) {
+  grid-template-rows: auto auto auto;
+  align-content: space-around;
+}
+.game-felt.mb-table #statusHeadline { text-align: center; }

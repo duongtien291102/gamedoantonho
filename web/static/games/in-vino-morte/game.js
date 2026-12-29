@@ -1,3 +1,4 @@
+import { mountCardTable } from "/shared/card-table-motion.js";
 import { mountUserBar } from "/shared/api.js";
 import { renderCardHtml } from "/shared/card-ui.js";
 import {
@@ -10,6 +11,16 @@ import {
   swapCup,
 } from "./engine.js";
 import { chooseBotDeal, chooseBotGuestAction } from "./ai.js";
+
+mountCardTable({
+  hand: "#banquetGrid", draggable: "#banquetGrid .active-turn", edgeScroll: true,
+  offer(card, over) {
+    const target = over.closest(".swap-target");
+    if (swapPickMode && target && isHumanTurn()) {
+      return { label: "Đổi ly", target, run: () => target.click() };
+    }
+  },
+});
 
 const balanceEl = document.getElementById("balance");
 const userNameEl = document.getElementById("userName");
@@ -415,7 +426,7 @@ function renderControlPanel() {
         <div class="text-xs text-dark-on-surface-variant mt-0.5">
           ${
             swapPickMode
-              ? "Hãy bấm vào một người chơi ở bàn tiệc phía trên để Đổi ly với họ (hoặc bấm Hủy)."
+              ? "Kéo ly của bạn đến người muốn đổi hoặc chạm vào chỗ của họ."
               : "Chọn giữ ly của mình để Uống, hoặc Đổi ly với một người khác chưa uống."
           }
         </div>

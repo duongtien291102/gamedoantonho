@@ -1,6 +1,6 @@
+import { mountCardTable } from "/shared/card-table-motion.js";
 import { createDeck, renderCardHtml, shuffleCards } from "/shared/card-ui.js";
 import {
-  animateEntrance,
   launchConfetti,
   playSfx,
   recordGameResult,
@@ -18,6 +18,10 @@ import {
   evalXiToHand,
 } from "./rules.js";
 import { chooseBotAction } from "./ai.js";
+
+const resetDealMotion = mountCardTable({
+  hand: "#humanCardsRow", opponents: "#botSeatsGrid", deck: "#tablePotValue",
+});
 
 const els = {
   aiBtns: () => Array.from(document.querySelectorAll("[data-ai]")),
@@ -273,8 +277,7 @@ function startNewHand() {
   );
 
   beginStreetBetting(true);
-  animateEntrance("#humanCardsRow .playing-card", { y: 18, stagger: 0.08, duration: 0.32 });
-  animateEntrance("#botSeatsGrid .playing-card", { y: 10, stagger: 0.025, duration: 0.25 });
+  resetDealMotion();
 }
 
 function beginStreetBetting(isFirstStreet = false) {
@@ -368,7 +371,6 @@ function advanceToNextStreet() {
     `Đang chuẩn bị Vòng ${state.streetCards - 1}/4`
   );
   render();
-  animateEntrance("#humanCardsRow .playing-card:last-child", { y: -14, duration: 0.28 });
 
   const autoRunout = activeActingPlayers().length <= 1;
   state.dealTimer = setTimeout(() => {
@@ -628,7 +630,6 @@ function resolveShowdown() {
   }
 
   render();
-  animateEntrance("#botSeatsGrid .playing-card", { y: 10, stagger: 0.03, duration: 0.28 });
 }
 
 function renderStreetStepper() {

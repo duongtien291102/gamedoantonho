@@ -1,3 +1,4 @@
+import { mountCardTable } from "/shared/card-table-motion.js";
 import { formatCoins, logout, requireSession } from "/shared/api.js";
 import { SUITS, renderCardHtml } from "/shared/card-ui.js";
 import { chooseAiDefend, chooseAiPlay, getHumanHint } from "./ai.js";
@@ -13,6 +14,21 @@ import {
   isValidPlay,
   previewPlayEffect,
 } from "./engine.js";
+
+mountCardTable({
+  hand: "#playerHandRow", table: "#playedCardsRow, #bossCardSlot",
+  multi: true,
+  offer(card, over, up) {
+    if (!up || !isHumanTurn()) return;
+    return { label: state.phase === "defend" ? "Đỡ đòn" : "Tấn công", run() {
+      if (!card.classList.contains("card-svg-selected")) {
+        selectedIds.clear();
+        card.closest("button").click();
+      }
+      els.confirmActionBtn.click();
+    } };
+  },
+});
 
 const els = {
   balance: document.getElementById("balance"),
@@ -281,7 +297,7 @@ function renderHandAndActions() {
   // Play phase
   els.confirmActionLabel.textContent = "Đánh bài";
   if (chosen.length === 0) {
-    els.selectionInfo.textContent = "Chọn 1 lá, bộ cùng số (≤ 10đ), hoặc A + 1 lá bất kỳ.";
+    els.selectionInfo.textContent = "Vuốt lên để đánh một lá hoặc cả bộ đã chọn. Có thể ghép các lá cùng số (≤ 10đ) hoặc A với một lá khác.";
     els.confirmActionBtn.disabled = true;
     return;
   }

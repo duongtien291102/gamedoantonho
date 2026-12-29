@@ -1,3 +1,4 @@
+import { mountCardTable, throwToButton } from "/shared/card-table-motion.js";
 import { formatCoins, logout, requireSession } from "/shared/api.js";
 import { renderCardHtml } from "/shared/card-ui.js";
 import { createOnlineRoom } from "/shared/online-room.js";
@@ -11,6 +12,11 @@ import {
   WARRIOR_BY_STRENGTH,
   WARRIORS,
 } from "./engine.js";
+
+mountCardTable({
+  hand: "#selfHandGrid", table: "#selfDuelSlot, #oppDuelSlot", opponents: "#oppHandRow",
+  offer: throwToButton("Chọn chiến binh"),
+});
 
 const els = {
   balance: document.getElementById("balance"),

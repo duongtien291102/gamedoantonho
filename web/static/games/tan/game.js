@@ -1,6 +1,6 @@
+import { mountCardTable } from "/shared/card-table-motion.js";
 import { createDeck, renderCardHtml, shuffleCards } from "/shared/card-ui.js";
 import {
-  animateEntrance,
   haptic,
   launchConfetti,
   playSfx,
@@ -27,6 +27,43 @@ import {
   undefendedPairs,
 } from "./rules.js";
 import { pickBotAttack, pickBotDefense, pickBotThrowIn } from "./ai.js";
+
+const resetDealMotion = mountCardTable({
+  hand: "#myHandRow", table: "#tablePairs", opponents: "#opponentsZone", deck: "#deckStackBox",
+  playedFrom(card) {
+    const pair = state.table[Number(card.closest("[data-pair-idx]")?.dataset.pairIdx)];
+    const seat = card.closest(".pair-def") ? state.defenderIdx : pair?.by;
+    return els.opponentsZone.children[seat - 1];
+  },
+  multi: true,
+  offer(card, over, up) {
+    const id = Number(card.closest("[data-card-id]").dataset.cardId);
+    const target = over.closest("[data-pair-idx]");
+    if (isHumanDefenderTurn()) {
+      if (target) {
+        const index = Number(target.dataset.pairIdx);
+        const pair = state.table[index];
+        const defense = state.players[0].hand.find(c => c.id === id);
+        if (!pair || pair.def || !defense || !canBeat(pair.atk, defense, state.trumpSuit)) return;
+        return { label: "Đỡ lá này", target, run() {
+          state.targetPairIdx = index;
+          handleCardClick(id);
+        } };
+      }
+      if (up) return { label: "Đỡ bài", run: () => handleCardClick(id) };
+    } else if (up && isHumanAttackerTurn()) {
+      return { label: state.phase === "attack" ? "Tấn" : "Nhồi bài", run() {
+        if (!state.selectedCardIds.includes(id)) {
+          const previous = state.selectedCardIds;
+          state.selectedCardIds = [];
+          handleCardClick(id);
+          if (!state.selectedCardIds.length) state.selectedCardIds = previous;
+        }
+        if (state.selectedCardIds.includes(id)) handlePrimaryAction();
+      } };
+    }
+  },
+});
 
 const els = {
   deck36Btn: document.getElementById("deck36Btn"),
@@ -184,7 +221,7 @@ function newGame() {
   lastRenderedCount = 0;
   playSfx("place");
   render();
-  animateEntrance("#myHandRow .playing-card", { y: 18, stagger: 0.03 });
+  resetDealMotion();
   scheduleBotIfNeeded();
 }
 
@@ -796,7 +833,7 @@ function renderHand() {
   const human = state.players[0];
   els.myNameLabel.textContent = human.name;
   els.myCountBadge.textContent = `${human.hand.length} lá`;
-  els.sortToggleBtn.textContent = config.sortTrumpRight ? "Sắp xếp: Chất chủ phải" : "Sắp xếp: Chất chủ trái";
+  els.sortToggleBtn.textContent = config.sortTrumpRight ? "Chủ bên phải" : "Chủ bên trái";
 
   const isAtk = state.phase !== "gameover" && state.attackerIdx === 0;
   const isDef = state.phase !== "gameover" && state.defenderIdx === 0;
@@ -856,14 +893,14 @@ function renderHand() {
     els.actionHintText.textContent = "Ván đấu đã kết thúc. Bấm Chơi ván mới để tiếp tục!";
   } else if (isHumanDefenderTurn()) {
     els.primaryActionBtn.hidden = true;
-    els.actionHintText.textContent = "Bấm vào lá bài sáng trên tay để đỡ lá đang chọn, hoặc bấm Ôm bài.";
+    els.actionHintText.textContent = "Kéo lá đỡ lên đúng lá tấn, chạm lá sáng để đỡ hoặc bấm Ôm bài.";
   } else if (state.phase === "attack" && state.attackerIdx === 0) {
     els.primaryActionBtn.hidden = false;
     els.primaryActionBtn.textContent = selCount > 1 ? `Tấn (${selCount} lá)` : "Tấn";
     els.primaryActionBtn.disabled = selCount === 0;
     els.actionHintText.textContent =
       selCount === 0
-        ? "Chọn 1 lá (hoặc nhiều lá cùng số) để tấn công."
+        ? "Ném một lá lên để tấn. Muốn tấn nhiều lá, chạm chọn các lá cùng số rồi ném cả bộ."
         : `Đã chọn ${selCount} lá. Bấm Tấn hoặc chọn thêm lá cùng số.`;
   } else if (state.phase === "throwin" && state.defenderIdx !== 0 && !human.finished && !state.passedThrowIn.has(0)) {
     const defender = state.players[state.defenderIdx];

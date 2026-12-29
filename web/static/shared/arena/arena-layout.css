@@ -16,7 +16,7 @@ body:has(.tl-table, .tlmb-table, .sam-table) {
 /* Hide heavy lobby chrome inside dedicated card arena */
 body:has(.tl-table, .tlmb-table, .sam-table) #vipShell,
 body:has(.tl-table, .tlmb-table, .sam-table) main > aside,
-body:has(.tl-table, .tlmb-table, .sam-table) main > section > div:not(.tl-table):not(.tlmb-table):not(.sam-table):not(#roundResultOverlay),
+body:has(.tl-table, .tlmb-table, .sam-table) main > section > div:not(.tl-table):not(.tlmb-table):not(.sam-table):not(#roundResultOverlay):not(#roundResultPanel),
 body:has(.tl-table, .tlmb-table, .sam-table) #hv-sfx-toggle {
   display: none !important;
 }
@@ -327,4 +327,159 @@ body:has(.tl-table, .tlmb-table, .sam-table) main > section {
     inset: 6px 10px;
     border-radius: 52px / 38px;
   }
+}
+
+/* A single quiet playing surface, with all utilities outside the felt. */
+body:has(.game-felt) main > section,
+body:has(.game-felt), body:has(.game-felt) main {
+  background: #101c1b !important;
+}
+body:has(.game-felt) main > section,
+body:has(.ba-tay-table) main > div:has(.ba-tay-table) {
+  padding: 54px 18px 16px !important;
+  height: 100dvh;
+  box-sizing: border-box;
+}
+body #hvArenaHud {
+  height: 50px;
+  padding: 0 max(15px, calc(50vw - 608px));
+  background: #101c1b;
+}
+#hvArenaHud .hv-hud-pill {
+  background: none;
+  color: #bed0c9 !important;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: none;
+  font: 600 13px system-ui, sans-serif;
+}
+#hvArenaHud .hv-hud-title {
+  color: #fff3d6 !important;
+  border-left: 1px solid #47605a;
+  border-radius: 0;
+  font-size: 15px;
+  height: 20px;
+  cursor: default;
+}
+#hvArenaHud .hv-hud-icon { width: 40px !important; height: 40px !important; }
+#hvArenaHud [hidden], .game-felt [hidden] { display: none !important; }
+#hvArenaHud :is(button,a):hover { background: #263b36; color: white !important; }
+#hvArenaSettingsDrawer, #hvArenaLogDrawer {
+  overflow: auto;
+  background: #162b26;
+  border: 1px solid #425950;
+  box-shadow: 0 12px 36px #07120f55;
+  font-size: 13px;
+  color: #eef5ef;
+}
+body main .game-felt {
+  --line: #ffffff24;
+  --paper: #e8f2eb;
+  --gold: #f3cf84;
+  --hand: clamp(60px, 10dvh, 86px);
+  --small: clamp(32px, 5.2dvh, 50px);
+  width: min(1240px, 100%) !important;
+  height: 100% !important;
+  max-height: none !important;
+  margin: 0 auto !important;
+  background: #11483c !important;
+  border: 1px solid #38675a !important;
+  border-radius: clamp(32px, 6vw, 86px) !important;
+  box-shadow: inset 0 0 0 7px #113a32, inset 0 0 0 8px #548174 !important;
+  color: var(--paper);
+  text-shadow: none;
+  isolation: isolate;
+}
+body main .game-felt::before, body main .game-felt::after,
+.game-felt .material-symbols-outlined, .game-felt .trick-stack::before {
+  display: none !important;
+}
+body .game-felt button:not(.player-card-btn) {
+  border-radius: 9px !important;
+  background: #1b594c !important;
+  border: 1px solid #679489 !important;
+  color: #f1faf4 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  font: 650 13px/1.2 system-ui, sans-serif !important;
+  min-height: 42px;
+  padding: 8px 17px !important;
+  white-space: nowrap;
+  transition: background .14s, transform .14s;
+}
+body .game-felt :is(.gold-btn, #callBtn, #playBtn, #dealBtn, #drawBtn, #primaryActionBtn, #compareBtn, #hitBtn, #callSamBtn):not(#allInBtn) {
+  background: var(--gold) !important;
+  border-color: transparent !important;
+  color: #1b332b !important;
+}
+body .game-felt :is(#foldBtn,#allInBtn) { background: #123d34 !important; }
+body .game-felt #allInBtn { color: #ffdfa3 !important; border-color: #b7a475 !important; }
+body .game-felt button:disabled:not(.player-card-btn) { opacity: .53 !important; cursor: default; }
+body .game-felt button:enabled:hover { filter: brightness(1.1); }
+body .game-felt button:focus-visible, #hvArenaHud :focus-visible { outline: 3px solid white; outline-offset: 3px; }
+body main .game-felt :is(#sortBtn, #sortToggleBtn, #hvArenaSortBtn) {
+  min-height: 36px;
+  height: auto !important;
+  width: auto !important;
+  padding: 7px 12px !important;
+  font-size: 12px !important;
+  background: #103d33 !important;
+}
+body .game-felt #hvArenaSortBtn { bottom: 24px !important; right: 4% !important; }
+body .game-felt :is(.seat-panel,.seat-card,.bot-seat,.opp-seat) {
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+  text-shadow: none !important;
+}
+.game-felt :is(.seat-panel,.seat-card,.bot-seat,.opp-seat) .font-display {
+  color: var(--paper);
+  text-shadow: none !important;
+}
+.game-felt :is(.active-turn,.seat-active) > div:first-child .font-display {
+  color: var(--gold) !important;
+}
+.game-felt :is(.active-turn,.seat-active) > div:first-child .font-display::before {
+  content: "";
+  display: inline-block;
+  width: 7px; height: 7px;
+  margin-right: 6px;
+  background: #ffda8c;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+body main > section > #roundResultPanel:not([hidden]) {
+  display: block !important;
+  position: fixed;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%,-50%);
+  z-index: 45;
+  background: #142e27;
+  width: min(600px, 90vw);
+  max-height: 75dvh;
+  overflow: auto;
+}
+body .game-felt.sam-table :is(#statusHeadline,#statusSubtext) { display: none; }
+body .game-felt.sam-table:has(#samPhaseBar:not([hidden])) #centerCardsRow { display: none; }
+body .game-felt #samPhaseBar { background: none; border: none; }
+body .game-felt #samPhaseBar > div:nth-child(2) { height: 3px; }
+body .game-felt #samTimerFill { background: var(--gold); }
+@media (max-height: 540px) {
+  body #hvArenaHud { height: 38px; padding-inline: 10px; }
+  #hvArenaHud .hv-hud-icon { width: 38px !important; height: 36px !important; }
+  body:has(.game-felt) main > section,
+  body:has(.ba-tay-table) main > div:has(.ba-tay-table) { padding: 40px 7px 6px !important; }
+  body main .game-felt {
+    --hand: clamp(40px, 14dvh, 62px);
+    --small: clamp(23px, 7.5dvh, 32px);
+    border-radius: 30px !important;
+    box-shadow: inset 0 0 0 3px #113a32, inset 0 0 0 4px #548174 !important;
+  }
+  body .game-felt button:not(.player-card-btn) {
+    min-height: 36px;
+    padding: 6px 12px !important;
+    font-size: 12px !important;
+  }
+  body .game-felt #hvArenaSortBtn { bottom: 14px !important; right: 3% !important; }
 }

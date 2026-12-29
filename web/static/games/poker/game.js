@@ -1,7 +1,7 @@
+import { mountCardTable } from "/shared/card-table-motion.js";
 import { formatCoins } from "/shared/api.js";
 import { createDeck, renderCardHtml, shuffleCards } from "/shared/card-ui.js";
 import {
-  animateEntrance,
   haptic,
   launchConfetti,
   playSfx,
@@ -26,6 +26,11 @@ import {
 import { decideBotAction } from "./ai.js";
 
 export { compareEval } from "./rules.js";
+
+const resetDealMotion = mountCardTable({
+  hand: "#humanCardsRow", opponents: "#botSeatsGrid", deck: "#tablePotValue",
+  table: "#communityCardsRow",
+});
 
 const els = {
   botSeatsGrid: document.getElementById("botSeatsGrid"),
@@ -96,7 +101,6 @@ const state = {
   sidePots: [],
   revealAll: false,
   autoTimer: null,
-  lastCommunityCount: 0,
 };
 
 function fmt(n) {
@@ -243,7 +247,6 @@ function startHand() {
   state.handNumber += 1;
   state.deck = shuffleCards(createDeck());
   state.communityCards = [];
-  state.lastCommunityCount = 0;
   state.street = "preflop";
   state.phase = "playing";
   state.winnerIds.clear();
@@ -325,7 +328,7 @@ function startHand() {
   state.turnIndex = firstIdx;
   setTurnStatus();
   renderAll();
-  animateEntrance("#humanCardsRow .playing-card", { y: 14, stagger: 0.08 });
+  resetDealMotion();
 
   if (state.players[state.turnIndex].isBot) {
     scheduleBotAction();
@@ -817,16 +820,6 @@ function renderCommunityCards() {
   }
   els.communityCardsRow.innerHTML = slots.join("");
 
-  if (state.communityCards.length > state.lastCommunityCount) {
-    const newCards = [...els.communityCardsRow.querySelectorAll(".community-card")].slice(
-      state.lastCommunityCount
-    );
-    if (newCards.length > 0) {
-      animateEntrance(newCards, { y: -12, scale: 0.92, stagger: 0.08 });
-    }
-    state.lastCommunityCount = state.communityCards.length;
-  }
-
   // Side pots strip
   if (state.sidePots.length > 1) {
     els.sidePotsRow.hidden = false;
@@ -964,6 +957,7 @@ function renderActionBar() {
 }
 
 function renderAll() {
+  document.querySelector(".poker-table").classList.toggle("awaiting-deal", state.phase === "idle");
   const human = state.players[0];
   const pot = totalPot();
   els.humanChipsStat.textContent = fmt(human.chips);
@@ -990,7 +984,6 @@ function resetSession(keepName = true) {
   const name = keepName ? state.players[0]?.name || "Bạn" : "Bạn";
   initPlayers(name);
   state.communityCards = [];
-  state.lastCommunityCount = 0;
   state.street = "idle";
   state.phase = "idle";
   state.dealerIndex = 0;

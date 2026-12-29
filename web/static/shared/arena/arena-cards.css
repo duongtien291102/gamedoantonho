@@ -45,6 +45,7 @@
 /* Seat Panels & Avatars */
 .tlmb-table .seat-panel,
 .tl-table .seat-panel,
+.tlmb-table #botSeatsGrid .seat-panel,
 .sam-table .seat-panel {
   background: transparent !important;
   border: 0 !important;
@@ -61,7 +62,9 @@
 
 .tl-table .seat-panel > div:first-child,
 .tl-table .seat-panel > div:first-child > div:first-child,
+.tlmb-table #botSeatsGrid .seat-panel > div:first-child,
 .sam-table .seat-panel > div:first-child,
+.tlmb-table #botSeatsGrid .seat-panel > div:first-child > div:first-child,
 .sam-table .seat-panel > div:first-child > div:first-child {
   display: flex !important;
   flex-direction: column !important;
@@ -71,6 +74,7 @@
 
 /* Avatar circle + smooth conic-gradient countdown ring when active */
 .tl-table .seat-panel > div:first-child .w-8.h-8,
+.tlmb-table #botSeatsGrid .seat-panel > div:first-child .w-8.h-8,
 .sam-table .seat-panel > div:first-child .w-8.h-8 {
   position: relative;
   width: 58px !important;
@@ -82,6 +86,7 @@
 }
 
 .tl-table .seat-panel.active-turn > div:first-child .w-8.h-8::before,
+.tlmb-table #botSeatsGrid .seat-panel.active-turn > div:first-child .w-8.h-8::before,
 .sam-table .seat-panel.active-turn > div:first-child .w-8.h-8::before,
 .tlmb-table #botSeatsGrid .seat-panel.active-turn > div:first-child .w-8.h-8::before {
   content: "";
@@ -98,6 +103,7 @@
 /* Name + crisp score line right underneath */
 .tl-table .seat-panel span.truncate,
 .tlmb-table .seat-panel span.truncate,
+.tlmb-table #botSeatsGrid .seat-panel span.truncate,
 .sam-table .seat-panel span.truncate {
   overflow: visible !important;
   text-overflow: clip !important;
@@ -112,6 +118,7 @@
 }
 
 .tl-table .seat-panel .font-mono.text-gold,
+.tlmb-table #botSeatsGrid .seat-panel .font-mono.text-gold,
 .sam-table .seat-panel .font-mono.text-gold {
   display: block !important;
   font-size: 10px !important;
@@ -122,11 +129,13 @@
 
 /* Numeric-only red card-back badge */
 .tl-table .seat-panel .bot-mini-card:nth-child(n+2),
+.tlmb-table #botSeatsGrid .seat-panel .bot-mini-card:nth-child(n+2),
 .sam-table .seat-panel .bot-mini-card:nth-child(n+2) {
   display: none !important;
 }
 
 .tl-table .seat-panel .bot-mini-card,
+.tlmb-table #botSeatsGrid .seat-panel .bot-mini-card,
 .sam-table .seat-panel .bot-mini-card {
   width: 34px !important;
   height: 46px !important;
@@ -138,6 +147,7 @@
 }
 
 .tl-table .seat-panel > div:last-child,
+.tlmb-table #botSeatsGrid .seat-panel > div:last-child,
 .sam-table .seat-panel > div:last-child {
   position: relative;
   display: inline-flex !important;
@@ -149,6 +159,7 @@
 }
 
 .tl-table .seat-panel > div:last-child > span.font-mono,
+.tlmb-table #botSeatsGrid .seat-panel > div:last-child > span.font-mono,
 .sam-table .seat-panel > div:last-child > span.font-mono {
   position: absolute !important;
   inset: 0 !important;
@@ -160,6 +171,7 @@
 }
 
 .tl-table .seat-panel > div:last-child > span.font-mono::after,
+.tlmb-table #botSeatsGrid .seat-panel > div:last-child > span.font-mono::after,
 .sam-table .seat-panel > div:last-child > span.font-mono::after {
   content: attr(data-hv-num);
   font-family: "JetBrains Mono", monospace;
@@ -171,11 +183,13 @@
 
 /* Passed-seat overlay badge */
 .tl-table .seat-panel.passed-seat > div:first-child .w-8.h-8,
+.tlmb-table #botSeatsGrid .seat-panel.passed-seat > div:first-child .w-8.h-8,
 .sam-table .seat-panel.passed-seat > div:first-child .w-8.h-8 {
   filter: grayscale(0.75) brightness(0.72);
 }
 
 .tl-table .seat-panel.passed-seat::after,
+.tlmb-table #botSeatsGrid .seat-panel.passed-seat::after,
 .sam-table .seat-panel.passed-seat::after {
   content: "BỎ LƯỢT";
   position: absolute;
@@ -237,6 +251,7 @@
 .tl-table #humanCardCount,
 .tl-table #humanStatusBadge,
 .tl-table .seat-panel .status-pill,
+.tlmb-table #botSeatsGrid .seat-panel .status-pill,
 .tl-table .trick-arena > div:first-child,
 .tl-table #centerCardsArea > span,
 .tl-table #humanSeatPanel > div:first-child > div:last-child,
@@ -520,6 +535,7 @@
 /* Mobile Landscape card/avatar scaling */
 @media (max-height: 520px) and (orientation: landscape) {
   .tl-table .seat-panel > div:first-child .w-8.h-8,
+  .tlmb-table #botSeatsGrid .seat-panel > div:first-child .w-8.h-8,
   .sam-table .seat-panel > div:first-child .w-8.h-8,
   .tl-table #humanSeatPanel img[src*="avatar"],
   .sam-table #humanSeatPanel img[src*="avatar"],
@@ -531,23 +547,27 @@
   }
 
   .tl-table .seat-panel span.truncate,
+  .tlmb-table #botSeatsGrid .seat-panel span.truncate,
   .sam-table .seat-panel span.truncate,
   .tlmb-table .seat-panel span.truncate {
     font-size: 10px !important;
   }
 
   .tl-table .seat-panel .font-mono.text-gold,
+  .tlmb-table #botSeatsGrid .seat-panel .font-mono.text-gold,
   .sam-table .seat-panel .font-mono.text-gold {
     font-size: 9px !important;
   }
 
   .tl-table .seat-panel .bot-mini-card,
+  .tlmb-table #botSeatsGrid .seat-panel .bot-mini-card,
   .sam-table .seat-panel .bot-mini-card {
     width: 24px !important;
     height: 33px !important;
   }
 
   .tl-table .seat-panel > div:last-child > span.font-mono::after,
+  .tlmb-table #botSeatsGrid .seat-panel > div:last-child > span.font-mono::after,
   .sam-table .seat-panel > div:last-child > span.font-mono::after {
     font-size: 12px;
   }

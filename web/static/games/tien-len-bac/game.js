@@ -28,6 +28,7 @@ import {
 import { escapeHtml, mountVipShell } from "/shared/shell.js";
 
 const GAME_ID = "tien-len-bac";
+const BOT_AVATARS = ["🦊", "🐉", "🦅"];
 const BOT_NAMES = ["Minh Quân", "Bích Ngọc", "Trường Giang"];
 const state = {
   aiLevel: "medium",
@@ -213,29 +214,21 @@ function renderBotSeats() {
       else if (isActive) badgeHtml = `<span class="status-pill status-think">Đang nghĩ</span>`;
       else if (bot.passed) badgeHtml = `<span class="status-pill status-pass">Bỏ lượt</span>`;
 
-      const showFace = state.roundOver && bot.hand.length > 0;
-      const cardsPreview = showFace
-        ? `<div class="card-overlap pt-1 pb-1 overflow-x-auto max-w-full">${bot.hand
-            .slice(0, 6)
-            .map((c) => renderCardHtml(c, { size: "sm" }))
-            .join("")}${
-            bot.hand.length > 6
-              ? `<span class="ml-1 text-[10px] font-mono text-gold font-bold">+${bot.hand.length - 6}</span>`
-              : ""
-          }</div>`
-        : `<div class="flex items-center gap-1.5 pt-0.5">
-            ${renderCardHtml(null, { size: "sm", faceDown: true })}
-            <span class="font-mono font-extrabold text-sm sm:text-base text-gold">${bot.hand.length}</span>
-            <span class="text-[10px] text-dark-on-surface-variant">lá</span>
-          </div>`;
+      const avatar = BOT_AVATARS[(bot.id - 1) % BOT_AVATARS.length];
+      const cardCountEl = bot.hand.length > 0
+        ? `<span class="bot-mini-card"></span><span class="font-mono font-extrabold text-xs">${bot.hand.length} lá</span>`
+        : `<span class="text-[11px] font-bold text-emerald-300">Hết bài</span>`;
 
       return `
         <div class="${cls}">
-          <div class="flex items-center justify-between gap-1 flex-wrap">
-            <span class="font-display font-extrabold text-[11px] sm:text-xs text-dark-on-surface truncate">${escapeHtml(bot.name)}</span>
-            ${badgeHtml}
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-8 h-8 rounded-full grid place-items-center text-base shrink-0">${avatar}</div>
+            <div class="min-w-0">
+              <span class="font-display font-bold text-xs truncate">${escapeHtml(bot.name)}</span>
+              ${badgeHtml}
+            </div>
           </div>
-          ${cardsPreview}
+          <div class="flex items-center">${cardCountEl}</div>
         </div>
       `;
     })

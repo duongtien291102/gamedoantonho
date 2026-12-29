@@ -1,4 +1,6 @@
 import { isSfxMuted, setSfxMuted } from "/shared/game-fx.js";
+import { upgradeSeatEmojiAvatars } from "./arena-avatars.js";
+import { fireGoldBurst, flipCardContainer, playCardSnap, playChipClink } from "./arena-fx.js";
 
 /**
  * Full-Stage ZingPlay VIP Card Arena HUD
@@ -60,6 +62,13 @@ const SORTABLE_TABLE_SEL = ".tl-table, .tlmb-table, .sam-table";
     callout.textContent = text;
     callout.classList.add("is-show");
     calloutTimer = setTimeout(() => callout.classList.remove("is-show"), 1050);
+    const up = String(text).toUpperCase();
+    if (/CHẶT|TỨ QUÝ|SÂM|NHẤT|THẮNG|ĐÈ|POT/.test(up)) {
+      fireGoldBurst(up.includes("NHẤT") || up.includes("THẮNG") || up.includes("ĐÔI HEO") ? "big" : "medium");
+      playChipClink();
+    } else if (/XẾP/.test(up)) {
+      playCardSnap(1.18);
+    }
   };
 
   const cfgDrawer = document.createElement("div");
@@ -188,7 +197,10 @@ const SORTABLE_TABLE_SEL = ".tl-table, .tlmb-table, .sam-table";
     sortBtn.textContent = "Xếp";
     table.appendChild(sortBtn);
     sortBtn.addEventListener("click", () => {
-      document.dispatchEvent(new CustomEvent("hv:sort-hand"));
+      const handEl = table.querySelector("#humanHand, #humanHandRow, #humanCardsRow");
+      flipCardContainer(handEl, () => {
+        document.dispatchEvent(new CustomEvent("hv:sort-hand"));
+      });
     });
   }
 
@@ -226,6 +238,7 @@ const SORTABLE_TABLE_SEL = ".tl-table, .tlmb-table, .sam-table";
   function spawnCardFlight(imgSrc) {
     const centerEl = table.querySelector("#centerCardsArea, #trickCardsArea, #centerCardsRow");
     if (!lastSeatRect || !centerEl || !imgSrc) return;
+    playCardSnap(0.95 + Math.random() * 0.16);
     const dst = centerEl.getBoundingClientRect();
     const ghost = document.createElement("img");
     ghost.src = imgSrc;
@@ -249,6 +262,7 @@ const SORTABLE_TABLE_SEL = ".tl-table, .tlmb-table, .sam-table";
   if (botGrid) {
     new MutationObserver(() => {
       syncSeatCounts();
+      upgradeSeatEmojiAvatars(table);
       recordActiveSeatRect();
     }).observe(botGrid, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
   }
@@ -266,5 +280,6 @@ const SORTABLE_TABLE_SEL = ".tl-table, .tlmb-table, .sam-table";
   }
 
   syncSeatCounts();
+  upgradeSeatEmojiAvatars(table);
   recordActiveSeatRect();
 })();

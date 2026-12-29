@@ -151,3 +151,174 @@ body:has(.phom-table, .tan-felt, .mb-table, .ba-tay-table, .poker-table, .xito-t
     padding: 10px 14px !important;
   }
 }
+
+/* =====================================================================
+ * Negative-Space 4-Seat Oval Layout for Poker, Xì Tố, Liêng, Phỏm
+ * Breaks "box-in-box" top row -> West / North / East / South on bare felt
+ * ===================================================================== */
+.poker-table,
+.xito-table,
+.lieng-table,
+.phom-table {
+  display: grid !important;
+  grid-template-columns: minmax(150px, 210px) minmax(0, 1fr) minmax(150px, 210px) !important;
+  grid-template-rows: auto minmax(0, 1fr) auto auto !important;
+  grid-template-areas:
+    " .     north   .    "
+    " west  center  east "
+    " south south   south"
+    " acts  acts    acts " !important;
+  align-items: center !important;
+  gap: 8px 12px !important;
+  height: min(690px, calc(100dvh - 66px)) !important;
+  border-radius: 138px / 108px !important;
+  overflow: visible !important;
+}
+
+.poker-table > :not([hidden]) ~ :not([hidden]),
+.xito-table > :not([hidden]) ~ :not([hidden]),
+.lieng-table > :not([hidden]) ~ :not([hidden]),
+.phom-table > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0 !important;
+}
+
+.poker-table #botSeatsGrid,
+.xito-table #botSeatsGrid,
+.lieng-table #botSeatsGrid,
+.phom-table #botSeatsGrid {
+  display: contents !important;
+}
+
+.poker-table #botSeatsGrid > :nth-child(1),
+.xito-table #botSeatsGrid > :nth-child(1),
+.lieng-table #botSeatsGrid > :nth-child(1),
+.phom-table #botSeatsGrid > :nth-child(1) { grid-area: west; justify-self: start; }
+
+.poker-table #botSeatsGrid > :nth-child(2),
+.xito-table #botSeatsGrid > :nth-child(2),
+.lieng-table #botSeatsGrid > :nth-child(2),
+.phom-table #botSeatsGrid > :nth-child(2) { grid-area: north; justify-self: center; }
+
+.poker-table #botSeatsGrid > :nth-child(3),
+.xito-table #botSeatsGrid > :nth-child(3),
+.lieng-table #botSeatsGrid > :nth-child(3),
+.phom-table #botSeatsGrid > :nth-child(3) { grid-area: east; justify-self: end; }
+
+/* Strip heavy nested box borders -> bare felt negative space */
+.poker-table .seat-panel,
+.xito-table .seat-panel,
+.lieng-table .seat-panel,
+.phom-table .seat-panel,
+.poker-table > div:not(#botSeatsGrid):not(#humanSeatPanel),
+.xito-table > div:not(#botSeatsGrid):not(#humanSeatPanel),
+.lieng-table > div:not(#botSeatsGrid):not(#humanSeatPanel),
+.phom-table > div:not(#botSeatsGrid):not(#humanSeatPanel) {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.poker-table .seat-panel.active-turn,
+.xito-table .seat-panel.active-turn,
+.lieng-table .seat-panel.active-turn,
+.phom-table .seat-panel.active-turn {
+  filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.5));
+}
+
+.poker-table #humanSeatPanel,
+.xito-table #humanSeatPanel,
+.lieng-table #humanSeatPanel,
+.phom-table #humanSeatPanel {
+  grid-area: south !important;
+  justify-self: center !important;
+  width: 100%;
+  max-width: 780px;
+}
+
+.poker-table > div:nth-child(2),
+.xito-table > div:nth-child(2),
+.lieng-table > div:nth-child(2),
+.phom-table > div:nth-child(2) {
+  grid-area: center !important;
+  justify-self: center !important;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.poker-table > div:last-of-type:not(#humanSeatPanel),
+.xito-table > div:last-of-type:not(#humanSeatPanel),
+.lieng-table > div:last-of-type:not(#humanSeatPanel),
+.phom-table > div:last-of-type:not(#humanSeatPanel) {
+  grid-area: acts !important;
+  justify-self: center !important;
+}
+
+/* Strip verbose text & nested containers -> true negative space */
+.poker-table #statusHeadline,
+.poker-table #statusSubtext,
+.poker-table #streetBadge,
+.poker-table #currentBetBadge,
+.poker-table #sidePotRow,
+.poker-table #humanStreetBet,
+.poker-table #humanTotalContrib,
+.poker-table #humanStatusBadge,
+.poker-table .seat-panel .text-\[10px\],
+.poker-table #communityCardsWrap > div:first-child,
+.poker-table .text-\[10px\].uppercase,
+.xito-table #statusHeadline,
+.xito-table #statusSubtext,
+.xito-table #streetBadge,
+.xito-table #currentBetBadge,
+.lieng-table #statusHeadline,
+.lieng-table #statusSubtext,
+.lieng-table #streetBadge,
+.phom-table #statusHeadline,
+.phom-table #statusSubtext,
+.phom-table #roundInfoBadge {
+  display: none !important;
+}
+
+/* Remove inner dark box around community cards & center Pot cleanly */
+.poker-table #communityCards,
+.poker-table .bg-black\/20,
+.poker-table .bg-black\/25,
+.poker-table .bg-black\/30,
+.xito-table .bg-black\/20,
+.xito-table .bg-black\/25,
+.lieng-table .bg-black\/20,
+.lieng-table .bg-black\/25,
+.phom-table .bg-black\/20,
+.phom-table .bg-black\/25 {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.poker-table > div:nth-child(2) > div:first-child {
+  justify-content: center !important;
+  gap: 8px !important;
+}
+
+.poker-table #tablePotValue,
+.xito-table #tablePotValue,
+.lieng-table #tablePotValue {
+  font-size: 24px !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+}
+
+/* Mobile landscape compact oval */
+@media (max-height: 520px) and (orientation: landscape) {
+  .poker-table,
+  .xito-table,
+  .lieng-table,
+  .phom-table {
+    height: calc(100dvh - 44px) !important;
+    border-radius: 56px / 44px !important;
+    grid-template-columns: minmax(112px, 140px) minmax(0, 1fr) minmax(112px, 140px) !important;
+    gap: 2px 6px !important;
+  }
+}

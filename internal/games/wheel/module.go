@@ -23,6 +23,10 @@ func NewModule(w wallet.Store, txs wallet.TxStore, s Store, guard *auth.Guard) *
 	}
 }
 
+func (m *Module) SetTuviIssuer(issuer TuviIssuer) {
+	m.engine.SetTuviIssuer(issuer)
+}
+
 func (m *Module) Meta() games.Meta {
 	return games.Meta{
 		ID:          "wheel",

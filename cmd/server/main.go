@@ -199,7 +199,11 @@ func main() {
 	registry.Register(rails30.NewModule())
 	registry.Register(tenzi.NewModule())
 	registry.Register(liarsdice.NewModule())
-	registry.Register(wheel.NewModule(walletStore, txStore, wheelStore, guard))
+	wheelMod := wheel.NewModule(walletStore, txStore, wheelStore, guard)
+	if cfg.TuviAPIURL != "" && cfg.TuviWheelSecret != "" {
+		wheelMod.SetTuviIssuer(wheel.NewTuviHTTPClient(cfg.TuviAPIURL, cfg.TuviWheelSecret))
+	}
+	registry.Register(wheelMod)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {

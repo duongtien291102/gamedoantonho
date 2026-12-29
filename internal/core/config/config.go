@@ -15,8 +15,10 @@ type Config struct {
 	MongoDB        string
 	JWTSecret      string
 	AdminUsername  string
-	AdminPassword  string
-	InviteCode     string
+	AdminPassword   string
+	InviteCode      string
+	TuviAPIURL      string
+	TuviWheelSecret string
 }
 
 func Load() Config {
@@ -30,8 +32,10 @@ func Load() Config {
 		MongoDB:        getEnv("MONGODB_DB", "gamedoantonho"),
 		JWTSecret:      getEnv("JWT_SECRET", "dev-only-secret-change-in-prod"),
 		AdminUsername:  getEnv("ADMIN_USERNAME", "admin"),
-		AdminPassword:  getEnv("ADMIN_PASSWORD", "123456"),
-		InviteCode:     strings.TrimSpace(os.Getenv("INVITE_CODE")),
+		AdminPassword:   getEnv("ADMIN_PASSWORD", "123456"),
+		InviteCode:      strings.TrimSpace(os.Getenv("INVITE_CODE")),
+		TuviAPIURL:      strings.TrimRight(strings.TrimSpace(os.Getenv("TUVI_API_URL")), "/"),
+		TuviWheelSecret: strings.TrimSpace(os.Getenv("TUVI_WHEEL_SECRET")),
 	}
 }
 

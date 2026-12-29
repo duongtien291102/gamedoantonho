@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"log"
 	"math/big"
 	"sync"
 	"time"
@@ -104,10 +105,17 @@ func generateVoucher(prefix string) string {
 
 // Engine handles atomic wheel spins and rewards.
 type Engine struct {
-	mu     sync.Mutex
-	wallet wallet.Store
-	txs    wallet.TxStore
-	store  Store
+	mu         sync.Mutex
+	wallet     wallet.Store
+	txs        wallet.TxStore
+	store      Store
+	tuviIssuer TuviIssuer
+}
+
+func (e *Engine) SetTuviIssuer(issuer TuviIssuer) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.tuviIssuer = issuer
 }
 
 func NewEngine(w wallet.Store, txs wallet.TxStore, s Store) *Engine {
@@ -207,8 +215,18 @@ func (e *Engine) Spin(ctx context.Context, username string) (SpinResult, error) 
 		voucher = generateVoucher("CASH")
 		status = "pending"
 	} else if prize.Type == "tuvi" {
-		voucher = generateVoucher("TUVI")
-		status = "pending"
+		if e.tuviIssuer != nil {
+			if code, err := e.tuviIssuer.IssueCode(ctx, username); err == nil && code != "" {
+				voucher = code
+				status = "delivered"
+			} else {
+				log.Printf("[wheel] không thể sinh mã tự động từ tuvi.hoangvien.io.vn cho user=%s: %v", username, err)
+			}
+		}
+		if voucher == "" {
+			voucher = generateVoucher("TUVI")
+			status = "pending"
+		}
 	}
 
 	rec := SpinRecord{

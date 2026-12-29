@@ -129,16 +129,23 @@ function renderStatus(data) {
           .map(
             (c) => `
           <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-dark-surface-container border border-gold/30">
-            <div>
+            <div class="min-w-0">
               <div class="font-bold text-gold">${escapeHtml(c.prizeLabel)}</div>
-              <div class="font-mono text-[11px] text-dark-on-surface-variant">Mã: <b class="text-white">${escapeHtml(c.voucherCode)}</b></div>
+              <div class="font-mono text-[11px] text-dark-on-surface-variant flex items-center gap-1.5 flex-wrap">
+                <span>Mã: <b class="text-white select-all">${escapeHtml(c.voucherCode)}</b></span>
+                ${
+                  c.prizeType === "tuvi"
+                    ? `<a href="https://tuvi.hoangvien.io.vn/account#redeem-gift-code" target="_blank" rel="noopener" class="text-gold underline hover:text-yellow-300">Nhập tại Tử Vi →</a>`
+                    : ""
+                }
+              </div>
             </div>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
               c.status === "delivered"
                 ? "bg-emerald-950/70 text-emerald-300 border border-emerald-500/40"
                 : "bg-amber-500/20 text-amber-300 border border-amber-400/40"
             }">
-              ${c.status === "delivered" ? "Đã trao" : "Chờ trao"}
+              ${c.status === "delivered" ? "Sẵn sàng" : "Chờ trao"}
             </span>
           </div>
         `
@@ -182,7 +189,10 @@ function showSpinResult(rec) {
   } else if (rec.prizeType === "tuvi") {
     resultTitle.className = "font-display font-extrabold text-lg text-gold";
     resultTitle.textContent = "Chúc mừng! Xem 1 lá tử vi Free 1 lần";
-    resultDesc.textContent = "Gửi mã bên dưới cho Admin để được mở khóa xem 1 lá tử vi miễn phí.";
+    resultDesc.innerHTML =
+      rec.status === "delivered"
+        ? `Mã đã được kích hoạt từ <b>Tử Vi Hoằng Viễn</b> (hạn 30 ngày, 1 lượt). <a href="https://tuvi.hoangvien.io.vn/account#redeem-gift-code" target="_blank" rel="noopener" class="text-gold underline font-bold">Mở trang nhập mã →</a>`
+        : `Gửi mã bên dưới cho Admin hoặc nhập tại <a href="https://tuvi.hoangvien.io.vn/account#redeem-gift-code" target="_blank" rel="noopener" class="text-gold underline font-bold">Tử Vi Hoằng Viễn →</a>`;
     resultVoucher.hidden = false;
     resultVoucher.textContent = rec.voucherCode;
   }

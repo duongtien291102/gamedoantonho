@@ -1,5 +1,4 @@
-import { createDeck, renderCardHtml, shuffleCards, RANK_LABELS } from "/shared/card-ui.js";
-import { highRankValue, VN_SUIT_ORDER } from "/shared/card-rules.js";
+import { createDeck, renderCardHtml, shuffleCards } from "/shared/card-ui.js";
 import {
   animateEntrance,
   launchConfetti,
@@ -8,19 +7,17 @@ import {
   showFxToast,
 } from "/shared/game-fx.js";
 import { escapeHtml, mountVipShell } from "/shared/shell.js";
-
-const STARTING_CHIPS = 20000;
-const ANTE = 500;
-const RAISE_AMOUNTS = [500, 1000, 2000];
-const XITO_RANKS = [7, 8, 9, 10, 11, 12, 13, 1]; // 32-card deck: 7..A
-
-const BOT_PROFILES = [
-  { id: 1, name: "Hải Âu", avatar: "🦅", style: "balanced" },
-  { id: 2, name: "Minh Khôi", avatar: "🦊", style: "bluffer" },
-  { id: 3, name: "Ngọc Linh", avatar: "🐉", style: "tight" },
-];
-
-const SUIT_SYMBOLS = { spade: "♠", club: "♣", diamond: "♦", heart: "♥" };
+import {
+  ANTE,
+  BOT_PROFILES,
+  RAISE_AMOUNTS,
+  STARTING_CHIPS,
+  XITO_RANKS,
+  compareHands,
+  distributeSidePots,
+  evalXiToHand,
+} from "./rules.js";
+import { chooseBotAction } from "./ai.js";
 
 const els = {
   aiBtns: () => Array.from(document.querySelectorAll("[data-ai]")),
@@ -98,29 +95,6 @@ function formatXu(n) {
   return Number(n || 0).toLocaleString("vi-VN");
 }
 
-function rankName(val) {
-  if (val === 14 || val === 1) return "A";
-  return RANK_LABELS[val] || String(val);
-}
-
-function suitOrder(suit) {
-  return VN_SUIT_ORDER[suit] ?? 0;
-}
-
-function cardKey(card) {
-  return [highRankValue(card.rank), suitOrder(card.suit)];
-}
-
-function compareArrays(a, b) {
-  const len = Math.max(a.length, b.length);
-  for (let i = 0; i < len; i++) {
-    const va = a[i] ?? 0;
-    const vb = b[i] ?? 0;
-    if (va !== vb) return va - vb;
-  }
-  return 0;
-}
-
 function clearTimers() {
   if (state.botTimer) {
     clearTimeout(state.botTimer);
@@ -130,169 +104,6 @@ function clearTimers() {
     clearTimeout(state.dealTimer);
     state.dealTimer = null;
   }
-}
-
-/**
- * Evaluate 1..5 cards under Vietnamese 32-card Xì Tố rules:
- * Tiers:
- *   9 = Thùng phá sảnh (Straight Flush)
- *   8 = Tứ quý (Four of a Kind)
- *   7 = Cù lũ (Full House)
- *   6 = Thùng (Flush)
- *   5 = Sảnh (Straight — includes A-7-8-9-10 as lowest wheel)
- *   4 = Sám cô (Three of a Kind)
- *   3 = Thú (Two Pair)
- *   2 = Đôi (One Pair)
- *   1 = Mậu thầu (High Card)
- * Tie-break: rank first, then suit (♥ > ♦ > ♣ > ♠).
- */
-function evalXiToHand(cards) {
-  if (!cards || cards.length === 0) {
-    return { tier: 0, name: "--", key: [0] };
-  }
-
-  const enriched = cards.map((c) => ({
-    card: c,
-    val: highRankValue(c.rank),
-    suit: suitOrder(c.suit),
-    suitChar: SUIT_SYMBOLS[c.suit] || "",
-  }));
-
-  enriched.sort((a, b) => (b.val !== a.val ? b.val - a.val : b.suit - a.suit));
-
-  // Group by rank value
-  const groupMap = new Map();
-  for (const item of enriched) {
-    if (!groupMap.has(item.val)) groupMap.set(item.val, []);
-    groupMap.get(item.val).push(item);
-  }
-  const groups = Array.from(groupMap.entries())
-    .map(([val, items]) => ({
-      val,
-      count: items.length,
-      maxSuit: Math.max(...items.map((x) => x.suit)),
-    }))
-    .sort((a, b) => {
-      if (b.count !== a.count) return b.count - a.count;
-      if (b.val !== a.val) return b.val - a.val;
-      return b.maxSuit - a.maxSuit;
-    });
-
-  const isFive = cards.length === 5;
-  const isFlush = isFive && enriched.every((x) => x.suit === enriched[0].suit);
-
-  let straightTop = 0;
-  let isWheel = false;
-  if (isFive && groups.length === 5) {
-    const asc = enriched.map((x) => x.val).sort((a, b) => a - b);
-    const consecutive = asc[4] - asc[0] === 4;
-    if (consecutive) {
-      straightTop = asc[4];
-    } else if (
-      asc[0] === 7 &&
-      asc[1] === 8 &&
-      asc[2] === 9 &&
-      asc[3] === 10 &&
-      asc[4] === 14
-    ) {
-      // Vietnamese 32-card wheel straight: A-7-8-9-10 (lowest straight)
-      straightTop = 10;
-      isWheel = true;
-    }
-  }
-  const isStraight = straightTop > 0;
-
-  if (isStraight && isFlush) {
-    const topCard = isWheel
-      ? enriched.find((x) => x.val === 10)
-      : enriched[0];
-    const name =
-      straightTop === 14 && !isWheel
-        ? `Thùng phá sảnh A${topCard.suitChar}`
-        : `Thùng phá sảnh ${isWheel ? "A-10" : rankName(straightTop)}${topCard.suitChar}`;
-    return {
-      tier: 9,
-      name,
-      key: [9, straightTop, topCard.suit],
-    };
-  }
-
-  if (groups[0].count === 4) {
-    const kicker = groups[1]?.val ?? 0;
-    return {
-      tier: 8,
-      name: `Tứ quý ${rankName(groups[0].val)}`,
-      key: [8, groups[0].val, kicker],
-    };
-  }
-
-  if (groups[0].count === 3 && groups[1]?.count === 2) {
-    return {
-      tier: 7,
-      name: `Cù lũ ${rankName(groups[0].val)}–${rankName(groups[1].val)}`,
-      key: [7, groups[0].val, groups[1].val],
-    };
-  }
-
-  if (isFlush) {
-    return {
-      tier: 6,
-      name: `Thùng ${rankName(enriched[0].val)}${enriched[0].suitChar}`,
-      key: [6, ...enriched.map((x) => x.val), enriched[0].suit],
-    };
-  }
-
-  if (isStraight) {
-    const topCard = isWheel
-      ? enriched.find((x) => x.val === 10)
-      : enriched[0];
-    return {
-      tier: 5,
-      name: isWheel ? `Sảnh A-7-8-9-10` : `Sảnh ${rankName(straightTop)}`,
-      key: [5, straightTop, topCard.suit],
-    };
-  }
-
-  if (groups[0].count === 3) {
-    const kickers = groups.slice(1).map((g) => g.val);
-    return {
-      tier: 4,
-      name: `Sám ${rankName(groups[0].val)}`,
-      key: [4, groups[0].val, ...kickers, groups[0].maxSuit],
-    };
-  }
-
-  if (groups[0].count === 2 && groups[1]?.count === 2) {
-    const hiPair = groups[0];
-    const loPair = groups[1];
-    const kicker = groups[2]?.val ?? 0;
-    return {
-      tier: 3,
-      name: `Thú ${rankName(hiPair.val)}–${rankName(loPair.val)}`,
-      key: [3, hiPair.val, loPair.val, kicker, hiPair.maxSuit],
-    };
-  }
-
-  if (groups[0].count === 2) {
-    const pair = groups[0];
-    const kickers = groups.slice(1).map((g) => g.val);
-    return {
-      tier: 2,
-      name: `Đôi ${rankName(pair.val)}`,
-      key: [2, pair.val, ...kickers, pair.maxSuit],
-    };
-  }
-
-  const hi = enriched[0];
-  return {
-    tier: 1,
-    name: `Mậu thầu ${rankName(hi.val)}${hi.suitChar}`,
-    key: [1, ...enriched.map((x) => x.val), hi.suit],
-  };
-}
-
-function compareHands(evA, evB) {
-  return compareArrays(evA.key, evB.key);
 }
 
 function initPlayers() {
@@ -712,192 +523,15 @@ function scheduleBotTurn(bot) {
   state.botTimer = setTimeout(() => {
     state.botTimer = null;
     if (state.phase !== "betting" || state.turnIdx !== bot.id) return;
-    const decision = chooseBotAction(bot);
+    const decision = chooseBotAction(bot, {
+      players: state.players,
+      highestStreetBet: state.highestStreetBet,
+      pot: totalPot(),
+      streetCards: state.streetCards,
+      aiDifficulty: state.aiDifficulty,
+    });
     performAction(bot.id, decision.action, decision.raiseAdd || 0);
   }, delay);
-}
-
-/**
- * Compute bot hand strength (0..1) from current 2..5 cards + draw potential.
- */
-function estimateBotStrength(hand) {
-  const ev = evalXiToHand(hand);
-  const tierBase = {
-    9: 0.99,
-    8: 0.97,
-    7: 0.94,
-    6: 0.89,
-    5: 0.85,
-    4: 0.78,
-    3: 0.68,
-    2: 0.48,
-    1: 0.16,
-  }[ev.tier] || 0.1;
-
-  let bonus = 0;
-  // Rank kicker adjustment
-  const topVal = ev.key?.[1] ?? 7;
-  bonus += ((topVal - 7) / 7) * 0.12;
-
-  // Flush draw / straight draw potential before 5th card
-  if (hand.length >= 3 && hand.length < 5) {
-    const suitCounts = new Map();
-    for (const c of hand) {
-      suitCounts.set(c.suit, (suitCounts.get(c.suit) || 0) + 1);
-    }
-    const maxSuit = Math.max(...suitCounts.values());
-    if (maxSuit === hand.length) bonus += 0.12;
-    else if (maxSuit === hand.length - 1 && hand.length === 4) bonus += 0.08;
-
-    const uniq = Array.from(new Set(hand.map((c) => highRankValue(c.rank)))).sort((a, b) => a - b);
-    if (uniq.length >= 3 && uniq[uniq.length - 1] - uniq[0] <= 4) {
-      bonus += 0.07;
-    }
-  }
-
-  return Math.min(0.99, Math.max(0.05, tierBase + bonus));
-}
-
-function chooseBotAction(bot) {
-  const strength = estimateBotStrength(bot.hand);
-  const toCall = Math.max(0, state.highestStreetBet - bot.streetBet);
-  const pot = totalPot();
-  const potOdds = toCall > 0 ? toCall / Math.max(1, pot + toCall) : 0;
-
-  // Check if any opponent shows a scary visible pair or higher
-  let oppMaxVisibleTier = 1;
-  for (const other of state.players) {
-    if (other.id !== bot.id && !other.folded && other.hand.length >= 2) {
-      const vis = evalXiToHand(other.hand.slice(1));
-      if (vis.tier > oppMaxVisibleTier) oppMaxVisibleTier = vis.tier;
-    }
-  }
-  const pressurePenalty = oppMaxVisibleTier >= 2 && evalXiToHand(bot.hand).tier < oppMaxVisibleTier ? 0.1 : 0;
-  const effective = Math.max(0.05, strength - pressurePenalty);
-
-  const bluffBias =
-    bot.style === "bluffer" ? 0.14 : bot.style === "tight" ? -0.05 : 0.03;
-  const r = Math.random();
-
-  // Can check for free
-  if (toCall === 0) {
-    if (state.aiDifficulty === "easy") {
-      if (effective >= 0.72 && r < 0.4) return { action: "raise", raiseAdd: 500 };
-      return { action: "call" };
-    }
-    if (effective >= 0.85 && r < 0.78) {
-      return { action: "raise", raiseAdd: r < 0.35 ? 2000 : 1000 };
-    }
-    if (effective >= 0.54 && r < 0.52) {
-      return { action: "raise", raiseAdd: r < 0.25 ? 1000 : 500 };
-    }
-    if (r < 0.14 + bluffBias) {
-      return { action: "raise", raiseAdd: 500 };
-    }
-    return { action: "call" };
-  }
-
-  // Facing a bet
-  if (state.aiDifficulty === "easy") {
-    if (bot.chips <= toCall) {
-      return effective >= 0.36 || r < 0.4 ? { action: "allin" } : { action: "fold" };
-    }
-    if (effective < 0.25 && r < 0.5) return { action: "fold" };
-    if (effective >= 0.75 && r < 0.45) return { action: "raise", raiseAdd: 500 };
-    return { action: "call" };
-  }
-
-  if (state.aiDifficulty === "medium") {
-    if (effective >= 0.88 && bot.chips > toCall) {
-      return r < 0.28 && state.streetCards >= 4
-        ? { action: "allin" }
-        : { action: "raise", raiseAdd: r < 0.65 ? 2000 : 1000 };
-    }
-    if (effective >= 0.66 && bot.chips > toCall && r < 0.42) {
-      return { action: "raise", raiseAdd: 1000 };
-    }
-    if (effective + bluffBias * 0.5 < potOdds + 0.18 && toCall >= 1000) {
-      return { action: "fold" };
-    }
-    if (effective < 0.28 && toCall >= 500 && r < 0.68) {
-      return { action: "fold" };
-    }
-    if (bot.chips <= toCall) {
-      return effective >= 0.52 ? { action: "allin" } : { action: "fold" };
-    }
-    return { action: "call" };
-  }
-
-  // Hard AI: stronger pot odds awareness & street discipline
-  if (effective >= 0.9) {
-    if (bot.chips <= toCall) return { action: "allin" };
-    if (state.streetCards === 5 && r < 0.5) return { action: "allin" };
-    return { action: "raise", raiseAdd: r < 0.7 ? 2000 : 1000 };
-  }
-  if (effective >= 0.72) {
-    if (bot.chips <= toCall) return { action: "allin" };
-    if (r < 0.52) return { action: "raise", raiseAdd: r < 0.25 ? 2000 : 1000 };
-    return { action: "call" };
-  }
-  if (effective >= 0.48) {
-    if (toCall >= 3000 && effective < 0.58 && r < 0.55) return { action: "fold" };
-    if (bot.chips > toCall && toCall <= 1000 && r < 0.22 + bluffBias) {
-      return { action: "raise", raiseAdd: 500 };
-    }
-    return { action: "call" };
-  }
-  if (potOdds > 0.28 && r > bluffBias + 0.08) return { action: "fold" };
-  if (toCall >= 1000 && r > bluffBias + 0.12) return { action: "fold" };
-  if (toCall <= 500 && state.streetCards <= 3 && r < bluffBias + 0.16 && bot.chips > toCall) {
-    return { action: "raise", raiseAdd: 500 };
-  }
-  return effective < 0.3 || bot.chips <= toCall ? { action: "fold" } : { action: "call" };
-}
-
-function distributeSidePots() {
-  const contribs = state.players.map((p) => ({
-    player: p,
-    remaining: p.bet,
-    eval: p.folded ? { tier: 0, name: "Úp bài", key: [-1] } : evalXiToHand(p.hand),
-  }));
-
-  const winnings = new Map(state.players.map((p) => [p.id, 0]));
-  const potWinners = new Set();
-
-  while (true) {
-    const active = contribs.filter((c) => c.remaining > 0);
-    if (active.length === 0) break;
-
-    const minLayer = Math.min(...active.map((c) => c.remaining));
-    let layerPot = 0;
-    const eligible = [];
-
-    for (const c of active) {
-      c.remaining -= minLayer;
-      layerPot += minLayer;
-      if (!c.player.folded) eligible.push(c);
-    }
-
-    if (eligible.length === 0) continue;
-
-    let bestEval = eligible[0].eval;
-    for (let i = 1; i < eligible.length; i++) {
-      if (compareHands(eligible[i].eval, bestEval) > 0) {
-        bestEval = eligible[i].eval;
-      }
-    }
-    const winners = eligible.filter((e) => compareHands(e.eval, bestEval) === 0);
-    const share = Math.floor(layerPot / winners.length);
-    const remainder = layerPot % winners.length;
-
-    winners.forEach((w, idx) => {
-      const award = share + (idx === 0 ? remainder : 0);
-      winnings.set(w.player.id, (winnings.get(w.player.id) || 0) + award);
-      potWinners.add(w.player.id);
-    });
-  }
-
-  return { winnings, potWinners };
 }
 
 function resolveFoldWin(winner) {
@@ -942,7 +576,7 @@ function resolveShowdown() {
   state.phase = "showdown";
   state.turnIdx = -1;
 
-  const { winnings, potWinners } = distributeSidePots();
+  const { winnings, potWinners } = distributeSidePots(state.players);
   state.winnerIds = potWinners;
 
   const winnerNames = [];

@@ -1,5 +1,4 @@
-import { createDeck, renderCardHtml, shuffleCards, RANK_LABELS, SUITS } from "/shared/card-ui.js";
-import { highRankValue } from "/shared/card-rules.js";
+import { createDeck, renderCardHtml, shuffleCards, SUITS } from "/shared/card-ui.js";
 import {
   animateEntrance,
   haptic,
@@ -9,14 +8,30 @@ import {
   showFxToast,
 } from "/shared/game-fx.js";
 import { escapeHtml, mountVipShell } from "/shared/shell.js";
+import {
+  MOM_PENALTY,
+  POINT_UNIT,
+  STARTING_CHIPS,
+  U_BONUS_PER_PLAYER,
+  U_KHAN_BONUS_PER_PLAYER,
+  canEatCard,
+  cardText,
+  checkHasU,
+  compareCardRankSuit,
+  deadwoodValue,
+  findBestPhoms,
+  findSendableOptions,
+  fmtCoins,
+  getPhomBadgeMap,
+  getPreviousSeat,
+  isUKhan,
+  rankPlayersAtRoundEnd,
+  sortCardsForDisplay,
+  sumDeadwood,
+} from "./rules.js";
+import { chooseBotDiscard, shouldBotEat } from "./ai.js";
 
-const STARTING_CHIPS = 50000;
-const POINT_UNIT = 200; // 200 xu per deadwood point difference
-const MOM_PENALTY = 3000;
-const U_BONUS_PER_PLAYER = 5000;
-const U_KHAN_BONUS_PER_PLAYER = 5000;
 const BOT_DELAY_MS = 650;
-const SUIT_ORDER = { spade: 0, club: 1, diamond: 2, heart: 3 };
 
 const BOT_PROFILES = [
   { id: 1, name: "Minh Anh", avatar: "🦊" },
@@ -125,281 +140,6 @@ function createPlayers() {
   ];
 }
 
-function fmtCoins(n) {
-  return Number(n || 0).toLocaleString("vi-VN");
-}
-
-function cardText(c) {
-  if (!c) return "";
-  const s = SUITS[c.suit] || SUITS.spade;
-  const r = c.label || RANK_LABELS[c.rank] || String(c.rank);
-  return `${r}${s.symbol}`;
-}
-
-/** Deadwood point in Phỏm: A=1, 2..10=face, J=11, Q=12, K=13 */
-function deadwoodValue(card) {
-  return card.rank; // createDeck uses 1 for A, 11 J, 12 Q, 13 K
-}
-
-function sumDeadwood(cards) {
-  return cards.reduce((acc, c) => acc + deadwoodValue(c), 0);
-}
-
-function compareCardRankSuit(a, b) {
-  if (a.rank !== b.rank) return a.rank - b.rank;
-  return (SUIT_ORDER[a.suit] ?? 0) - (SUIT_ORDER[b.suit] ?? 0);
-}
-
-function compareCardSuitRank(a, b) {
-  const ds = (SUIT_ORDER[a.suit] ?? 0) - (SUIT_ORDER[b.suit] ?? 0);
-  if (ds !== 0) return ds;
-  return a.rank - b.rank;
-}
-
-/**
- * Generate all candidate valid Phỏms from a hand:
- * - Phỏm ngang (Set): 3 or 4 cards of same rank (also includes 3-card subsets of a quad)
- * - Phỏm dọc (Run): 3+ consecutive same suit, A=1 low
- */
-function findCandidatePhoms(cards) {
-  const candidates = [];
-
-  // 1. Sets (Phỏm ngang)
-  const byRank = new Map();
-  for (const c of cards) {
-    if (!byRank.has(c.rank)) byRank.set(c.rank, []);
-    byRank.get(c.rank).push(c);
-  }
-  for (const group of byRank.values()) {
-    if (group.length >= 3) {
-      if (group.length === 3) {
-        candidates.push({ type: "ngang", cards: [...group].sort(compareCardRankSuit) });
-      } else if (group.length === 4) {
-        candidates.push({ type: "ngang", cards: [...group].sort(compareCardRankSuit) });
-        for (let i = 0; i < 4; i++) {
-          const sub = group.filter((_, idx) => idx !== i).sort(compareCardRankSuit);
-          candidates.push({ type: "ngang", cards: sub });
-        }
-      }
-    }
-  }
-
-  // 2. Runs (Phỏm dọc), A=1 low
-  const bySuit = new Map();
-  for (const c of cards) {
-    if (!bySuit.has(c.suit)) bySuit.set(c.suit, []);
-    bySuit.get(c.suit).push(c);
-  }
-  for (const group of bySuit.values()) {
-    const sorted = [...group].sort((a, b) => a.rank - b.rank);
-    // Deduplicate same rank (deck has unique cards per suit anyway)
-    let start = 0;
-    while (start < sorted.length) {
-      let end = start;
-      while (end + 1 < sorted.length && sorted[end + 1].rank === sorted[end].rank + 1) {
-        end++;
-      }
-      const len = end - start + 1;
-      if (len >= 3) {
-        for (let i = start; i <= end - 2; i++) {
-          for (let j = i + 2; j <= end; j++) {
-            candidates.push({ type: "doc", cards: sorted.slice(i, j + 1) });
-          }
-        }
-      }
-      start = end + 1;
-    }
-  }
-
-  return candidates;
-}
-
-/**
- * Find the optimal set of non-overlapping Phỏms that covers every id in mustIncludeIds.
- * Minimizes remaining deadwood point sum.
- */
-function findBestPhoms(cards, mustIncludeIds = new Set()) {
-  const mustArr = Array.from(mustIncludeIds).filter((id) => cards.some((c) => c.id === id));
-  const candidates = findCandidatePhoms(cards).map((m) => ({
-    ...m,
-    idSet: new Set(m.cards.map((c) => c.id)),
-    points: sumDeadwood(m.cards),
-  }));
-
-  // Sort candidates by points desc so DFS finds strong solutions first
-  candidates.sort((a, b) => b.points - a.points || b.cards.length - a.cards.length);
-
-  let best = null;
-  const totalPoints = sumDeadwood(cards);
-
-  function evaluate(chosen) {
-    const usedIds = new Set();
-    let coveredMust = 0;
-    let meldedPts = 0;
-    let meldedCount = 0;
-    for (const m of chosen) {
-      meldedPts += m.points;
-      meldedCount += m.cards.length;
-      for (const c of m.cards) {
-        usedIds.add(c.id);
-        if (mustIncludeIds.has(c.id)) coveredMust++;
-      }
-    }
-    if (coveredMust < mustArr.length) return;
-
-    const deadwoodSum = totalPoints - meldedPts;
-    const score = {
-      deadwoodSum,
-      phomCount: chosen.length,
-      meldedCount,
-      chosen: chosen.map((m) => ({ type: m.type, cards: m.cards })),
-      usedIds,
-    };
-
-    if (!best) {
-      best = score;
-      return;
-    }
-    // Prefer lower deadwoodSum; tie-break by more melded cards, then more Phỏms
-    if (
-      score.deadwoodSum < best.deadwoodSum ||
-      (score.deadwoodSum === best.deadwoodSum && score.meldedCount > best.meldedCount) ||
-      (score.deadwoodSum === best.deadwoodSum && score.meldedCount === best.meldedCount && score.phomCount > best.phomCount)
-    ) {
-      best = score;
-    }
-  }
-
-  function dfs(idx, usedMaskSet, chosen) {
-    evaluate(chosen);
-    for (let i = idx; i < candidates.length; i++) {
-      const m = candidates[i];
-      let conflict = false;
-      for (const id of m.idSet) {
-        if (usedMaskSet.has(id)) {
-          conflict = true;
-          break;
-        }
-      }
-      if (conflict) continue;
-      for (const id of m.idSet) usedMaskSet.add(id);
-      chosen.push(m);
-      dfs(i + 1, usedMaskSet, chosen);
-      chosen.pop();
-      for (const id of m.idSet) usedMaskSet.delete(id);
-    }
-  }
-
-  dfs(0, new Set(), []);
-
-  if (!best) {
-    return {
-      valid: false,
-      phoms: [],
-      phomCardIds: new Set(),
-      deadwood: [...cards],
-      deadwoodSum: totalPoints,
-      phomCount: 0,
-    };
-  }
-
-  const deadwood = cards.filter((c) => !best.usedIds.has(c.id));
-  return {
-    valid: true,
-    phoms: best.chosen,
-    phomCardIds: best.usedIds,
-    deadwood,
-    deadwoodSum: best.deadwoodSum,
-    phomCount: best.phomCount,
-  };
-}
-
-/**
- * Check if a player can eat `candidateCard` (forms a valid Phỏm with >= 2 cards in hand
- * while still allowing all previously eaten cards to remain in valid disjoint Phỏms).
- */
-function canEatCard(player, candidateCard) {
-  if (!candidateCard) return false;
-  const combined = [...player.hand, candidateCard];
-  const mustSet = new Set(player.eatenCardIds);
-  mustSet.add(candidateCard.id);
-  const res = findBestPhoms(combined, mustSet);
-  return res.valid;
-}
-
-/**
- * Check if a card can be sent (Gửi bài) into a laid Phỏm.
- */
-function canSendToPhom(card, phom) {
-  if (!card || !phom || !phom.cards || phom.cards.length === 0) return false;
-  if (phom.type === "ngang") {
-    return phom.cards.length < 4 && phom.cards[0].rank === card.rank;
-  }
-  if (phom.type === "doc") {
-    const suit = phom.cards[0].suit;
-    if (card.suit !== suit) return false;
-    const ranks = phom.cards.map((c) => c.rank).sort((a, b) => a - b);
-    const min = ranks[0];
-    const max = ranks[ranks.length - 1];
-    return card.rank === min - 1 || card.rank === max + 1;
-  }
-  return false;
-}
-
-/**
- * Return all sendable actions for `player` across opponents' laid Phỏms.
- */
-function findSendableOptions(player) {
-  if (!player.hasLaid || player.isMom) return [];
-  const options = [];
-  for (const card of player.hand) {
-    if (player.eatenCardIds.has(card.id)) continue;
-    for (const opp of state.players) {
-      if (opp.id === player.id || !opp.hasLaid || opp.isMom) continue;
-      for (let pi = 0; pi < opp.laidPhoms.length; pi++) {
-        if (canSendToPhom(card, opp.laidPhoms[pi])) {
-          options.push({ card, targetSeat: opp.id, phomIndex: pi });
-        }
-      }
-    }
-  }
-  return options;
-}
-
-/**
- * Check Ù khan: no pairs (2 same rank) and no same-suit connectors (diff 1 or 2, A=1 low).
- */
-function isUKhan(cards) {
-  if (!cards || cards.length < 9) return false;
-  for (let i = 0; i < cards.length; i++) {
-    for (let j = i + 1; j < cards.length; j++) {
-      const a = cards[i];
-      const b = cards[j];
-      if (a.rank === b.rank) return false;
-      if (a.suit === b.suit && Math.abs(a.rank - b.rank) <= 2) return false;
-    }
-  }
-  return true;
-}
-
-/**
- * Check Ù: player has 3 valid Phỏms covering all required eaten cards and 0 deadwood remaining
- * (or after laying Phỏms, 0 remaining cards in hand).
- */
-function checkHasU(player) {
-  if (player.hasLaid && !player.isMom && player.hand.length === 0) {
-    return true;
-  }
-  const res = findBestPhoms(player.hand, player.eatenCardIds);
-  if (!res.valid) return false;
-  // Classic Ù: 0 deadwood cards OR 3 Phỏms with 0 deadwood
-  return res.deadwood.length === 0 && res.phomCount >= 2;
-}
-
-function getPreviousSeat(seat) {
-  return (seat + 3) % 4;
-}
-
 function getAvailableEatCard() {
   if (!state.lastDiscard || state.lastDiscard.eaten) return null;
   if (state.lastDiscard.fromSeat !== getPreviousSeat(state.turn)) return null;
@@ -424,35 +164,6 @@ function clearBotTimer() {
     clearTimeout(state.botTimer);
     state.botTimer = null;
   }
-}
-
-function sortCardsForDisplay(player) {
-  const res = findBestPhoms(player.hand, player.eatenCardIds);
-  if (state.sortMode === "rank") {
-    return [...player.hand].sort(compareCardRankSuit);
-  }
-  if (state.sortMode === "suit") {
-    return [...player.hand].sort(compareCardSuitRank);
-  }
-  // Default: Phỏm groups first, then deadwood sorted by rank
-  const ordered = [];
-  for (const phom of res.phoms) {
-    ordered.push(...phom.cards);
-  }
-  const rest = player.hand.filter((c) => !res.phomCardIds.has(c.id)).sort(compareCardRankSuit);
-  ordered.push(...rest);
-  return ordered;
-}
-
-function getPhomBadgeMap(player) {
-  const res = findBestPhoms(player.hand, player.eatenCardIds);
-  const map = new Map();
-  res.phoms.forEach((phom, idx) => {
-    for (const c of phom.cards) {
-      map.set(c.id, `P${idx + 1}`);
-    }
-  });
-  return { res, map };
 }
 
 function setStatus(headline, subtext = "") {
@@ -599,7 +310,7 @@ function handleHumanHaPhom() {
   }
 
   state.phase = "gui-or-discard";
-  const sendOpts = findSendableOptions(human);
+  const sendOpts = findSendableOptions(human, state.players);
   if (sendOpts.length > 0) {
     setStatus("Có thể Gửi bài!", "Bấm 'Gửi bài' để ghép lá rác vào Phỏm nhà trước, hoặc chọn 1 lá để đánh cuối.");
   } else {
@@ -691,7 +402,7 @@ function sendAllMatchingCards(player) {
   let changed = true;
   while (changed) {
     changed = false;
-    const opts = findSendableOptions(player);
+    const opts = findSendableOptions(player, state.players);
     if (opts.length === 0) break;
     // Prefer sending highest deadwood point card first
     opts.sort((a, b) => deadwoodValue(b.card) - deadwoodValue(a.card));
@@ -755,53 +466,6 @@ function scheduleBotTurn() {
   state.botTimer = setTimeout(runBotTurn, BOT_DELAY_MS);
 }
 
-function chooseBotDiscard(bot) {
-  const best = findBestPhoms(bot.hand, bot.eatenCardIds);
-  // Candidate discards: non-eaten cards that keep eaten cards valid
-  const candidates = bot.hand.filter((c) => {
-    if (bot.eatenCardIds.has(c.id)) return false;
-    if (bot.eatenCardIds.size === 0 || bot.hasLaid) return true;
-    const rem = bot.hand.filter((x) => x.id !== c.id);
-    return findBestPhoms(rem, bot.eatenCardIds).valid;
-  });
-  if (candidates.length === 0) return bot.hand[0];
-
-  // Prefer deadwood cards not in any detected Phỏm
-  const deadwood = candidates.filter((c) => !best.phomCardIds.has(c.id));
-  const pool = deadwood.length > 0 ? deadwood : candidates;
-
-  if (state.aiLevel === "easy") {
-    return pool[Math.floor(Math.random() * pool.length)];
-  }
-
-  // Score discard safety & isolation (higher score = better to discard)
-  pool.sort((a, b) => scoreDiscardCandidate(b, bot) - scoreDiscardCandidate(a, bot));
-  return pool[0];
-}
-
-function scoreDiscardCandidate(card, bot) {
-  let score = deadwoodValue(card) * 10 + highRankValue(card.rank) * 0.5;
-  // Penalize throwing pairs or close same-suit connectors
-  for (const other of bot.hand) {
-    if (other.id === card.id) continue;
-    if (other.rank === card.rank) score -= 42;
-    if (other.suit === card.suit) {
-      const diff = Math.abs(other.rank - card.rank);
-      if (diff === 1) score -= 36;
-      else if (diff === 2) score -= 18;
-    }
-  }
-  if (state.aiLevel === "hard") {
-    // Slightly prefer ranks already discarded on the table (safer)
-    const seen = state.players.reduce(
-      (acc, p) => acc + p.discards.filter((d) => d.rank === card.rank).length,
-      0
-    );
-    score += seen * 12;
-  }
-  return score;
-}
-
 function runBotTurn() {
   if (state.phase === "ended" || state.phase === "idle") return;
   const bot = state.players[state.turn];
@@ -812,8 +476,7 @@ function runBotTurn() {
     let ate = false;
     if (eatCard && canEatCard(bot, eatCard)) {
       const prev = state.players[state.lastDiscard.fromSeat];
-      const shouldEat = state.aiLevel === "easy" ? Math.random() < 0.7 : true;
-      if (shouldEat) {
+      if (shouldBotEat(state.aiLevel)) {
         state.lastDiscard.eaten = true;
         bot.hand.push(eatCard);
         bot.eatenCardIds.add(eatCard.id);
@@ -858,7 +521,7 @@ function runBotTurn() {
   }
 
   if (state.phase === "discard") {
-    const discard = chooseBotDiscard(bot);
+    const discard = chooseBotDiscard(bot, state.players, state.aiLevel);
     if (!discard) {
       endRoundByScore();
       return;
@@ -925,17 +588,7 @@ function endRoundByScore() {
     p.lastDelta = 0;
   }
 
-  // Rank: non-Móm first by lowest deadwoodSum; tie-break by laidOrder, then lowest highRankValue card
-  const ranked = [...state.players].sort((a, b) => {
-    if (a.isMom !== b.isMom) return a.isMom ? 1 : -1;
-    if (a.deadwoodSum !== b.deadwoodSum) return a.deadwoodSum - b.deadwoodSum;
-    const ia = state.laidOrder.indexOf(a.id);
-    const ib = state.laidOrder.indexOf(b.id);
-    if (ia !== ib) return ia - ib;
-    const maxA = a.hand.length ? Math.max(...a.hand.map((c) => highRankValue(c.rank))) : 0;
-    const maxB = b.hand.length ? Math.max(...b.hand.map((c) => highRankValue(c.rank))) : 0;
-    return maxA - maxB;
-  });
+  const ranked = rankPlayersAtRoundEnd(state.players, state.laidOrder);
 
   const winner = ranked[0];
   state.winnerSeat = winner.id;
@@ -1179,10 +832,10 @@ function renderHumanSeat() {
   }
 
   // Human hand cards
-  const ordered = sortCardsForDisplay(human);
+  const ordered = sortCardsForDisplay(human, state.sortMode);
   const sendableIds =
     state.phase === "gui-or-discard" && isTurn
-      ? new Set(findSendableOptions(human).map((o) => o.card.id))
+      ? new Set(findSendableOptions(human, state.players).map((o) => o.card.id))
       : new Set();
 
   els.sortBtn.hidden = ordered.length < 2;
@@ -1245,7 +898,7 @@ function renderHumanSeat() {
   // Action buttons visibility
   const canEat = playerCanEatNow(human);
   const canU = isTurn && (state.phase === "draw" || state.phase === "discard" || state.phase === "ha-phom" || state.phase === "gui-or-discard") && checkHasU(human);
-  const sendOpts = state.phase === "gui-or-discard" && isTurn ? findSendableOptions(human) : [];
+  const sendOpts = state.phase === "gui-or-discard" && isTurn ? findSendableOptions(human, state.players) : [];
 
   els.dealBtn.hidden = state.phase !== "idle" && state.phase !== "ended";
   els.uKhanBtn.hidden = !(isTurn && state.uKhanAvailable && human.discards.length === 0);

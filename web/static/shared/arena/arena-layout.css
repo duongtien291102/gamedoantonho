@@ -1,0 +1,330 @@
+/* =====================================================================
+ * Arena Layout — Full-Stage ZingPlay VIP Oval Table & Floating HUD
+ * Shared across card games using .tl-table, .tlmb-table, .sam-table
+ * ===================================================================== */
+
+html:has(.tl-table, .tlmb-table, .sam-table),
+body:has(.tl-table, .tlmb-table, .sam-table) {
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  overflow: hidden !important;
+  background: #140d09 !important;
+}
+
+/* Hide heavy lobby chrome inside dedicated card arena */
+body:has(.tl-table, .tlmb-table, .sam-table) #vipShell,
+body:has(.tl-table, .tlmb-table, .sam-table) main > aside,
+body:has(.tl-table, .tlmb-table, .sam-table) main > section > div:not(.tl-table):not(.tlmb-table):not(.sam-table):not(#roundResultOverlay),
+body:has(.tl-table, .tlmb-table, .sam-table) #hv-sfx-toggle {
+  display: none !important;
+}
+
+body:has(.tl-table, .tlmb-table, .sam-table) main {
+  display: block !important;
+  max-width: none !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* Warm VIP lounge backdrop */
+body:has(.tl-table, .tlmb-table, .sam-table) main > section {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  margin: 0 !important;
+  padding: 50px 16px 14px !important;
+  box-sizing: border-box !important;
+  background:
+    radial-gradient(ellipse 66% 52% at 50% 44%, rgba(180, 120, 48, 0.22) 0%, rgba(22, 68, 52, 0.28) 38%, transparent 74%),
+    radial-gradient(ellipse 100% 90% at 50% 0%, #2b1a11 0%, #140d09 62%, #0c0806 100%) !important;
+}
+
+/* Floating top HUD bar */
+#hvArenaHud {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 46px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  pointer-events: none;
+}
+
+#hvArenaHud > * {
+  pointer-events: auto;
+}
+
+.hv-hud-left,
+.hv-hud-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hv-hud-pill {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(20, 14, 10, 0.84);
+  border: 1px solid rgba(250, 204, 21, 0.42);
+  color: #fef3c7;
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.hv-hud-pill:hover {
+  border-color: rgba(250, 204, 21, 0.9);
+  background: rgba(36, 25, 17, 0.94);
+}
+
+.hv-hud-icon {
+  width: 34px !important;
+  height: 34px !important;
+  padding: 0 !important;
+  justify-content: center !important;
+  color: #fde047 !important;
+}
+
+.hv-hud-title {
+  color: #facc15;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+/* Settings & Log Drawers */
+#hvArenaSettingsDrawer,
+#hvArenaLogDrawer {
+  position: fixed;
+  top: 52px;
+  right: 12px;
+  width: min(310px, calc(100vw - 24px));
+  max-height: calc(100dvh - 70px);
+  z-index: 80;
+  background: rgba(20, 14, 10, 0.95);
+  border: 1px solid rgba(250, 204, 21, 0.48);
+  border-radius: 16px;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  gap: 10px;
+}
+
+#hvArenaSettingsDrawer[hidden],
+#hvArenaLogDrawer[hidden] {
+  display: none !important;
+}
+
+.hv-cfg-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hv-cfg-chip {
+  flex: 1 1 auto;
+  min-width: 68px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #e7e5e4;
+  background: rgba(41, 30, 23, 0.9);
+  border: 1px solid rgba(250, 204, 21, 0.28);
+  cursor: pointer;
+}
+
+.hv-cfg-chip.is-active {
+  background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
+  color: #1c1004;
+  border-color: #fef08a;
+}
+
+#hvArenaLogBody {
+  overflow-y: auto;
+  font-size: 12px;
+  color: #e7e5e4;
+  max-height: 55dvh;
+}
+
+/* 3D VIP Stadium Oval Table */
+.tlmb-table,
+.tl-table,
+.sam-table {
+  position: relative !important;
+  width: min(1200px, 100%) !important;
+  height: min(690px, calc(100dvh - 66px)) !important;
+  display: grid !important;
+  grid-template-columns: minmax(128px, 168px) minmax(0, 1fr) minmax(128px, 168px) !important;
+  grid-template-rows: auto minmax(0, 1fr) auto auto !important;
+  grid-template-areas:
+    " .     north   .   "
+    " west  center  east "
+    " acts  acts    acts "
+    " south south   south " !important;
+  align-items: center !important;
+  gap: 6px 10px !important;
+  padding: 20px 28px 18px !important;
+  border-radius: 152px / 118px !important;
+  background:
+    radial-gradient(ellipse 46% 38% at 50% 42%, rgba(254, 215, 102, 0.2) 0%, rgba(20, 128, 92, 0.36) 42%, transparent 74%),
+    radial-gradient(ellipse 78% 74% at 50% 46%, #13684c 0%, #0b4130 52%, #062118 94%) !important;
+  border: 18px solid #3f2214 !important;
+  box-shadow:
+    inset 0 0 0 3px #1c0f09,
+    inset 0 0 0 5px rgba(242, 198, 73, 0.62),
+    inset 0 0 0 9px rgba(8, 28, 20, 0.72),
+    inset 0 28px 72px rgba(0, 0, 0, 0.62),
+    0 0 0 2px rgba(105, 62, 34, 0.65),
+    0 32px 80px rgba(0, 0, 0, 0.85) !important;
+  box-sizing: border-box !important;
+}
+
+.tlmb-table::before,
+.tl-table::before,
+.sam-table::before {
+  content: "";
+  position: absolute;
+  inset: 16px 22px;
+  border-radius: 128px / 96px;
+  border: 1px solid rgba(250, 204, 21, 0.22);
+  pointer-events: none;
+}
+
+.tlmb-table::after,
+.tl-table::after,
+.sam-table::after {
+  display: none !important;
+}
+
+.tlmb-table > :not([hidden]) ~ :not([hidden]),
+.tl-table > :not([hidden]) ~ :not([hidden]),
+.sam-table > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0 !important;
+}
+
+/* Unwrap #botSeatsGrid into West / North / East table seats */
+.tlmb-table #botSeatsGrid,
+.tl-table #botSeatsGrid,
+.sam-table #botSeatsGrid {
+  display: contents !important;
+}
+
+.tlmb-table #botSeatsGrid > :nth-child(1),
+.tl-table #botSeatsGrid > :nth-child(1),
+.sam-table #botSeatsGrid > :nth-child(1) {
+  grid-area: west;
+  justify-self: start;
+}
+
+.tlmb-table #botSeatsGrid > :nth-child(2),
+.tl-table #botSeatsGrid > :nth-child(2),
+.sam-table #botSeatsGrid > :nth-child(2) {
+  grid-area: north;
+  justify-self: center;
+}
+
+.tlmb-table #botSeatsGrid > :nth-child(3),
+.tl-table #botSeatsGrid > :nth-child(3),
+.sam-table #botSeatsGrid > :nth-child(3) {
+  grid-area: east;
+  justify-self: end;
+  flex-direction: row-reverse !important;
+}
+
+/* Mobile Portrait: rotate-to-landscape prompt */
+@media (max-width: 900px) and (orientation: portrait) {
+  body:has(.tl-table, .tlmb-table, .sam-table)::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    background: radial-gradient(circle at 50% 42%, rgba(20, 110, 82, 0.4) 0%, #0c0806 72%);
+    backdrop-filter: blur(12px);
+  }
+
+  body:has(.tl-table, .tlmb-table, .sam-table)::after {
+    content: "↻\A Vui lòng xoay ngang điện thoại\A để chơi bàn bài VIP toàn màn hình";
+    white-space: pre-wrap;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 32px;
+    font-family: "Be Vietnam Pro", system-ui, sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    line-height: 1.7;
+    color: #fde047;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+  }
+}
+
+/* Mobile Landscape (812x375): zero overlap between North seat & center cards */
+@media (max-height: 520px) and (orientation: landscape) {
+  #hvArenaHud {
+    height: 36px;
+    padding: 3px 8px;
+  }
+
+  .hv-hud-pill {
+    height: 28px;
+    font-size: 11px;
+    padding: 0 9px;
+  }
+
+  .hv-hud-icon {
+    width: 28px !important;
+    height: 28px !important;
+    padding: 0 !important;
+  }
+
+  body:has(.tl-table, .tlmb-table, .sam-table) main > section {
+    padding: 38px 8px 6px !important;
+  }
+
+  .tlmb-table,
+  .tl-table,
+  .sam-table {
+    height: calc(100dvh - 44px) !important;
+    border-width: 8px !important;
+    border-radius: 64px / 48px !important;
+    padding: 6px 16px 6px !important;
+    gap: 2px 6px !important;
+    grid-template-columns: minmax(96px, 118px) minmax(0, 1fr) minmax(96px, 118px) !important;
+    grid-template-rows: 58px minmax(78px, 1fr) 36px 86px !important;
+  }
+
+  .tlmb-table::before,
+  .tl-table::before,
+  .sam-table::before {
+    inset: 6px 10px;
+    border-radius: 52px / 38px;
+  }
+}

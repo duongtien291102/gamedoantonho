@@ -1,5 +1,4 @@
-import { highRankValue } from "/shared/card-rules.js";
-import { createDeck, renderCardHtml, shuffleCards, SUITS } from "/shared/card-ui.js";
+import { createDeck, renderCardHtml, shuffleCards } from "/shared/card-ui.js";
 import {
   animateEntrance,
   haptic,
@@ -9,11 +8,25 @@ import {
   showFxToast,
 } from "/shared/game-fx.js";
 import { escapeHtml, mountVipShell } from "/shared/shell.js";
-
-const HAND_SIZE = 8;
-const RANKS_36 = [6, 7, 8, 9, 10, 11, 12, 13, 1];
-const RANKS_52 = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 1];
-const SUIT_ORDER = { spade: 0, club: 1, diamond: 2, heart: 3 };
+import {
+  HAND_SIZE,
+  RANKS_36,
+  RANKS_52,
+  activePlayerIndices,
+  canBeat,
+  cardLabel,
+  findStartingAttacker,
+  getCardPlayableStatus,
+  getTableRanks,
+  getThrowInEligibleIndices,
+  getThrowInPlayableCards,
+  nextActiveIdx,
+  remainingDefendCapacity,
+  sortHand,
+  suitInfo,
+  undefendedPairs,
+} from "./rules.js";
+import { pickBotAttack, pickBotDefense, pickBotThrowIn } from "./ai.js";
 
 const els = {
   deck36Btn: document.getElementById("deck36Btn"),
@@ -89,79 +102,10 @@ function clearHint() {
   }
 }
 
-function suitInfo(suit) {
-  return SUITS[suit] || SUITS.spade;
-}
-
-function cardLabel(card) {
-  const s = suitInfo(card.suit);
-  return `${card.label}${s.symbol}`;
-}
-
 function cardHtmlName(card) {
   const s = suitInfo(card.suit);
   const colorCls = s.isRed ? "text-rose-400" : "text-slate-100";
   return `<span class="font-mono font-bold ${colorCls}">${escapeHtml(card.label + s.symbol)}</span>`;
-}
-
-function canBeat(atk, def, trumpSuit) {
-  if (!atk || !def) return false;
-  if (def.suit === atk.suit) {
-    return highRankValue(def.rank) > highRankValue(atk.rank);
-  }
-  return def.suit === trumpSuit && atk.suit !== trumpSuit;
-}
-
-function sortHand(hand, trumpSuit) {
-  const out = [...hand];
-  out.sort((a, b) => {
-    const at = a.suit === trumpSuit ? 1 : 0;
-    const bt = b.suit === trumpSuit ? 1 : 0;
-    if (at !== bt) return config.sortTrumpRight ? at - bt : bt - at;
-    if (a.suit !== b.suit) return (SUIT_ORDER[a.suit] ?? 0) - (SUIT_ORDER[b.suit] ?? 0);
-    return highRankValue(a.rank) - highRankValue(b.rank);
-  });
-  return out;
-}
-
-function getTableRanks() {
-  const ranks = new Set();
-  for (const p of state.table) {
-    ranks.add(p.atk.rank);
-    if (p.def) ranks.add(p.def.rank);
-  }
-  return ranks;
-}
-
-function undefendedPairs() {
-  return state.table
-    .map((pair, idx) => ({ pair, idx }))
-    .filter(({ pair }) => !pair.def);
-}
-
-function remainingDefendCapacity() {
-  const defender = state.players[state.defenderIdx];
-  if (!defender) return 0;
-  const openCount = undefendedPairs().length;
-  return Math.max(0, defender.hand.length - openCount);
-}
-
-function activePlayerIndices() {
-  const arr = [];
-  for (let i = 0; i < state.players.length; i++) {
-    if (!state.players[i].finished) arr.push(i);
-  }
-  return arr;
-}
-
-function nextActiveIdx(fromIdx, skipIdx = -1) {
-  const n = state.players.length;
-  for (let step = 1; step <= n; step++) {
-    const idx = (fromIdx + step) % n;
-    if (idx === skipIdx) continue;
-    if (!state.players[idx].finished) return idx;
-  }
-  return -1;
 }
 
 function makePlayers(count) {
@@ -184,23 +128,6 @@ function addLog(htmlText, tone = "normal") {
   if (state.log.length > 60) state.log.pop();
 }
 
-function findStartingAttacker(players, trumpSuit) {
-  let bestPlayer = 0;
-  let bestVal = Infinity;
-  for (let i = 0; i < players.length; i++) {
-    for (const c of players[i].hand) {
-      if (c.suit === trumpSuit) {
-        const val = highRankValue(c.rank);
-        if (val < bestVal) {
-          bestVal = val;
-          bestPlayer = i;
-        }
-      }
-    }
-  }
-  return bestPlayer;
-}
-
 function newGame() {
   clearBotTimer();
   clearHint();
@@ -219,7 +146,7 @@ function newGame() {
     }
   }
   for (const p of players) {
-    p.hand = sortHand(p.hand, trumpSuit);
+    p.hand = sortHand(p.hand, trumpSuit, config.sortTrumpRight);
   }
 
   const attackerIdx = findStartingAttacker(players, trumpSuit);
@@ -286,7 +213,7 @@ function drawUpToEight() {
     while (p.hand.length < HAND_SIZE && state.deck.length > 0) {
       p.hand.push(state.deck.pop());
     }
-    p.hand = sortHand(p.hand, state.trumpSuit);
+    p.hand = sortHand(p.hand, state.trumpSuit, config.sortTrumpRight);
   }
 }
 
@@ -307,7 +234,7 @@ function markFinishedPlayers() {
 }
 
 function checkGameOver() {
-  const active = activePlayerIndices();
+  const active = activePlayerIndices(state.players);
   if (active.length > 1) return false;
 
   state.phase = "gameover";
@@ -374,7 +301,7 @@ function finishBout(defendedSuccess) {
         taken += 1;
       }
     }
-    defender.hand = sortHand(defender.hand, state.trumpSuit);
+    defender.hand = sortHand(defender.hand, state.trumpSuit, config.sortTrumpRight);
     addLog(`<strong>${escapeHtml(defender.name)}</strong> phải <strong>Ôm ${taken} lá</strong> trên bàn.`, "rose");
     playSfx("capture");
   }
@@ -393,12 +320,12 @@ function finishBout(defendedSuccess) {
   if (defendedSuccess) {
     nextAtk = !state.players[state.defenderIdx].finished
       ? state.defenderIdx
-      : nextActiveIdx(state.defenderIdx);
+      : nextActiveIdx(state.players, state.defenderIdx);
   } else {
     // Defender picked up -> skip defender's turn to attack
-    nextAtk = nextActiveIdx(state.defenderIdx, state.defenderIdx);
+    nextAtk = nextActiveIdx(state.players, state.defenderIdx, state.defenderIdx);
   }
-  const nextDef = nextActiveIdx(nextAtk);
+  const nextDef = nextActiveIdx(state.players, nextAtk);
 
   state.attackerIdx = nextAtk;
   state.defenderIdx = nextDef;
@@ -452,7 +379,7 @@ function playDefendCard(pairIdx, card) {
   haptic(16);
   clearHint();
 
-  const open = undefendedPairs();
+  const open = undefendedPairs(state.table);
   if (open.length > 0) {
     state.targetPairIdx = open[0].idx;
     render();
@@ -473,22 +400,12 @@ function playDefendCard(pairIdx, card) {
   scheduleBotIfNeeded();
 }
 
-function getThrowInEligibleIndices() {
-  const res = [];
-  for (let i = 0; i < state.players.length; i++) {
-    if (i === state.defenderIdx) continue;
-    if (state.players[i].finished) continue;
-    if (state.players[i].hand.length === 0) continue;
-    res.push(i);
-  }
-  return res;
-}
-
 function isHumanAttackerTurn() {
   if (!state || state.phase === "gameover") return false;
   if (state.phase === "attack" && state.attackerIdx === 0) return true;
   if (state.phase === "throwin" && state.defenderIdx !== 0 && !state.players[0].finished) {
-    return remainingDefendCapacity() > 0 && !state.passedThrowIn.has(0);
+    const defender = state.players[state.defenderIdx];
+    return remainingDefendCapacity(defender, state.table) > 0 && !state.passedThrowIn.has(0);
   }
   return false;
 }
@@ -498,107 +415,15 @@ function isHumanDefenderTurn() {
   return state.phase === "defend" && state.defenderIdx === 0;
 }
 
-function getThrowInPlayableCards(playerIdx) {
-  if (remainingDefendCapacity() <= 0) return [];
-  const tableRanks = getTableRanks();
-  return state.players[playerIdx].hand.filter((c) => tableRanks.has(c.rank));
-}
-
-function getCardPlayableStatus(card) {
-  if (!state || state.phase === "gameover") return false;
-  if (state.phase === "attack" && state.attackerIdx === 0) {
-    if (state.selectedCardIds.length === 0) return true;
-    const first = state.players[0].hand.find((c) => c.id === state.selectedCardIds[0]);
-    if (!first) return true;
-    return card.rank === first.rank;
-  }
-  if (state.phase === "defend" && state.defenderIdx === 0) {
-    const pair = state.table[state.targetPairIdx] || undefendedPairs()[0]?.pair;
-    if (!pair) return false;
-    return canBeat(pair.atk, card, state.trumpSuit);
-  }
-  if (state.phase === "throwin" && state.defenderIdx !== 0 && !state.passedThrowIn.has(0)) {
-    if (remainingDefendCapacity() <= 0) return false;
-    const tableRanks = getTableRanks();
-    if (!tableRanks.has(card.rank)) return false;
-    return true;
-  }
-  return false;
-}
-
-// --- Bot AI ---
-function pickBotAttack(botIdx) {
-  const bot = state.players[botIdx];
-  const def = state.players[state.defenderIdx];
-  if (!bot.hand.length || !def.hand.length) return [];
-
-  const nonTrumps = bot.hand.filter((c) => c.suit !== state.trumpSuit);
-  const pool = nonTrumps.length > 0 ? nonTrumps : bot.hand;
-  pool.sort((a, b) => highRankValue(a.rank) - highRankValue(b.rank));
-
-  const lowestRank = pool[0].rank;
-  const sameRank = pool.filter((c) => c.rank === lowestRank);
-  // Attack with 1-2 cards of same rank (up to defender hand size)
-  const maxTake = Math.min(sameRank.length, def.hand.length, nonTrumps.length > 0 ? 2 : 1);
-  return sameRank.slice(0, maxTake);
-}
-
-function pickBotDefense(botIdx, atkCard) {
-  const bot = state.players[botIdx];
-  const candidates = bot.hand.filter((c) => canBeat(atkCard, c, state.trumpSuit));
-  if (!candidates.length) return null;
-
-  const nonTrumps = candidates
-    .filter((c) => c.suit !== state.trumpSuit)
-    .sort((a, b) => highRankValue(a.rank) - highRankValue(b.rank));
-  if (nonTrumps.length > 0) return nonTrumps[0];
-
-  const trumps = candidates.sort((a, b) => highRankValue(a.rank) - highRankValue(b.rank));
-  const bestTrump = trumps[0];
-  const deckHasCards = state.deck.length > 0;
-  // Don't waste high trump (Q/K/A) early on a low non-trump card if bot can afford to pick up
-  if (
-    deckHasCards &&
-    atkCard.suit !== state.trumpSuit &&
-    highRankValue(atkCard.rank) <= 9 &&
-    highRankValue(bestTrump.rank) >= 13 &&
-    state.table.length >= 2
-  ) {
-    return null;
-  }
-  return bestTrump;
-}
-
-function pickBotThrowIn(botIdx) {
-  if (remainingDefendCapacity() <= 0) return null;
-  const bot = state.players[botIdx];
-  const ranks = getTableRanks();
-  const matches = bot.hand
-    .filter((c) => ranks.has(c.rank))
-    .sort((a, b) => {
-      const at = a.suit === state.trumpSuit ? 1 : 0;
-      const bt = b.suit === state.trumpSuit ? 1 : 0;
-      if (at !== bt) return at - bt;
-      return highRankValue(a.rank) - highRankValue(b.rank);
-    });
-  if (!matches.length) return null;
-
-  const candidate = matches[0];
-  const isTrump = candidate.suit === state.trumpSuit;
-  if (state.deck.length > 0) {
-    if (isTrump) return null;
-    if (highRankValue(candidate.rank) >= 12) return null;
-  }
-  return candidate;
-}
-
 function scheduleBotIfNeeded() {
   clearBotTimer();
   if (!state || state.phase === "gameover") return;
 
   if (state.phase === "attack" && !state.players[state.attackerIdx].isHuman) {
     botTimer = setTimeout(() => {
-      const cards = pickBotAttack(state.attackerIdx);
+      const bot = state.players[state.attackerIdx];
+      const def = state.players[state.defenderIdx];
+      const cards = pickBotAttack(bot, def, state.trumpSuit);
       if (cards.length) {
         playAttackCards(state.attackerIdx, cards);
       } else {
@@ -610,7 +435,7 @@ function scheduleBotIfNeeded() {
 
   if (state.phase === "defend" && !state.players[state.defenderIdx].isHuman) {
     botTimer = setTimeout(() => {
-      const open = undefendedPairs();
+      const open = undefendedPairs(state.table);
       if (!open.length) {
         state.phase = "throwin";
         render();
@@ -618,7 +443,8 @@ function scheduleBotIfNeeded() {
         return;
       }
       const { pair, idx } = open[0];
-      const defCard = pickBotDefense(state.defenderIdx, pair.atk);
+      const bot = state.players[state.defenderIdx];
+      const defCard = pickBotDefense(bot, pair.atk, state.trumpSuit, state.deck.length, state.table.length);
       if (defCard) {
         playDefendCard(idx, defCard);
       } else {
@@ -630,10 +456,13 @@ function scheduleBotIfNeeded() {
 
   if (state.phase === "throwin") {
     // Check if any eligible bot hasn't passed yet
-    const eligible = getThrowInEligibleIndices();
+    const eligible = getThrowInEligibleIndices(state.players, state.defenderIdx);
+    const defender = state.players[state.defenderIdx];
     const pendingHuman =
-      eligible.includes(0) && !state.passedThrowIn.has(0) && getThrowInPlayableCards(0).length > 0;
-    const cap = remainingDefendCapacity();
+      eligible.includes(0) &&
+      !state.passedThrowIn.has(0) &&
+      getThrowInPlayableCards(state.players[0], state.table, defender).length > 0;
+    const cap = remainingDefendCapacity(defender, state.table);
 
     if (cap <= 0) {
       botTimer = setTimeout(() => finishBout(true), 420);
@@ -648,7 +477,8 @@ function scheduleBotIfNeeded() {
     const pendingBot = eligible.find((idx) => !state.players[idx].isHuman && !state.passedThrowIn.has(idx));
     if (pendingBot !== undefined) {
       botTimer = setTimeout(() => {
-        const card = pickBotThrowIn(pendingBot);
+        const bot = state.players[pendingBot];
+        const card = pickBotThrowIn(bot, defender, state.table, state.trumpSuit, state.deck.length);
         if (card) {
           playAttackCards(pendingBot, [card]);
         } else {
@@ -675,7 +505,7 @@ function handleCardClick(cardId) {
 
   // DEFENDER: clicking a valid card immediately covers targeted undefended card
   if (isHumanDefenderTurn()) {
-    const open = undefendedPairs();
+    const open = undefendedPairs(state.table);
     if (!open.length) return;
     let targetIdx = state.targetPairIdx;
     if (!state.table[targetIdx] || state.table[targetIdx].def) {
@@ -723,8 +553,9 @@ function handleCardClick(cardId) {
 
   // THROW-IN: select cards matching any rank currently on table
   if (state.phase === "throwin" && state.defenderIdx !== 0 && !state.players[0].finished) {
-    const cap = remainingDefendCapacity();
-    const tableRanks = getTableRanks();
+    const defender = state.players[state.defenderIdx];
+    const cap = remainingDefendCapacity(defender, state.table);
+    const tableRanks = getTableRanks(state.table);
     if (!tableRanks.has(card.rank)) {
       showFxToast("Chỉ nhồi được lá trùng số trên bàn!", "rose");
       playSfx("alert");
@@ -784,19 +615,20 @@ function handleHint() {
   if (!state || state.phase === "gameover") return;
   clearHint();
   const human = state.players[0];
+  const defender = state.players[state.defenderIdx];
 
   if (state.phase === "attack" && state.attackerIdx === 0) {
-    const cards = pickBotAttack(0);
+    const cards = pickBotAttack(human, defender, state.trumpSuit);
     if (cards.length) {
       cards.forEach((c) => hintCardIds.add(c.id));
       state.selectedCardIds = cards.map((c) => c.id);
       showFxToast(`💡 Gợi ý tấn: ${cards.map(cardLabel).join(", ")}`, "emerald");
     }
   } else if (isHumanDefenderTurn()) {
-    const open = undefendedPairs();
+    const open = undefendedPairs(state.table);
     const target = open.find((o) => o.idx === state.targetPairIdx) || open[0];
     if (target) {
-      const def = pickBotDefense(0, target.pair.atk);
+      const def = pickBotDefense(human, target.pair.atk, state.trumpSuit, state.deck.length, state.table.length);
       if (def) {
         hintCardIds.add(def.id);
         showFxToast(`💡 Gợi ý đỡ ${cardLabel(target.pair.atk)} bằng ${cardLabel(def)}`, "emerald");
@@ -805,11 +637,11 @@ function handleHint() {
       }
     }
   } else if (state.phase === "throwin" && state.defenderIdx !== 0) {
-    const playable = getThrowInPlayableCards(0);
+    const playable = getThrowInPlayableCards(human, state.table, defender);
     if (!playable.length) {
       showFxToast("💡 Không có lá trùng số — Bấm Xong / Qua lượt!", "gold");
     } else {
-      const best = pickBotThrowIn(0);
+      const best = pickBotThrowIn(human, defender, state.table, state.trumpSuit, state.deck.length);
       if (best) {
         hintCardIds.add(best.id);
         showFxToast(`💡 Gợi ý nhồi thêm: ${cardLabel(best)}`, "emerald");
@@ -920,7 +752,7 @@ function renderTablePairs() {
   const def = state.players[state.defenderIdx];
   const atk = state.players[state.attackerIdx];
   els.boutRoleLabel.innerHTML = `Vòng #${state.boutNumber} • <span class="text-amber-200">${escapeHtml(atk?.name || "")}</span> → <span class="text-rose-200">${escapeHtml(def?.name || "")}</span>`;
-  els.pairsCapacityLabel.textContent = `Cặp bài: ${state.table.length} | Có thể đỡ thêm: ${remainingDefendCapacity()}`;
+  els.pairsCapacityLabel.textContent = `Cặp bài: ${state.table.length} | Có thể đỡ thêm: ${remainingDefendCapacity(def, state.table)}`;
 
   if (state.table.length === 0) {
     els.tablePairs.innerHTML = `<div class="text-xs text-emerald-100/65 italic py-6 text-center">Bàn đang trống — ${escapeHtml(atk?.name || "")} ra bài tấn công!</div>`;
@@ -988,7 +820,7 @@ function renderHand() {
   els.myHandRow.innerHTML = human.hand
     .map((card) => {
       const selected = selSet.has(card.id);
-      const playable = canInteract && getCardPlayableStatus(card);
+      const playable = canInteract && getCardPlayableStatus(state, card);
       const hinted = hintCardIds.has(card.id);
       const extraClass = [
         hinted ? "card-hint" : "",
@@ -1034,7 +866,8 @@ function renderHand() {
         ? "Chọn 1 lá (hoặc nhiều lá cùng số) để tấn công."
         : `Đã chọn ${selCount} lá. Bấm Tấn hoặc chọn thêm lá cùng số.`;
   } else if (state.phase === "throwin" && state.defenderIdx !== 0 && !human.finished && !state.passedThrowIn.has(0)) {
-    const playable = getThrowInPlayableCards(0);
+    const defender = state.players[state.defenderIdx];
+    const playable = getThrowInPlayableCards(human, state.table, defender);
     els.primaryActionBtn.hidden = false;
     els.primaryActionBtn.textContent = selCount > 0 ? `Nhồi (${selCount} lá)` : "Nhồi bài";
     els.primaryActionBtn.disabled = selCount === 0;
@@ -1081,7 +914,7 @@ function renderBannerAndSidebar() {
   if (state.phase === "gameover") {
     els.gameOverPanel.hidden = false;
     const human = state.players[0];
-    const active = activePlayerIndices();
+    const active = activePlayerIndices(state.players);
     const loser = active.length === 1 ? state.players[active[0]] : null;
     els.gameOverTitle.textContent =
       active.length === 0 ? "🤝 Ván đấu HÒA!" : human.finished ? "🏆 Bạn chiến thắng!" : "😅 Bạn Bị Tấn (Durak)!";
@@ -1207,7 +1040,7 @@ function bindEvents() {
   });
   els.sortToggleBtn.addEventListener("click", () => {
     config.sortTrumpRight = !config.sortTrumpRight;
-    state.players[0].hand = sortHand(state.players[0].hand, state.trumpSuit);
+    state.players[0].hand = sortHand(state.players[0].hand, state.trumpSuit, config.sortTrumpRight);
     render();
   });
 

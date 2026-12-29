@@ -1,0 +1,153 @@
+/* =====================================================================
+ * Arena Classic — Full-Stage ZingPlay VIP Frame for 8 Classic Card Games
+ * Applies to: phom, tan, mau-binh, ba-tay, poker, xi-to, lieng, xi-dach
+ * ===================================================================== */
+
+html:has(.phom-table, .tan-felt, .mb-table, .ba-tay-table, .poker-table, .xito-table, .lieng-table, .xidach-table),
+body:has(.phom-table, .tan-felt, .mb-table, .ba-tay-table, .poker-table, .xito-table, .lieng-table, .xidach-table) {
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  overflow: hidden !important;
+  background: #140d09 !important;
+}
+
+/* Hide heavy lobby chrome & right sidebar inside dedicated card arena */
+body:has(.phom-table, .tan-felt, .mb-table, .ba-tay-table, .poker-table, .xito-table, .lieng-table, .xidach-table) #vipShell,
+body:has(.phom-table, .tan-felt, .mb-table, .ba-tay-table, .poker-table, .xito-table, .lieng-table, .xidach-table) main > aside,
+body:has(.phom-table, .tan-felt, .mb-table, .ba-tay-table, .poker-table, .xito-table, .lieng-table, .xidach-table) #hv-sfx-toggle,
+body:has(.phom-table, .tan-felt, .mb-table, .ba-tay-table, .poker-table, .xito-table, .lieng-table, .xidach-table) main > section > div:not(.phom-table):not(.tan-felt):not(.mb-table):not(.ba-tay-table):not(.poker-table):not(.xito-table):not(.lieng-table):not(.xidach-table):not(#roundResultOverlay):not(#roundResultPanel):not(#resultModal) {
+  display: none !important;
+}
+
+body:has(.phom-table, .tan-felt, .mb-table, .ba-tay-table, .poker-table, .xito-table, .lieng-table, .xidach-table) main {
+  display: block !important;
+  max-width: none !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* Warm VIP lounge backdrop */
+body:has(.phom-table, .tan-felt, .mb-table, .ba-tay-table, .poker-table, .xito-table, .lieng-table, .xidach-table) main > section {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  margin: 0 !important;
+  padding: 50px 16px 14px !important;
+  box-sizing: border-box !important;
+  background:
+    radial-gradient(ellipse 66% 52% at 50% 44%, rgba(180, 120, 48, 0.22) 0%, rgba(22, 68, 52, 0.28) 38%, transparent 74%),
+    radial-gradient(ellipse 100% 90% at 50% 0%, #2b1a11 0%, #140d09 62%, #0c0806 100%) !important;
+}
+
+/* Shared 3D VIP Walnut/Leather/Brass Oval Table Shell */
+.phom-table,
+.tan-felt,
+.mb-table,
+.ba-tay-table,
+.poker-table,
+.xito-table,
+.lieng-table,
+.xidach-table {
+  position: relative !important;
+  width: min(1200px, 100%) !important;
+  max-height: calc(100dvh - 66px) !important;
+  overflow-y: auto !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(250, 204, 21, 0.35) transparent;
+  padding: 20px 28px 20px !important;
+  border-radius: 68px / 54px !important;
+  background:
+    radial-gradient(ellipse 52% 40% at 50% 42%, rgba(254, 215, 102, 0.14) 0%, rgba(20, 128, 92, 0.32) 44%, transparent 76%),
+    radial-gradient(ellipse 84% 78% at 50% 46%, #13684c 0%, #0b4130 56%, #062118 96%) !important;
+  border: 14px solid #3f2214 !important;
+  box-shadow:
+    inset 0 0 0 3px #1c0f09,
+    inset 0 0 0 5px rgba(242, 198, 73, 0.56),
+    inset 0 24px 60px rgba(0, 0, 0, 0.55),
+    0 0 0 2px rgba(105, 62, 34, 0.65),
+    0 28px 72px rgba(0, 0, 0, 0.85) !important;
+  box-sizing: border-box !important;
+}
+
+/* Clean card lift inside classic games (no neon yellow ring) */
+.phom-table .playing-card.card-svg-selected,
+.tan-felt .playing-card.card-svg-selected,
+.mb-table .playing-card.card-svg-selected,
+.poker-table .playing-card.card-svg-selected,
+.xito-table .playing-card.card-svg-selected,
+.lieng-table .playing-card.card-svg-selected {
+  transform: translateY(-20px) !important;
+  box-shadow:
+    0 0 0 0.75px rgba(0, 0, 0, 0.55),
+    0 14px 24px rgba(0, 0, 0, 0.52) !important;
+}
+
+/* Hide legacy hint button inside classic card arenas */
+.phom-table #hintBtn,
+.tan-felt #hintBtn,
+.mb-table #hintBtn,
+.poker-table #hintBtn,
+.xito-table #hintBtn,
+.lieng-table #hintBtn,
+.xidach-table #hintBtn,
+.ba-tay-table #hintBtn {
+  display: none !important;
+}
+
+/* Mobile Portrait: rotate-to-landscape prompt */
+@media (max-width: 900px) and (orientation: portrait) {
+  body:has(.phom-table, .tan-felt, .mb-table, .ba-tay-table, .poker-table, .xito-table, .lieng-table, .xidach-table)::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    background: radial-gradient(circle at 50% 42%, rgba(20, 110, 82, 0.4) 0%, #0c0806 72%);
+    backdrop-filter: blur(12px);
+  }
+
+  body:has(.phom-table, .tan-felt, .mb-table, .ba-tay-table, .poker-table, .xito-table, .lieng-table, .xidach-table)::after {
+    content: "↻\A Vui lòng xoay ngang điện thoại\A để chơi bàn bài VIP toàn màn hình";
+    white-space: pre-wrap;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 32px;
+    font-family: "Be Vietnam Pro", system-ui, sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    line-height: 1.7;
+    color: #fde047;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+  }
+}
+
+/* Mobile Landscape compact spacing */
+@media (max-height: 520px) and (orientation: landscape) {
+  body:has(.phom-table, .tan-felt, .mb-table, .ba-tay-table, .poker-table, .xito-table, .lieng-table, .xidach-table) main > section {
+    padding: 38px 8px 6px !important;
+  }
+
+  .phom-table,
+  .tan-felt,
+  .mb-table,
+  .ba-tay-table,
+  .poker-table,
+  .xito-table,
+  .lieng-table,
+  .xidach-table {
+    max-height: calc(100dvh - 44px) !important;
+    border-width: 8px !important;
+    border-radius: 32px !important;
+    padding: 10px 14px !important;
+  }
+}

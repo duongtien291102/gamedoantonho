@@ -8,12 +8,15 @@ import {
   showFxToast,
 } from "/shared/game-fx.js";
 import { mountVipShell } from "/shared/shell.js";
-
-const START_CHIPS = 20000;
-const BET_OPTIONS = [500, 1000, 2000, 5000];
-const MAX_CARDS = 5;
-const PLAYER_MIN_STAND = 16;
-const DEALER_MIN_CHECK = 15;
+import {
+  BET_OPTIONS,
+  DEALER_MIN_CHECK,
+  MAX_CARDS,
+  PLAYER_MIN_STAND,
+  START_CHIPS,
+  comparePlayerToDealer,
+} from "./rules.js";
+import { botShouldDraw } from "./ai.js";
 
 const state = {
   role: "player", // "player" = Bạn làm Tụ con | "dealer" = Bạn làm Nhà Cái
@@ -223,46 +226,6 @@ function drawCard() {
   return state.deck.pop();
 }
 
-function isSpecialCode(code) {
-  return code === "xi-ban" || code === "xi-dach" || code === "ngu-linh";
-}
-
-function handMultiplier(evalResult) {
-  if (!evalResult) return 1;
-  if (evalResult.code === "xi-ban" || evalResult.code === "xi-dach" || evalResult.code === "ngu-linh") {
-    return 2;
-  }
-  return 1;
-}
-
-/**
- * Compare a player hand vs dealer hand following exact VN Xì Dách ranking:
- * Xì Bàn > Xì Dách > Ngũ Linh (5 lá ≤ 21, điểm nhỏ hơn thắng) > 16–21 điểm > Non (<16) > Quắc (>21)
- */
-function comparePlayerToDealer(playerCards, dealerCards) {
-  const p = evalXiDach(playerCards);
-  const d = evalXiDach(dealerCards);
-
-  // Both bust (Quắc) -> Push (Hòa)
-  if (p.code === "quac" && d.code === "quac") {
-    return { result: "push", mult: 0, reason: "Cả hai cùng Quắc — Hòa", p, d };
-  }
-  if (p.code === "quac") {
-    return { result: "loss", mult: handMultiplier(d), reason: `Bạn/Tụ Quắc (${p.points})`, p, d };
-  }
-  if (d.code === "quac") {
-    return { result: "win", mult: handMultiplier(p), reason: `Nhà Cái Quắc (${d.points})`, p, d };
-  }
-
-  if (p.rank > d.rank) {
-    return { result: "win", mult: handMultiplier(p), reason: `${p.name} thắng ${d.name}`, p, d };
-  }
-  if (p.rank < d.rank) {
-    return { result: "loss", mult: handMultiplier(d), reason: `${d.name} thắng ${p.name}`, p, d };
-  }
-  return { result: "push", mult: 0, reason: `Hòa (${p.name})`, p, d };
-}
-
 function settleSeatAgainstDealer(seat, dealer) {
   if (seat.settled || seat.isDealer) return;
   const cmp = comparePlayerToDealer(seat.cards, dealer.cards);
@@ -342,31 +305,6 @@ function finalizeRound() {
   }
 
   render();
-}
-
-function botShouldDraw(cards, isDealer = false) {
-  const n = cards.length;
-  if (n >= MAX_CARDS) return false;
-  const ev = evalXiDach(cards);
-  if (ev.code === "xi-ban" || ev.code === "xi-dach" || ev.code === "ngu-linh" || ev.code === "quac") {
-    return false;
-  }
-
-  if (isDealer) {
-    if (ev.points < DEALER_MIN_CHECK) return true;
-    // Dealer smart draw: consider staying at 17+, sometimes draw at 15-16
-    if (ev.points === 15) return Math.random() < 0.72;
-    if (ev.points === 16) return Math.random() < 0.42;
-    if (ev.points === 17 && n === 2) return Math.random() < 0.14;
-    return false;
-  }
-
-  // Player bot: must reach >= 16 to stand
-  if (ev.points < PLAYER_MIN_STAND) return true;
-  if (n === 4 && ev.points <= 17) return true; // chase Ngũ Linh!
-  if (ev.points === 16) return Math.random() < 0.35;
-  if (ev.points === 17) return Math.random() < 0.15;
-  return false;
 }
 
 async function runBotPlayerTurn(seat) {

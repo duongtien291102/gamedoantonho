@@ -8,16 +8,14 @@ import {
   showFxToast,
 } from "/shared/game-fx.js";
 import { escapeHtml, mountVipShell } from "/shared/shell.js";
-
-const STARTING_CHIPS = 20000;
-const ANTE = 500;
-const RAISE_AMOUNTS = [500, 1000, 2000];
-
-const BOT_PROFILES = [
-  { id: 1, name: "Hải Âu", avatar: "🦅", style: "balanced" },
-  { id: 2, name: "Minh Khôi", avatar: "🦊", style: "bluffer" },
-  { id: 3, name: "Ngọc Linh", avatar: "🐉", style: "tight" },
-];
+import {
+  ANTE,
+  BOT_PROFILES,
+  RAISE_AMOUNTS,
+  STARTING_CHIPS,
+  distributeSidePots,
+} from "./rules.js";
+import { chooseBotAction } from "./ai.js";
 
 const els = {
   aiBtns: () => Array.from(document.querySelectorAll("[data-ai]")),
@@ -394,157 +392,13 @@ function scheduleBotTurn(bot) {
     state.botTimer = null;
     if (state.phase !== "betting") return;
     if (state.turnIdx !== bot.id) return;
-    const decision = chooseBotAction(bot);
+    const decision = chooseBotAction(bot, {
+      highestBet: state.highestBet,
+      pot: totalPot(),
+      aiDifficulty: state.aiDifficulty,
+    });
     performAction(bot.id, decision.action, decision.raiseAdd || 0);
   }, delay);
-}
-
-/**
- * Compute bot decision based on evalLieng hand strength, pot odds, and AI difficulty.
- */
-function chooseBotAction(bot) {
-  const ev = evalLieng(bot.hand);
-  const toCall = Math.max(0, state.highestBet - bot.bet);
-  const pot = totalPot();
-  const potOdds = toCall > 0 ? toCall / Math.max(1, pot + toCall) : 0;
-
-  // Normalized hand strength roughly 0..1
-  let strength = 0;
-  if (ev.tier === 4) {
-    strength = 0.99; // Sáp
-  } else if (ev.tier === 3) {
-    strength = 0.9 + ((ev.key?.[1] ?? 3) / 14) * 0.08; // Liêng
-  } else if (ev.tier === 2) {
-    strength = 0.8 + ((ev.key?.[1] ?? 40) / 60) * 0.08; // Ảnh
-  } else {
-    const pts = ev.key?.[1] ?? 0;
-    const highTie = ev.key?.[2] ?? 0;
-    strength = (pts / 9) * 0.7 + (highTie / 60) * 0.08;
-  }
-
-  // Personality tweak
-  const bluffBias =
-    bot.style === "bluffer" ? 0.14 : bot.style === "tight" ? -0.05 : 0.03;
-
-  const r = Math.random();
-
-  // Can check for free?
-  if (toCall === 0) {
-    if (state.aiDifficulty === "easy") {
-      if (strength >= 0.72 && r < 0.45) return { action: "raise", raiseAdd: 500 };
-      return { action: "call" };
-    }
-    if (strength >= 0.88 && r < 0.8) {
-      return { action: "raise", raiseAdd: r < 0.35 ? 2000 : 1000 };
-    }
-    if (strength >= 0.6 && r < 0.55) {
-      return { action: "raise", raiseAdd: r < 0.2 ? 1000 : 500 };
-    }
-    if (r < 0.12 + bluffBias) {
-      return { action: "raise", raiseAdd: 500 };
-    }
-    return { action: "call" };
-  }
-
-  // Facing a bet
-  if (state.aiDifficulty === "easy") {
-    if (bot.chips <= toCall) {
-      return strength >= 0.28 || r < 0.45 ? { action: "allin" } : { action: "fold" };
-    }
-    if (strength < 0.22 && r < 0.45) return { action: "fold" };
-    if (strength >= 0.78 && r < 0.5) return { action: "raise", raiseAdd: 500 };
-    return { action: "call" };
-  }
-
-  if (state.aiDifficulty === "medium") {
-    if (strength >= 0.9 && bot.chips > toCall) {
-      return r < 0.35 ? { action: "allin" } : { action: "raise", raiseAdd: r < 0.65 ? 2000 : 1000 };
-    }
-    if (strength >= 0.75 && bot.chips > toCall && r < 0.45) {
-      return { action: "raise", raiseAdd: 1000 };
-    }
-    if (strength + bluffBias * 0.6 < potOdds + 0.14 && toCall >= 1000) {
-      return { action: "fold" };
-    }
-    if (strength < 0.25 && toCall >= 500 && r < 0.68) {
-      return { action: "fold" };
-    }
-    if (bot.chips <= toCall) {
-      return strength >= 0.5 ? { action: "allin" } : { action: "fold" };
-    }
-    return { action: "call" };
-  }
-
-  // Hard AI: respects pot odds, value-bets strong hands, folds trash, mixes bluffs
-  if (strength >= 0.92) {
-    if (bot.chips <= toCall) return { action: "allin" };
-    if (r < 0.45) return { action: "allin" };
-    return { action: "raise", raiseAdd: r < 0.7 ? 2000 : 1000 };
-  }
-  if (strength >= 0.78) {
-    if (bot.chips <= toCall) return { action: "allin" };
-    if (r < 0.55) return { action: "raise", raiseAdd: r < 0.25 ? 2000 : 1000 };
-    return { action: "call" };
-  }
-  if (strength >= 0.55) {
-    if (toCall >= 4000 && strength < 0.66 && r < 0.55) return { action: "fold" };
-    if (bot.chips > toCall && toCall <= 1000 && r < 0.25) return { action: "raise", raiseAdd: 500 };
-    return { action: "call" };
-  }
-  // Weak hand
-  if (potOdds > 0.32 && r > bluffBias + 0.08) return { action: "fold" };
-  if (toCall >= 1000 && r > bluffBias + 0.12) return { action: "fold" };
-  if (toCall <= 500 && r < bluffBias + 0.18 && bot.chips > toCall) {
-    return { action: "raise", raiseAdd: 500 };
-  }
-  if (strength < 0.28 && r < 0.72) return { action: "fold" };
-  return bot.chips <= toCall ? { action: "fold" } : { action: "call" };
-}
-
-function distributeSidePots() {
-  const contribs = state.players.map((p) => ({
-    player: p,
-    remaining: p.bet,
-    eval: p.folded ? { score: -1, name: "Úp bài", tier: 0 } : evalLieng(p.hand),
-  }));
-
-  const winnings = new Map(state.players.map((p) => [p.id, 0]));
-  const potWinners = new Set();
-
-  while (true) {
-    const active = contribs.filter((c) => c.remaining > 0);
-    if (active.length === 0) break;
-
-    const minLayer = Math.min(...active.map((c) => c.remaining));
-    let layerPot = 0;
-    const eligible = [];
-
-    for (const c of active) {
-      c.remaining -= minLayer;
-      layerPot += minLayer;
-      if (!c.player.folded) {
-        eligible.push(c);
-      }
-    }
-
-    if (eligible.length === 0) continue;
-
-    let bestScore = -1;
-    for (const e of eligible) {
-      if (e.eval.score > bestScore) bestScore = e.eval.score;
-    }
-    const winners = eligible.filter((e) => e.eval.score === bestScore);
-    const share = Math.floor(layerPot / winners.length);
-    const remainder = layerPot % winners.length;
-
-    winners.forEach((w, idx) => {
-      const award = share + (idx === 0 ? remainder : 0);
-      winnings.set(w.player.id, (winnings.get(w.player.id) || 0) + award);
-      potWinners.add(w.player.id);
-    });
-  }
-
-  return { winnings, potWinners };
 }
 
 function resolveFoldWin(winner) {
@@ -589,7 +443,7 @@ function resolveShowdown() {
   state.phase = "showdown";
   state.turnIdx = -1;
 
-  const { winnings, potWinners } = distributeSidePots();
+  const { winnings, potWinners } = distributeSidePots(state.players);
   state.winnerIds = potWinners;
 
   const winnerNames = [];

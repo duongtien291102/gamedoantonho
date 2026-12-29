@@ -1,5 +1,17 @@
-import { createDeck, renderCardHtml, shuffleCards, RANK_LABELS, SUITS } from "/shared/card-ui.js";
-import { compareTlCard, tlRankValue } from "/shared/card-rules.js";
+import { createDeck, renderCardHtml, shuffleCards } from "/shared/card-ui.js";
+import { compareTlCard } from "/shared/card-rules.js";
+import {
+  canBeat,
+  cardText,
+  comboLabel,
+  detectCombo,
+  findAllCombos,
+  formatXu,
+  getPlayableMoves,
+  rankName,
+  sortHand,
+} from "./rules.js";
+import { chooseBestMove, shouldBotCallSam } from "./ai.js";
 import {
   animateEntrance,
   haptic,
@@ -127,153 +139,6 @@ const state = {
   roundDelta: [0, 0, 0, 0],
 };
 
-function formatXu(n) {
-  return Number(n || 0).toLocaleString("vi-VN");
-}
-
-function rankName(rank) {
-  return RANK_LABELS[rank] || String(rank);
-}
-
-function cardText(c) {
-  return `${rankName(c.rank)}${(SUITS[c.suit] || SUITS.spade).symbol}`;
-}
-
-function comboLabel(combo) {
-  if (!combo) return "Không hợp lệ";
-  switch (combo.type) {
-    case "single":
-      return `Lẻ ${rankName(combo.rank)}`;
-    case "pair":
-      return `Đôi ${rankName(combo.rank)}`;
-    case "triple":
-      return `Sám ${rankName(combo.rank)}`;
-    case "quad":
-      return `Tứ quý ${rankName(combo.rank)}`;
-    case "straight":
-      return `Sảnh ${combo.length} lá (${combo.minLabel}–${combo.maxLabel})`;
-    default:
-      return "Bộ bài";
-  }
-}
-
-/**
- * Sâm Lốc straight detection:
- * - Allows A-2-3, 2-3-4, ..., J-Q-K (low mapping: A=1, 2=2..K=13)
- * - Allows ..., J-Q-K, Q-K-A (high mapping: 3..K=13, A=14; NO 2 allowed in high mapping!)
- * - Rejects K-A-2, Q-K-A-2, etc.
- */
-function detectStraight(cards) {
-  const n = cards.length;
-  if (n < 3) return null;
-
-  const uniqueRanks = new Set(cards.map((c) => c.rank));
-  if (uniqueRanks.size !== n) return null;
-
-  // Low mapping (A=1, 2=2, 3=3, ..., K=13) -> covers A-2-3, 2-3-4, ..., J-Q-K
-  const lowVals = cards.map((c) => c.rank).sort((a, b) => a - b);
-  let lowOk = true;
-  for (let i = 1; i < n; i++) {
-    if (lowVals[i] !== lowVals[i - 1] + 1) {
-      lowOk = false;
-      break;
-    }
-  }
-  if (lowOk) {
-    return {
-      type: "straight",
-      length: n,
-      value: lowVals[n - 1], // A-2-3 => 3, 2-3-4 => 4, ..., J-Q-K => 13
-      minLabel: rankName(lowVals[0]),
-      maxLabel: rankName(lowVals[n - 1]),
-    };
-  }
-
-  // High mapping (A=14, only valid without rank 2 so K-A-2 is forbidden)
-  if (!uniqueRanks.has(2) && uniqueRanks.has(1)) {
-    const highVals = cards.map((c) => (c.rank === 1 ? 14 : c.rank)).sort((a, b) => a - b);
-    let highOk = true;
-    for (let i = 1; i < n; i++) {
-      if (highVals[i] !== highVals[i - 1] + 1) {
-        highOk = false;
-        break;
-      }
-    }
-    if (highOk) {
-      const minRank = highVals[0] === 14 ? 1 : highVals[0];
-      return {
-        type: "straight",
-        length: n,
-        value: highVals[n - 1], // Q-K-A => 14
-        minLabel: rankName(minRank),
-        maxLabel: "A",
-      };
-    }
-  }
-
-  return null;
-}
-
-/** Detect valid Sâm Lốc combo. Suits DO NOT matter! */
-function detectCombo(cards) {
-  if (!cards || cards.length === 0) return null;
-  const n = cards.length;
-  const sameRank = cards.every((c) => c.rank === cards[0].rank);
-
-  if (n === 1) {
-    return {
-      type: "single",
-      length: 1,
-      rank: cards[0].rank,
-      value: tlRankValue(cards[0].rank),
-    };
-  }
-  if (n === 2 && sameRank) {
-    return {
-      type: "pair",
-      length: 2,
-      rank: cards[0].rank,
-      value: tlRankValue(cards[0].rank),
-    };
-  }
-  if (n === 3 && sameRank) {
-    return {
-      type: "triple",
-      length: 3,
-      rank: cards[0].rank,
-      value: tlRankValue(cards[0].rank),
-    };
-  }
-  if (n === 4 && sameRank) {
-    return {
-      type: "quad",
-      length: 4,
-      rank: cards[0].rank,
-      value: tlRankValue(cards[0].rank),
-    };
-  }
-  if (n >= 3) {
-    return detectStraight(cards);
-  }
-  return null;
-}
-
-/** Check whether combo `play` can beat combo `target` (NO suit checks). */
-function canBeat(play, target) {
-  if (!play) return false;
-  if (!target) return true;
-
-  // Tứ quý chops a single 2
-  if (play.type === "quad" && target.type === "single" && target.rank === 2) {
-    return true;
-  }
-
-  if (play.type !== target.type) return false;
-  if (play.type === "straight" && play.length !== target.length) return false;
-
-  return play.value > target.value;
-}
-
 function addLog(text, kind = "") {
   state.logs.unshift({ text, kind, time: new Date().toLocaleTimeString("vi-VN", { hour12: false }) });
   if (state.logs.length > 60) state.logs.pop();
@@ -305,153 +170,6 @@ function initPlayers(humanName = "Bạn") {
       oneCardWarned: false,
     })),
   ];
-}
-
-function sortHand(cards) {
-  return [...cards].sort(compareTlCard);
-}
-
-/**
- * Generate all legal playable combinations from a hand (for AI & Hint).
- */
-function findAllCombos(hand) {
-  const byRank = new Map();
-  for (const c of hand) {
-    if (!byRank.has(c.rank)) byRank.set(c.rank, []);
-    byRank.get(c.rank).push(c);
-  }
-
-  const combos = [];
-  // Singles, Pairs, Triples, Quads
-  for (const [, group] of byRank.entries()) {
-    combos.push({ cards: [group[0]], combo: detectCombo([group[0]]) });
-    if (group.length >= 2) {
-      combos.push({ cards: group.slice(0, 2), combo: detectCombo(group.slice(0, 2)) });
-    }
-    if (group.length >= 3) {
-      combos.push({ cards: group.slice(0, 3), combo: detectCombo(group.slice(0, 3)) });
-    }
-    if (group.length >= 4) {
-      combos.push({ cards: group.slice(0, 4), combo: detectCombo(group.slice(0, 4)) });
-    }
-  }
-
-  // Straights (low mapping A=1..K=13 and high mapping 3..A=14 without 2)
-  const addStraights = (valsMap) => {
-    const keys = Array.from(valsMap.keys()).sort((a, b) => a - b);
-    for (let i = 0; i < keys.length; i++) {
-      let run = [valsMap.get(keys[i])];
-      for (let j = i + 1; j < keys.length; j++) {
-        if (keys[j] === keys[j - 1] + 1) {
-          run.push(valsMap.get(keys[j]));
-          if (run.length >= 3) {
-            const combo = detectCombo(run);
-            if (combo) combos.push({ cards: [...run], combo });
-          }
-        } else {
-          break;
-        }
-      }
-    }
-  };
-
-  const lowMap = new Map();
-  for (const [rank, group] of byRank.entries()) {
-    lowMap.set(rank, group[0]);
-  }
-  addStraights(lowMap);
-
-  const highMap = new Map();
-  for (const [rank, group] of byRank.entries()) {
-    if (rank === 2) continue;
-    highMap.set(rank === 1 ? 14 : rank, group[0]);
-  }
-  addStraights(highMap);
-
-  return combos;
-}
-
-function getPlayableMoves(hand, targetCombo) {
-  return findAllCombos(hand).filter((m) => canBeat(m.combo, targetCombo));
-}
-
-function shouldBotCallSam(hand) {
-  const twos = hand.filter((c) => c.rank === 2).length;
-  const aces = hand.filter((c) => c.rank === 1).length;
-  const all = findAllCombos(hand);
-  const hasQuad = all.some((m) => m.combo.type === "quad");
-  const hasLongStraight = all.some((m) => m.combo.type === "straight" && m.combo.length >= 5);
-  const power = twos * 2.5 + aces * 1.3 + (hasQuad ? 3 : 0) + (hasLongStraight ? 2 : 0);
-  if (state.aiLevel === "easy") return power >= 10 && Math.random() < 0.08;
-  if (state.aiLevel === "hard") return power >= 8.5 && Math.random() < 0.35;
-  return power >= 9.5 && Math.random() < 0.2;
-}
-
-function chooseBestMove(playerIdx) {
-  const player = state.players[playerIdx];
-  const hand = player.hand;
-  const target = state.currentTrick ? state.currentTrick.combo : null;
-  const moves = getPlayableMoves(hand, target);
-  if (moves.length === 0) return null;
-
-  // Check if next active player has 1 card left (Báo 1 lá)
-  const nextIdx = findNextActivePlayer(playerIdx);
-  const nextHasOne = nextIdx !== playerIdx && state.players[nextIdx].hand.length === 1;
-
-  if (state.aiLevel === "easy" && !player.isHuman) {
-    return moves[Math.floor(Math.random() * moves.length)];
-  }
-
-  // Prefer finishing the game immediately
-  const winning = moves.find((m) => m.cards.length === hand.length);
-  if (winning) return winning;
-
-  // When leading (no target)
-  if (!target) {
-    // Prefer longer combos (straights, triples, pairs) to shed cards quickly
-    moves.sort((a, b) => {
-      // Avoid leading Tứ quý or 2 early unless few cards left
-      const aHighPenalty = (a.combo.type === "quad" ? 50 : 0) + (a.combo.type === "single" && a.combo.rank === 2 ? 20 : 0);
-      const bHighPenalty = (b.combo.type === "quad" ? 50 : 0) + (b.combo.type === "single" && b.combo.rank === 2 ? 20 : 0);
-      if (aHighPenalty !== bHighPenalty) return aHighPenalty - bHighPenalty;
-
-      if (nextHasOne && state.aiLevel !== "easy") {
-        // Avoid low singles when next player reports 1 card
-        if (a.combo.type === "single" && b.combo.type !== "single") return 1;
-        if (b.combo.type === "single" && a.combo.type !== "single") return -1;
-        if (a.combo.type === "single" && b.combo.type === "single") return b.combo.value - a.combo.value;
-      }
-
-      if (b.cards.length !== a.cards.length) return b.cards.length - a.cards.length;
-      return a.combo.value - b.combo.value;
-    });
-    return moves[0];
-  }
-
-  // Following a trick
-  moves.sort((a, b) => {
-    // If next player has 1 card and trick is single, play highest single to block!
-    if (nextHasOne && target.type === "single" && state.aiLevel !== "easy") {
-      if (a.combo.type === "quad" && b.combo.type !== "quad") return 1;
-      if (b.combo.type === "quad" && a.combo.type !== "quad") return -1;
-      return b.combo.value - a.combo.value;
-    }
-    // Normally play lowest winning combo, saving 2s and Quads
-    const aSave = (a.combo.type === "quad" ? 30 : 0) + (a.combo.type === "single" && a.combo.rank === 2 && hand.length > 3 ? 12 : 0);
-    const bSave = (b.combo.type === "quad" ? 30 : 0) + (b.combo.type === "single" && b.combo.rank === 2 && hand.length > 3 ? 12 : 0);
-    if (aSave !== bSave) return aSave - bSave;
-    return a.combo.value - b.combo.value;
-  });
-
-  // Smart bot might pass if beating would only waste a 2 on a mid-round single when it's not urgent
-  if (!player.isHuman && state.aiLevel === "hard" && target.type === "single" && target.rank !== 2 && !nextHasOne) {
-    const chosen = moves[0];
-    if (chosen.combo.type === "single" && chosen.combo.rank === 2 && hand.length >= 6 && Math.random() < 0.35) {
-      return null;
-    }
-  }
-
-  return moves[0];
 }
 
 function findNextActivePlayer(fromIdx) {
@@ -542,7 +260,7 @@ function finishSamPhase(humanCalled) {
   } else {
     // Check if any bot calls Sâm
     for (let i = 1; i < 4; i++) {
-      if (shouldBotCallSam(state.players[i].hand)) {
+      if (shouldBotCallSam(state.players[i].hand, state.aiLevel)) {
         state.samCaller = i;
         addLog(`🔥 ${state.players[i].name} đã BÁO SÂM (Xin làng)!`, "sam");
         showFxToast(`${state.players[i].name} BÁO SÂM! Hãy chặn!`, "rose");
@@ -710,7 +428,7 @@ function scheduleBotTurn() {
     const idx = state.turn;
     if (state.players[idx].isHuman) return;
 
-    const move = chooseBestMove(idx);
+    const move = chooseBestMove(idx, state, findNextActivePlayer);
     if (move) {
       playCards(idx, move.cards, move.combo);
     } else if (state.currentTrick) {
@@ -899,18 +617,22 @@ function renderBots() {
       return `
         <div class="seat-panel rounded-xl p-3 space-y-2 ${isActive ? "active-turn" : ""} ${isPassed ? "passed-seat" : ""} ${isWinner ? "winner-seat" : ""}">
           <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span class="text-base">${bot.avatar}</span>
-              <span class="font-display font-bold text-xs sm:text-sm text-gold truncate">${escapeHtml(bot.name)}</span>
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="w-8 h-8 rounded-full bg-dark-surface-container border border-gold/40 grid place-items-center text-base shrink-0">
+                ${bot.avatar}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-display font-bold text-xs sm:text-sm text-gold truncate">${escapeHtml(bot.name)}</span>
+                </div>
+                <div class="text-[10px] font-mono text-gold">${formatXu(bot.chips)} xu</div>
+              </div>
             </div>
-            <span class="px-2 py-0.5 rounded-full bg-dark-surface-container border border-gold/30 font-mono text-[11px] font-bold text-dark-on-surface">${bot.hand.length} lá</span>
-          </div>
-          <div class="flex items-center justify-between gap-2 text-[11px]">
-            <span class="font-mono text-emerald-200">${formatXu(bot.chips)} xu</span>
             ${statusBadge}
           </div>
-          <div class="flex items-center min-h-[30px] pt-1 overflow-x-auto">
-            ${cardBacks || `<span class="text-[11px] text-dark-on-surface-variant italic">Hết bài</span>`}
+          <div class="flex items-center justify-between gap-2 pt-0.5">
+            <span class="bot-mini-card"></span>
+            <span class="font-mono font-extrabold text-xs text-dark-on-surface shrink-0">${bot.hand.length} lá</span>
           </div>
         </div>
       `;
@@ -1186,7 +908,7 @@ function bindEvents() {
   // Hint button
   els.hintBtn.addEventListener("click", () => {
     if (state.phase !== "playing" || state.turn !== 0) return;
-    const move = chooseBestMove(0);
+    const move = chooseBestMove(0, state, findNextActivePlayer);
     if (!move) {
       showFxToast("Không có bộ nào chặn được — hãy Bỏ lượt!", "rose");
       playSfx("alert");
@@ -1228,3 +950,27 @@ async function init() {
 }
 
 init();
+
+// ZingPlay round "Xếp" button toggles Rank Sort <-> Groups First
+let samGroupSort = false;
+document.addEventListener("hv:sort-hand", () => {
+  const me = state.players[0];
+  if (!me || !me.hand.length) return;
+  samGroupSort = !samGroupSort;
+  if (samGroupSort) {
+    const counts = new Map();
+    for (const c of me.hand) counts.set(c.rank, (counts.get(c.rank) || 0) + 1);
+    me.hand = sortHand(me.hand).sort((a, b) => {
+      const ca = counts.get(a.rank) || 0;
+      const cb = counts.get(b.rank) || 0;
+      if (ca !== cb) return cb - ca;
+      return a.rank - b.rank;
+    });
+    window.showArenaCallout?.("Xếp theo Bộ");
+  } else {
+    me.hand = sortHand(me.hand);
+    window.showArenaCallout?.("Xếp tăng dần");
+  }
+  playSfx("click");
+  renderHuman();
+});

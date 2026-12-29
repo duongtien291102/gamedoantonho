@@ -36,11 +36,11 @@ function ensureCardFx() {
 }
 
 export const SUITS = {
-  spade: { symbol: "♠", color: "#1c1004", name: "Bích", isRed: false },
-  heart: { symbol: "♥", color: "#dc2626", name: "Cơ", isRed: true },
-  diamond: { symbol: "♦", color: "#dc2626", name: "Rô", isRed: true },
-  club: { symbol: "♣", color: "#1c1004", name: "Chuồn", isRed: false },
-  joker: { symbol: "★", color: "#7c3aed", name: "Joker", isRed: false },
+  spade: { symbol: "♠", color: "#1c1004", name: "Bích", isRed: false, code: "S" },
+  heart: { symbol: "♥", color: "#dc2626", name: "Cơ", isRed: true, code: "H" },
+  diamond: { symbol: "♦", color: "#dc2626", name: "Rô", isRed: true, code: "D" },
+  club: { symbol: "♣", color: "#1c1004", name: "Chuồn", isRed: false, code: "C" },
+  joker: { symbol: "★", color: "#7c3aed", name: "Joker", isRed: false, code: "JK" },
 };
 
 export const RANK_LABELS = {
@@ -60,9 +60,36 @@ export const RANK_LABELS = {
   0: "JK",
 };
 
+const RANK_FILE_MAP = {
+  1: "A",
+  2: "2",
+  3: "3",
+  4: "4",
+  5: "5",
+  6: "6",
+  7: "7",
+  8: "8",
+  9: "9",
+  10: "T",
+  11: "J",
+  12: "Q",
+  13: "K",
+};
+
+/**
+ * Resolve crisp local SVG asset path for any playing card.
+ */
+export function cardSvgPath(card, faceDown = false) {
+  if (faceDown || !card) return "/assets/cards/BACK.svg";
+  if (card.suit === "joker" || card.rank === 0) return "/assets/cards/JK.svg";
+  const s = SUITS[card.suit];
+  const r = RANK_FILE_MAP[card.rank];
+  if (!s || !r) return "/assets/cards/BACK.svg";
+  return `/assets/cards/${r}${s.code}.svg`;
+}
+
 /**
  * Create a standard 52-card deck (or with jokers).
- * @param {{jokers?:number, suits?:string[], ranks?:number[]}} opts
  */
 export function createDeck(opts = {}) {
   const {
@@ -99,9 +126,7 @@ export function shuffleCards(arr) {
 }
 
 /**
- * Render a playing card as crisp HTML string.
- * @param {{suit:string, rank:number, label?:string}} card
- * @param {{size?:"sm"|"md"|"lg", faceDown?:boolean, selected?:boolean, playable?:boolean, disabled?:boolean, badge?:string, extraClass?:string}} opts
+ * Render a sleek paper-thin casino SVG playing card.
  */
 export function renderCardHtml(card, opts = {}) {
   const {
@@ -118,53 +143,34 @@ export function renderCardHtml(card, opts = {}) {
 
   const dims =
     size === "sm"
-      ? "w-[46px] h-[66px] text-xs"
+      ? "w-[50px] h-[70px]"
       : size === "lg"
-      ? "w-[76px] h-[108px] text-base"
-      : "w-[60px] h-[86px] text-sm";
+      ? "w-[82px] h-[115px]"
+      : "w-[64px] h-[90px]";
 
   const cls = [
-    "playing-card relative rounded-xl border-2 select-none transition flex flex-col justify-between p-1.5 shrink-0",
+    "playing-card card-svg-wrap",
     dims,
-    faceDown
-      ? "card-3d-back text-gold"
-      : "card-3d-front",
-    selected ? "card-3d-selected ring-2 ring-gold" : "",
-    playable ? "card-3d-playable ring-2 ring-emerald-400/80 cursor-pointer" : "",
+    selected ? "card-svg-selected" : "",
+    playable ? "card-svg-playable" : "",
     disabled ? "opacity-45 cursor-not-allowed" : "",
     extraClass,
   ]
     .filter(Boolean)
     .join(" ");
 
-  if (faceDown) {
-    return `
-      <div class="${cls}">
-        <div class="w-full h-full rounded-lg border border-gold/35 flex items-center justify-center">
-          <span class="text-base opacity-80">✦</span>
-        </div>
-      </div>
-    `;
-  }
-
-  const s = SUITS[card.suit] || SUITS.spade;
-  const label = card.label || RANK_LABELS[card.rank] || String(card.rank);
+  const src = cardSvgPath(card, faceDown);
+  const s = card ? SUITS[card.suit] || SUITS.spade : SUITS.spade;
+  const label = card ? card.label || RANK_LABELS[card.rank] || String(card.rank) : "";
+  const title = faceDown ? "Lá bài úp" : `${label}${s.symbol}`;
   const badgeHtml = badge
-    ? `<span class="absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full bg-gold text-on-gold font-mono text-[9px] font-extrabold shadow">${badge}</span>`
+    ? `<span class="absolute -top-2 -right-2 z-10 px-1.5 py-0.5 rounded-full bg-gold text-on-gold font-mono text-[9px] font-extrabold shadow">${badge}</span>`
     : "";
 
   return `
-    <div class="${cls}" style="color:${s.color}" title="${label}${s.symbol}">
+    <div class="${cls}" title="${title}">
       ${badgeHtml}
-      <div class="font-mono font-extrabold leading-none flex flex-col items-center self-start">
-        <span>${label}</span>
-        <span class="text-[0.8em]">${s.symbol}</span>
-      </div>
-      <div class="self-center text-[1.45em] leading-none">${s.symbol}</div>
-      <div class="font-mono font-extrabold leading-none flex flex-col items-center self-end rotate-180">
-        <span>${label}</span>
-        <span class="text-[0.8em]">${s.symbol}</span>
-      </div>
+      <img src="${src}" alt="${title}" draggable="false" loading="eager" />
     </div>
   `;
 }

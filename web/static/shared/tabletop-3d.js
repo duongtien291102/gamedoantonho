@@ -62,10 +62,17 @@ function makeCardBackTexture() {
   ctx.strokeRect(30, 30, c.width - 60, c.height - 60);
 
   ctx.fillStyle = "#eab308";
-  ctx.font = "bold 54px serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("弘遠", c.width / 2, c.height / 2);
+  ctx.beginPath();
+  ctx.moveTo(128, 128);
+  ctx.lineTo(142, 166);
+  ctx.lineTo(180, 180);
+  ctx.lineTo(142, 194);
+  ctx.lineTo(128, 232);
+  ctx.lineTo(114, 194);
+  ctx.lineTo(76, 180);
+  ctx.lineTo(114, 166);
+  ctx.closePath();
+  ctx.fill();
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;

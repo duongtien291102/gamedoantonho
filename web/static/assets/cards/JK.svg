@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 336" width="240" height="336">
+  <rect x="0.5" y="0.5" width="239" height="335" rx="14" ry="14" fill="#ffffff" stroke="#d4cfc4" stroke-width="1"/>
+  <rect x="14" y="14" width="212" height="308" rx="8" ry="8" fill="none" stroke="#7c3aed" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.55"/>
+  <text x="26" y="42" fill="#7c3aed" font-family="Georgia,serif" font-weight="700" font-size="22">J</text>
+  <text x="26" y="64" fill="#eab308" font-family="serif" font-size="18">★</text>
+  <g transform="translate(120,168)">
+    <polygon points="0,-54 14,-16 54,-16 21,8 34,46 0,22 -34,46 -21,8 -54,-16 -14,-16" fill="#7c3aed" opacity="0.9"/>
+    <polygon points="0,-32 8,-10 32,-10 12,4 20,26 0,12 -20,26 -12,4 -32,-10 -8,-10" fill="#eab308"/>
+    <text y="84" text-anchor="middle" fill="#1f2937" font-family="Georgia,serif" font-weight="700" font-size="22" letter-spacing="4">JOKER</text>
+  </g>
+  <g transform="rotate(180 120 168)">
+    <text x="26" y="42" fill="#7c3aed" font-family="Georgia,serif" font-weight="700" font-size="22">J</text>
+    <text x="26" y="64" fill="#eab308" font-family="serif" font-size="18">★</text>
+  </g>
+</svg>

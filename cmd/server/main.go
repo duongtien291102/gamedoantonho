@@ -55,12 +55,16 @@ import (
 	"github.com/duongtien291102/gamedoantonho/internal/games/qwixx"
 	"github.com/duongtien291102/gamedoantonho/internal/games/regicide"
 	rowcall "github.com/duongtien291102/gamedoantonho/internal/games/row-call"
+	samloc "github.com/duongtien291102/gamedoantonho/internal/games/sam-loc"
 	"github.com/duongtien291102/gamedoantonho/internal/games/scoundrel"
 	"github.com/duongtien291102/gamedoantonho/internal/games/sim"
 	"github.com/duongtien291102/gamedoantonho/internal/games/skull"
 	solitairedice "github.com/duongtien291102/gamedoantonho/internal/games/solitaire-dice"
+	"github.com/duongtien291102/gamedoantonho/internal/games/tan"
 	"github.com/duongtien291102/gamedoantonho/internal/games/tenzi"
 	texas42 "github.com/duongtien291102/gamedoantonho/internal/games/texas-42"
+	tienlenbac "github.com/duongtien291102/gamedoantonho/internal/games/tien-len-bac"
+	tienlennam "github.com/duongtien291102/gamedoantonho/internal/games/tien-len-nam"
 	"github.com/duongtien291102/gamedoantonho/internal/games/trio"
 	ultimatettt "github.com/duongtien291102/gamedoantonho/internal/games/ultimate-ttt"
 	"github.com/duongtien291102/gamedoantonho/internal/games/wheel"
@@ -215,6 +219,11 @@ func main() {
 	registry.Register(batay.NewModule())
 	registry.Register(lieng.NewModule())
 	registry.Register(xidach.NewModule())
+	// Bài Dân Gian Việt Nam (Đợt 2)
+	registry.Register(tienlennam.NewModule())
+	registry.Register(tienlenbac.NewModule())
+	registry.Register(samloc.NewModule())
+	registry.Register(tan.NewModule())
 	wheelMod := wheel.NewModule(walletStore, txStore, wheelStore, guard)
 	if cfg.TuviAPIURL != "" && cfg.TuviWheelSecret != "" {
 		wheelMod.SetTuviIssuer(wheel.NewTuviHTTPClient(cfg.TuviAPIURL, cfg.TuviWheelSecret))

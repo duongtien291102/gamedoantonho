@@ -1,0 +1,187 @@
+.tan-felt {
+  background:
+    radial-gradient(circle at 50% 25%, rgba(16, 185, 129, 0.16), transparent 55%),
+    radial-gradient(circle at 80% 85%, rgba(234, 179, 8, 0.08), transparent 45%),
+    linear-gradient(180deg, #0b3b2e 0%, #07271e 100%);
+  border: 1px solid rgba(234, 179, 8, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.09), 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+.tan-arena {
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(234, 179, 8, 0.24);
+  box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.35);
+}
+
+.mode-pill.active {
+  background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
+  color: #1c1004;
+  border-color: #fde047;
+  font-weight: 800;
+}
+
+.opp-seat {
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(234, 179, 8, 0.22);
+  border-radius: 14px;
+  padding: 10px 12px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.opp-seat.seat-attacking {
+  border-color: rgba(250, 204, 21, 0.72);
+  box-shadow: 0 0 14px rgba(234, 179, 8, 0.22);
+}
+
+.opp-seat.seat-defending {
+  border-color: rgba(244, 63, 94, 0.75);
+  box-shadow: 0 0 14px rgba(244, 63, 94, 0.2);
+}
+
+.opp-seat.seat-finished {
+  border-color: rgba(52, 211, 153, 0.5);
+  background: rgba(6, 78, 59, 0.35);
+}
+
+/* Deck with sideways revealed trump peeking underneath */
+.deck-trump-reveal {
+  position: relative;
+  transform: rotate(90deg) translateY(-10px);
+  z-index: 1;
+}
+
+.deck-top-back {
+  position: relative;
+  z-index: 2;
+  margin-left: -46px;
+}
+
+/* Attack -> Defend pair slot */
+.pair-slot {
+  position: relative;
+  width: 78px;
+  height: 112px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.pair-slot.targetable {
+  cursor: pointer;
+}
+
+.pair-slot.targeted {
+  box-shadow: 0 0 0 2px #facc15, 0 0 16px rgba(250, 204, 21, 0.45);
+  transform: translateY(-3px);
+}
+
+.pair-slot .pair-atk {
+  position: relative;
+  z-index: 1;
+}
+
+.pair-slot .pair-def {
+  position: absolute;
+  top: 20px;
+  left: 16px;
+  z-index: 3;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55));
+}
+
+.pair-slot .pair-await {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  white-space: nowrap;
+  padding: 2px 6px;
+  border-radius: 9999px;
+  background: rgba(28, 16, 4, 0.9);
+  border: 1px solid rgba(250, 204, 21, 0.65);
+  color: #fde047;
+  font-size: 9px;
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 700;
+}
+
+/* Mini overlapped opponent backs */
+.opp-fan {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.opp-fan-card {
+  width: 28px;
+  height: 40px;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid rgba(234, 179, 8, 0.45);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  margin-left: -16px;
+  flex-shrink: 0;
+  background: #134e3a;
+}
+
+.opp-fan-card:first-child {
+  margin-left: 0;
+}
+
+.opp-fan-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Generous padding inside hand scroll wrapper so cards NEVER clip on hover/select */
+.tan-hand-scroll {
+  padding-top: 8px;
+  padding-bottom: 6px;
+}
+
+.tan-hand-scroll .card-overlap {
+  padding-top: 1.25rem;
+  padding-bottom: 0.75rem;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+.tan-hand-scroll .card-overlap > .playing-card {
+  margin-left: -18px;
+}
+
+.tan-hand-scroll .card-overlap > .playing-card:first-child {
+  margin-left: 0;
+}
+
+.playing-card.card-hint {
+  box-shadow:
+    0 0 0 2px #34d399,
+    0 0 18px rgba(52, 211, 153, 0.65),
+    0 12px 22px rgba(0, 0, 0, 0.5) !important;
+  transform: translateY(-14px) scale(1.05);
+  z-index: 35 !important;
+}
+
+.modal-backdrop {
+  background: rgba(10, 6, 4, 0.78);
+  backdrop-filter: blur(6px);
+}
+
+@media (max-width: 640px) {
+  .pair-slot {
+    width: 68px;
+    height: 100px;
+  }
+  .pair-slot .pair-def {
+    top: 16px;
+    left: 12px;
+  }
+  .tan-hand-scroll .card-overlap > .playing-card {
+    margin-left: -24px;
+  }
+}

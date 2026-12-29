@@ -599,12 +599,23 @@ export function createOnlineRoom(opts) {
     } catch (_) {}
   }
 
+  function setFallbackPoll(ms) {
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+    pollTimer = setInterval(pollOnce, ms);
+  }
+
   function startPolling() {
     stopPolling();
     if (room && typeof window.EventSource === "function") {
       try {
         const es = new EventSource(`/api/rooms/${encodeURIComponent(room.code)}/stream`);
         eventSource = es;
+        es.onopen = () => {
+          setFallbackPoll(8000);
+        };
         es.onmessage = (ev) => {
           if (!active || !room || pushing) return;
           try {
@@ -618,17 +629,14 @@ export function createOnlineRoom(opts) {
           stopPolling();
         });
         es.onerror = () => {
-          // Fallback to tighter polling while browser reconnects SSE
-          if (!pollTimer) {
-            pollTimer = setInterval(pollOnce, 1500);
-          }
+          // Switch to fast polling immediately while browser reconnects SSE
+          setFallbackPoll(1000);
         };
-        // Safety slow poll in case proxy drops idle SSE silently
-        pollTimer = setInterval(pollOnce, 5000);
+        setFallbackPoll(5000);
         return;
       } catch (_) {}
     }
-    pollTimer = setInterval(pollOnce, 1000);
+    setFallbackPoll(1000);
   }
 
   async function postRoomAction(path, body = {}) {

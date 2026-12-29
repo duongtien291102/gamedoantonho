@@ -44,3 +44,15 @@
 .card-btn:disabled {
   cursor: default;
 }
+
+@media (max-width: 640px) {
+  .count-pill {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  button[data-reveal],
+  button[data-pos],
+  button[data-side] {
+    min-height: 40px;
+  }
+}

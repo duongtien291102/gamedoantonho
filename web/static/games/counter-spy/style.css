@@ -66,3 +66,12 @@
   box-shadow: 0 0 14px rgba(248, 113, 113, 0.4);
   transform: translateY(-2px);
 }
+
+@media (max-width: 640px) {
+  .qtab-btn,
+  #accuseBtn,
+  button[data-suit],
+  button[data-rank] {
+    min-height: 40px;
+  }
+}

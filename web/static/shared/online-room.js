@@ -36,6 +36,9 @@ export function createOnlineRoom(opts) {
   let pushing = false;
   let finishingSentForRound = 0;
   let desiredBet = 0;
+  let desiredMaxPlayers = Number(opts.defaultMaxPlayers) || 2;
+  if (desiredMaxPlayers < 2) desiredMaxPlayers = 2;
+  if (desiredMaxPlayers > 4) desiredMaxPlayers = 4;
   let modalMinimized = false;
   let soundEnabled = localStorage.getItem("lxx_room_sound") !== "0";
   let audioCtx = null;
@@ -81,7 +84,7 @@ export function createOnlineRoom(opts) {
   panel.innerHTML = `
     <div class="flex items-center justify-between gap-2 flex-wrap">
       <div class="flex items-center gap-2 flex-wrap">
-        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-dark-secondary-container text-dark-secondary border border-dark-secondary/40">2 NGƯỜI ONLINE</span>
+        <span id="orModeBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-dark-secondary-container text-dark-secondary border border-dark-secondary/40">2-4 NGƯỜI ONLINE</span>
         <span id="orStatusText" class="text-xs sm:text-sm font-semibold text-gold">Chọn mức cược, ghép ngẫu nhiên hoặc vào bàn đang chờ</span>
       </div>
       <div class="flex items-center gap-2">
@@ -101,7 +104,13 @@ export function createOnlineRoom(opts) {
     <div id="orLobbyControls" class="space-y-3">
       <div class="flex items-center justify-between gap-3 flex-wrap p-3 rounded-xl bg-dark-surface-container border border-gold/25">
         <div class="flex items-center gap-2 flex-wrap">
-          <span class="text-xs font-bold text-gold">Mức cược mong muốn:</span>
+          <span class="text-xs font-bold text-gold">Số người:</span>
+          <div class="flex items-center gap-1" id="orLobbyPlayersChips">
+            <button type="button" data-lobby-max="2" class="or-lmax ${desiredMaxPlayers === 2 ? "active bg-gold text-on-gold font-bold" : "bg-dark-surface-container-high"} px-2.5 py-1 rounded-lg border border-gold/25 text-xs font-mono">2P</button>
+            <button type="button" data-lobby-max="3" class="or-lmax ${desiredMaxPlayers === 3 ? "active bg-gold text-on-gold font-bold" : "bg-dark-surface-container-high"} px-2.5 py-1 rounded-lg border border-gold/25 text-xs font-mono">3P</button>
+            <button type="button" data-lobby-max="4" class="or-lmax ${desiredMaxPlayers === 4 ? "active bg-gold text-on-gold font-bold" : "bg-dark-surface-container-high"} px-2.5 py-1 rounded-lg border border-gold/25 text-xs font-mono">4P</button>
+          </div>
+          <span class="text-xs font-bold text-gold ml-1">Cược:</span>
           <div class="flex items-center gap-1.5 flex-wrap" id="orLobbyBetChips">
             <button type="button" data-lobby-bet="0" class="or-lbet active px-2.5 py-1 rounded-lg bg-gold text-on-gold text-xs font-mono font-bold">Miễn phí</button>
             <button type="button" data-lobby-bet="500" class="or-lbet px-2.5 py-1 rounded-lg bg-dark-surface-container-high border border-gold/25 text-xs font-mono">500</button>
@@ -189,12 +198,16 @@ export function createOnlineRoom(opts) {
           <button id="ormCopyBtn" type="button" class="gold-btn px-4 py-2.5 rounded-xl text-xs">Sao chép link mời</button>
         </div>
         <div id="ormWaitBetBadge" class="text-xs font-mono text-dark-secondary">Mức cược phòng: 0 xu</div>
+        <div id="ormWaitPlayersList" class="text-xs text-dark-on-surface-variant font-mono"></div>
+        <button id="ormStartNowBtn" type="button" hidden class="felt-btn px-5 py-2.5 rounded-xl text-xs font-extrabold mx-auto">
+          Bắt đầu ngay với số người hiện tại
+        </button>
       </div>
 
       <!-- Setup Body (Bet + RPS) -->
       <div id="ormSetupBody" hidden class="space-y-4">
         <!-- Players header -->
-        <div class="grid grid-cols-2 gap-2.5">
+        <div id="ormPlayersGrid" class="grid grid-cols-2 gap-2.5">
           <div id="ormCardP1" class="p-2.5 rounded-xl bg-dark-surface-container border border-gold/30 text-center">
             <div class="text-[11px] text-dark-on-surface-variant">Người chơi 1</div>
             <div id="ormNameP1" class="font-display font-bold text-sm text-gold truncate">--</div>
@@ -311,6 +324,9 @@ export function createOnlineRoom(opts) {
   const ormWaitCode = modal.querySelector("#ormWaitCode");
   const ormCopyBtn = modal.querySelector("#ormCopyBtn");
   const ormWaitBetBadge = modal.querySelector("#ormWaitBetBadge");
+  const ormWaitPlayersList = modal.querySelector("#ormWaitPlayersList");
+  const ormStartNowBtn = modal.querySelector("#ormStartNowBtn");
+  const ormPlayersGrid = modal.querySelector("#ormPlayersGrid");
   const ormSetupBody = modal.querySelector("#ormSetupBody");
   const ormNameP1 = modal.querySelector("#ormNameP1");
   const ormNameP2 = modal.querySelector("#ormNameP2");
@@ -359,7 +375,7 @@ export function createOnlineRoom(opts) {
           <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-dark-surface-container border border-gold/30 text-xs">
             <div class="min-w-0">
               <div class="font-mono font-bold text-gold">#${r.code} • ${r.host}</div>
-              <div class="text-[11px] text-dark-secondary">Cược: ${formatCoins(r.bet || 0)}</div>
+              <div class="text-[11px] text-dark-secondary">Cược: ${formatCoins(r.bet || 0)} • ${r.playerCount || 1}/${r.maxPlayers || 2} người</div>
             </div>
             <button type="button" data-join-code="${r.code}" class="gold-btn px-3 py-1.5 rounded-lg text-xs shrink-0">
               Vào chơi
@@ -420,9 +436,10 @@ export function createOnlineRoom(opts) {
     ormCodePill.textContent = `#${room.code}`;
     ormRoundLabel.textContent = `Ván #${(room.roundNum || 0) + (room.phase === "playing" || room.phase === "finished" ? 0 : 1)}`;
 
-    const p1 = room.players?.[0] || "---";
-    const p2 = room.players?.[1] || "Đang chờ...";
-    playersLabelEl.textContent = `P1: ${p1}  vs  P2: ${p2}`;
+    const activeNames = (room.players || []).map((p, idx) => (p ? `P${idx + 1}: ${p}` : null)).filter(Boolean);
+    const activeCount = room.playerCount || activeNames.length || 1;
+    const maxP = room.maxPlayers || Math.max(2, (room.players || []).length);
+    playersLabelEl.textContent = activeNames.join("  •  ") || "Đang chờ...";
 
     if (room.rpsResult) {
       rpsCompactBadge.hidden = false;
@@ -440,9 +457,15 @@ export function createOnlineRoom(opts) {
       ormSetupBody.hidden = true;
       ormFinishedBody.hidden = true;
       ormWaitCode.textContent = room.code;
-      ormWaitBetBadge.textContent = `Mức cược phòng: ${formatCoins(room.bet || 0)}`;
+      ormWaitBetBadge.textContent = `Mức cược phòng: ${formatCoins(room.bet || 0)} • ${activeCount}/${maxP} người`;
+      if (ormWaitPlayersList) {
+        ormWaitPlayersList.textContent = activeNames.length ? `Trong phòng: ${activeNames.join(", ")}` : "";
+      }
+      if (ormStartNowBtn) {
+        ormStartNowBtn.hidden = !(seat === 1 && maxP > 2 && activeCount >= 2);
+      }
       statusTextEl.className = "text-xs sm:text-sm font-semibold text-gold animate-pulse";
-      statusTextEl.textContent = `Đang chờ đối thủ vào phòng ${room.code}...`;
+      statusTextEl.textContent = `Đang chờ thêm người chơi (${activeCount}/${maxP}) vào phòng ${room.code}...`;
       return;
     }
 
@@ -453,12 +476,22 @@ export function createOnlineRoom(opts) {
       statusTextEl.className = "text-xs sm:text-sm font-semibold text-gold";
       statusTextEl.textContent = `Ván #${(room.roundNum || 0) + 1} — Chốt cược & người đi trước (Bạn là P${seat})`;
 
-      ormNameP1.textContent = `${p1}${seat === 1 ? " (Bạn)" : ""}`;
-      ormNameP2.textContent = `${p2}${seat === 2 ? " (Bạn)" : ""}`;
-      ormReadyP1.textContent = room.ready?.[0] ? "✓ Đã chốt cược" : "⏳ Chưa chốt";
-      ormReadyP1.className = `text-[11px] font-mono mt-0.5 ${room.ready?.[0] ? "text-dark-secondary" : "text-dark-on-surface-variant"}`;
-      ormReadyP2.textContent = room.ready?.[1] ? "✓ Đã chốt cược" : "⏳ Chưa chốt";
-      ormReadyP2.className = `text-[11px] font-mono mt-0.5 ${room.ready?.[1] ? "text-dark-secondary" : "text-dark-on-surface-variant"}`;
+      if (ormPlayersGrid) {
+        ormPlayersGrid.className = activeCount === 3 ? "grid grid-cols-3 gap-2" : "grid grid-cols-2 gap-2.5";
+        const seatEntries = (room.players || [])
+          .map((name, idx) => ({ seatNo: idx + 1, name, ready: Boolean(room.ready?.[idx]) }))
+          .filter((e) => e.name);
+        ormPlayersGrid.innerHTML = seatEntries
+          .map(
+            (e) => `
+            <div class="p-2.5 rounded-xl bg-dark-surface-container border ${e.seatNo === seat ? "border-gold/70" : "border-gold/30"} text-center">
+              <div class="text-[11px] text-dark-on-surface-variant">Người chơi ${e.seatNo}</div>
+              <div class="font-display font-bold text-sm ${e.seatNo === 1 ? "text-gold" : "text-dark-secondary"} truncate">${e.name}${e.seatNo === seat ? " (Bạn)" : ""}</div>
+              <div class="text-[11px] font-mono mt-0.5 ${e.ready ? "text-dark-secondary" : "text-dark-on-surface-variant"}">${e.ready ? "✓ Đã chốt cược" : "⏳ Chưa chốt"}</div>
+            </div>`
+          )
+          .join("");
+      }
 
       const betVal = room.bet || 0;
       ormBetBadge.textContent = formatCoins(betVal);
@@ -472,9 +505,25 @@ export function createOnlineRoom(opts) {
       });
 
       const myReady = Boolean(room.ready?.[seat - 1]);
-      const oppReady = Boolean(room.ready?.[seat === 1 ? 1 : 0]);
-      ormAgreeBetBtn.hidden = !(oppReady && !myReady);
+      const anyOtherReady = (room.players || []).some((p, idx) => p && idx !== seat - 1 && room.ready?.[idx]);
+      ormAgreeBetBtn.hidden = !(anyOtherReady && !myReady);
       ormAgreeBetBtn.textContent = `✓ Đồng ý mức cược ${formatCoins(betVal)}`;
+
+      if (activeCount >= 3) {
+        ormRpsBox.hidden = true;
+        ormFirstBanner.hidden = false;
+        if (room.firstSeat) {
+          const firstName = room.players?.[room.firstSeat - 1] || `P${room.firstSeat}`;
+          ormFirstBanner.textContent = room.rpsResult || `P${room.firstSeat} (${firstName}) được quyền đi trước!`;
+        } else {
+          ormFirstBanner.textContent = `Phòng ${activeCount} người: khi tất cả Sẵn sàng sẽ tự bốc thăm người đi trước!`;
+        }
+        ormReadyBtn.disabled = myReady;
+        ormReadyBtn.textContent = myReady
+          ? "Đã sẵn sàng — đang chờ người chơi khác..."
+          : `Sẵn sàng vào ván (${formatCoins(betVal)})`;
+        return;
+      }
 
       if (!room.firstSeat) {
         ormRpsBox.hidden = false;
@@ -541,7 +590,7 @@ export function createOnlineRoom(opts) {
       } else if (wSeat === seat) {
         ormFinishEmoji.textContent = "🏆";
         ormFinishTitle.textContent = "Bạn đã thắng!";
-        ormFinishSub.textContent = `${bet > 0 ? `Nhận thưởng +${formatCoins(bet * 2)}! ` : ""}Ván sau P${lSeat} (người thua) sẽ đi trước.`;
+        ormFinishSub.textContent = `${bet > 0 ? `Nhận thưởng +${formatCoins(bet * activeCount)}! ` : ""}Ván sau P${lSeat} (người thua / lượt kế) sẽ đi trước.`;
       } else {
         const wName = room.players?.[wSeat - 1] || `P${wSeat}`;
         ormFinishEmoji.textContent = "💀";
@@ -722,8 +771,27 @@ export function createOnlineRoom(opts) {
     renderPanel();
   });
 
-  matchmakeBtn.addEventListener("click", () => enterRoomFlow("/api/rooms/matchmake", { gameId, bet: desiredBet }));
-  createBtn.addEventListener("click", () => enterRoomFlow("/api/rooms/create", { gameId, bet: desiredBet }));
+  // Lobby max-players selector (2P / 3P / 4P)
+  panel.querySelectorAll(".or-lmax").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      desiredMaxPlayers = Number(btn.dataset.lobbyMax) || 2;
+      panel.querySelectorAll(".or-lmax").forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle("active", on);
+        b.classList.toggle("bg-gold", on);
+        b.classList.toggle("text-on-gold", on);
+        b.classList.toggle("font-bold", on);
+        b.classList.toggle("bg-dark-surface-container-high", !on);
+      });
+    });
+  });
+
+  if (ormStartNowBtn) {
+    ormStartNowBtn.addEventListener("click", () => postRoomAction("/start"));
+  }
+
+  matchmakeBtn.addEventListener("click", () => enterRoomFlow("/api/rooms/matchmake", { gameId, bet: desiredBet, maxPlayers: desiredMaxPlayers }));
+  createBtn.addEventListener("click", () => enterRoomFlow("/api/rooms/create", { gameId, bet: desiredBet, maxPlayers: desiredMaxPlayers }));
   joinForm.addEventListener("submit", (e) => {
     e.preventDefault();
     const code = codeInput.value.trim().toUpperCase();

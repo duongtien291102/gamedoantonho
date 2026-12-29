@@ -194,7 +194,16 @@ body {
 @media (max-width: 640px) {
   .gold-btn,
   .felt-btn,
-  .mode-pill {
-    min-height: 42px;
+  .mode-pill,
+  .count-pill,
+  .diff-btn,
+  #rulesBtn,
+  #resetBtn,
+  #shellLogoutBtn {
+    min-height: 40px;
+  }
+
+  .count-pill {
+    min-width: 40px;
   }
 }

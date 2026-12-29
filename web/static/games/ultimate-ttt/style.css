@@ -146,3 +146,18 @@
   color: #fef08a;
   box-shadow: 0 0 12px rgba(234, 179, 8, 0.2);
 }
+
+@media (max-width: 640px) {
+  .mini-cell {
+    min-width: 30px;
+    min-height: 30px;
+  }
+  .mini-board {
+    padding: 3px;
+    gap: 2px;
+  }
+  .macro-board {
+    gap: 4px;
+    padding: 4px;
+  }
+}

@@ -35,3 +35,15 @@
   border-color: rgba(250, 204, 21, 0.95);
   box-shadow: 0 0 22px rgba(250, 204, 21, 0.35);
 }
+
+@media (max-width: 640px) {
+  .count-pill {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  button[data-card],
+  button[data-role],
+  button[data-action] {
+    min-height: 40px;
+  }
+}

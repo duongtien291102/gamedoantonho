@@ -58,3 +58,11 @@
   border-color: #facc15;
   background: rgba(234, 179, 8, 0.14);
 }
+
+@media (max-width: 640px) {
+  .bid-btn {
+    min-height: 40px;
+    min-width: 48px;
+    font-size: 13px;
+  }
+}

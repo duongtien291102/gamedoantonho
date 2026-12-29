@@ -188,3 +188,9 @@
     min-width: 680px;
   }
 }
+
+@media (max-width: 640px) {
+  .sicbo-cell {
+    min-height: 40px;
+  }
+}

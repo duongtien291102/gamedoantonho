@@ -25,3 +25,11 @@
   background: rgba(10, 6, 4, 0.78);
   backdrop-filter: blur(6px);
 }
+
+@media (max-width: 640px) {
+  .count-pill,
+  .target-pill {
+    min-height: 40px;
+    min-width: 40px;
+  }
+}

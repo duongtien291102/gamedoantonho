@@ -72,6 +72,7 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/rooms/{code}", h.guard.RequireAuth(h.handleGet))
 	mux.HandleFunc("GET /api/rooms/{code}/stream", h.guard.RequireAuth(h.handleStream))
 	mux.HandleFunc("POST /api/rooms/{code}/bet", h.guard.RequireAuth(h.handleSetBet))
+	mux.HandleFunc("POST /api/rooms/{code}/start", h.guard.RequireAuth(h.handleStartSetup))
 	mux.HandleFunc("POST /api/rooms/{code}/rps", h.guard.RequireAuth(h.handleRPS))
 	mux.HandleFunc("POST /api/rooms/{code}/ready", h.guard.RequireAuth(h.handleReady))
 	mux.HandleFunc("POST /api/rooms/{code}/finish", h.guard.RequireAuth(h.handleFinish))
@@ -88,8 +89,9 @@ func (h *Handler) handleListOpen(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) handleMatchmake(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		GameID string `json:"gameId"`
-		Bet    *int64 `json:"bet,omitempty"`
+		GameID     string `json:"gameId"`
+		Bet        *int64 `json:"bet,omitempty"`
+		MaxPlayers int    `json:"maxPlayers,omitempty"`
 	}
 	if err := httpx.DecodeJSON(r, &req); err != nil {
 		httpx.Error(w, http.StatusBadRequest, "dữ liệu không hợp lệ")
@@ -102,9 +104,9 @@ func (h *Handler) handleMatchmake(w http.ResponseWriter, r *http.Request) {
 		err  error
 	)
 	if req.Bet != nil {
-		room, seat, err = h.store.Matchmake(req.GameID, username, *req.Bet)
+		room, seat, err = h.store.MatchmakeWithOptions(req.GameID, username, *req.Bet, true, req.MaxPlayers)
 	} else {
-		room, seat, err = h.store.Matchmake(req.GameID, username)
+		room, seat, err = h.store.MatchmakeWithOptions(req.GameID, username, 0, false, req.MaxPlayers)
 	}
 	if err != nil {
 		httpx.Error(w, http.StatusBadRequest, err.Error())
@@ -116,16 +118,17 @@ func (h *Handler) handleMatchmake(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) handleCreate(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		GameID string `json:"gameId"`
-		Code   string `json:"code"`
-		Bet    int64  `json:"bet"`
+		GameID     string `json:"gameId"`
+		Code       string `json:"code"`
+		Bet        int64  `json:"bet"`
+		MaxPlayers int    `json:"maxPlayers,omitempty"`
 	}
 	if err := httpx.DecodeJSON(r, &req); err != nil {
 		httpx.Error(w, http.StatusBadRequest, "dữ liệu không hợp lệ")
 		return
 	}
 	username := auth.UsernameFromContext(r.Context())
-	room, seat, err := h.store.Create(req.GameID, username, req.Code, req.Bet)
+	room, seat, err := h.store.CreateWithOptions(req.GameID, username, req.Code, req.Bet, req.MaxPlayers)
 	if err != nil {
 		httpx.Error(w, http.StatusBadRequest, err.Error())
 		return
@@ -254,6 +257,24 @@ func (h *Handler) handleSetBet(w http.ResponseWriter, r *http.Request) {
 	room, seat, err := h.store.SetBet(code, username, req.Bet)
 	if err != nil {
 		httpx.Error(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	h.notifyRoom(room.Code)
+	httpx.JSON(w, http.StatusOK, map[string]any{"room": room, "seat": seat})
+}
+
+func (h *Handler) handleStartSetup(w http.ResponseWriter, r *http.Request) {
+	code := r.PathValue("code")
+	username := auth.UsernameFromContext(r.Context())
+	room, seat, err := h.store.StartSetup(code, username)
+	if err != nil {
+		status := http.StatusBadRequest
+		if errors.Is(err, ErrRoomNotFound) {
+			status = http.StatusNotFound
+		} else if errors.Is(err, ErrNotInRoom) || errors.Is(err, ErrNotHost) {
+			status = http.StatusForbidden
+		}
+		httpx.Error(w, status, err.Error())
 		return
 	}
 	h.notifyRoom(room.Code)

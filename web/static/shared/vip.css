@@ -184,3 +184,17 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #eab308;
 }
+
+/* Mobile-first safety & comfortable touch targets */
+html,
+body {
+  overflow-x: clip;
+}
+
+@media (max-width: 640px) {
+  .gold-btn,
+  .felt-btn,
+  .mode-pill {
+    min-height: 42px;
+  }
+}

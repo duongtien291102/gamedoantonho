@@ -11,6 +11,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
   <link rel="stylesheet" href="/shared/vip.css" />
   <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"
+      }
+    }
+  </script>
 </head>
 <body class="bg-dark-surface text-dark-on-surface min-h-screen flex flex-col">
   <div id="vipShell"></div>
@@ -80,7 +87,11 @@
       <!-- Left 8 cols: Player Board (+ Bot Board) -->
       <section class="xl:col-span-8 flex flex-col gap-4">
         <!-- Dice Control Felt Panel -->
-        <div class="felt-panel rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div class="felt-panel rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+          <!-- Three.js 3D Dice Tray -->
+          <div id="qwintoDice3dHost" class="w-full h-[145px] sm:h-[165px] rounded-xl overflow-hidden border border-gold/45 bg-[#0b3b2e] shadow-inner"></div>
+
+          <div class="w-full flex flex-col md:flex-row items-center justify-between gap-4">
           <div class="flex items-center gap-3 sm:gap-4" id="diceTray">
             <!-- Rendered by game.js -->
           </div>
@@ -102,6 +113,7 @@
               <span class="material-symbols-outlined text-[17px]">skip_next</span>
               Bỏ qua (miễn phạt)
             </button>
+          </div>
           </div>
         </div>
 

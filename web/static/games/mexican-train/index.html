@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
   <link rel="stylesheet" href="/shared/vip.css" />
   <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
 </head>
 <body class="bg-dark-surface text-dark-on-surface min-h-screen flex flex-col">
   <!-- Header -->
@@ -235,5 +236,10 @@
   </div>
 
   <script type="module" src="./game.js"></script>
+  <div id="hvShowcase3d" class="fixed left-4 bottom-4 z-40 w-[92px] h-[92px] rounded-2xl border border-gold/45 bg-[#07271e]/85 backdrop-blur shadow-2xl hidden lg:block pointer-events-none" aria-hidden="true"></div>
+  <script type="module">
+    import { mountTabletop3DShowcase } from "/shared/tabletop-3d.js";
+    mountTabletop3DShowcase(document.getElementById("hvShowcase3d"), { mode: "domino", a: 6, b: 6 });
+  </script>
 </body>
 </html>

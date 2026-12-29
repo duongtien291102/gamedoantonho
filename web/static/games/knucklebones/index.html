@@ -11,6 +11,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
   <link rel="stylesheet" href="/shared/vip.css" />
   <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"
+      }
+    }
+  </script>
 </head>
 <body class="bg-dark-surface text-dark-on-surface min-h-screen flex flex-col">
   <div id="vipShell"></div>
@@ -33,13 +40,23 @@
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
-        <div class="flex items-center gap-1.5 bg-dark-surface-dim/80 p-1 rounded-xl border border-gold/25">
+        <div class="flex items-center gap-1.5 bg-dark-surface-dim/80 p-1 rounded-xl border border-gold/25 flex-wrap">
           <button id="modePvpBtn" type="button" class="mode-pill px-3 py-1.5 rounded-lg text-xs font-bold transition">
             2 Người cùng máy (Pass &amp; Play)
           </button>
           <button id="modeBotBtn" type="button" class="mode-pill active px-3 py-1.5 rounded-lg text-xs font-bold transition">
             Đấu với Bot
           </button>
+          <button id="modeOnlineBtn" type="button" class="mode-pill px-3 py-1.5 rounded-lg text-xs font-bold transition">
+            2 Người Online
+          </button>
+        </div>
+
+        <div id="aiLevelWrap" class="flex items-center gap-1 bg-dark-surface-dim/80 p-1 rounded-xl border border-gold/25">
+          <span class="text-[11px] font-bold text-dark-on-surface-variant px-1.5">AI:</span>
+          <button type="button" data-ai="easy" class="mode-pill px-2.5 py-1 rounded-lg text-xs font-bold transition">Dễ</button>
+          <button type="button" data-ai="medium" class="mode-pill active px-2.5 py-1 rounded-lg text-xs font-bold transition">Vừa</button>
+          <button type="button" data-ai="hard" class="mode-pill px-2.5 py-1 rounded-lg text-xs font-bold transition">Khó</button>
         </div>
 
         <button id="rulesBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-dark-surface-container border border-gold/30 hover:border-gold text-dark-on-surface inline-flex items-center gap-1.5 transition">
@@ -53,6 +70,8 @@
         </button>
       </div>
     </section>
+
+    <div id="onlineRoomMount"></div>
 
     <!-- Turn & Rolled Die Banner -->
     <section class="vip-card px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-gold/45">
@@ -70,8 +89,9 @@
 
       <div class="flex items-center gap-3 self-start sm:self-auto shrink-0">
         <div class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-dark-surface-container border border-gold/35">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-dark-on-surface-variant">Xí ngầu lượt này</span>
-          <div id="currentDieWrap" class="kb-current-die grid place-items-center w-[48px] h-[48px]"></div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-dark-on-surface-variant hidden md:inline">Xí ngầu 3D</span>
+          <div id="kbDice3dHost" class="w-[150px] h-[96px] rounded-lg overflow-hidden border border-gold/40 bg-[#0b3b2e]"></div>
+          <div id="currentDieWrap" class="kb-current-die grid place-items-center w-[44px] h-[44px]"></div>
         </div>
         <button id="rollDieBtn" type="button" class="felt-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap">
           <span class="material-symbols-outlined text-[18px]">casino</span>

@@ -1,5 +1,7 @@
-import { dieSvg, playDiceRollSound, rollDice } from "/shared/dice-ui.js";
+import { dieSvg, rollDice } from "/shared/dice-ui.js";
 import { mountVipShell } from "/shared/shell.js";
+import { createDiceTray3D } from "/shared/dice-3d.js";
+import { haptic, launchConfetti, playSfx, showFxToast } from "/shared/game-fx.js";
 
 const MULTIPLIERS = {
   2: 100,
@@ -67,6 +69,16 @@ const els = {
   closeEndBtn: document.getElementById("closeEndBtn"),
   playAgainModalBtn: document.getElementById("playAgainModalBtn"),
 };
+
+const sdDice3dHostEl = document.getElementById("sdDice3dHost");
+let sdTray3d = null;
+try {
+  sdTray3d = createDiceTray3D(sdDice3dHostEl, { count: 5, values: [1, 2, 3, 4, 5] });
+  if (!sdTray3d && sdDice3dHostEl) sdDice3dHostEl.hidden = true;
+} catch (_) {
+  sdTray3d = null;
+  if (sdDice3dHostEl) sdDice3dHostEl.hidden = true;
+}
 
 function fmt(n) {
   return Number(n || 0).toLocaleString("vi-VN");
@@ -226,17 +238,20 @@ function resetGame() {
   state.rolledDice = [];
   state.assignments = [];
   state.phase = "ready";
+  sdTray3d?.setHeld([false, false, false, false, false]);
   els.gameOverModal.hidden = true;
   render();
 }
 
 function performRoll() {
   if (state.phase !== "ready") return;
-  playDiceRollSound();
   state.rolledDice = rollDice(5);
   state.assignments = [null, null, null, null, null];
   state.phase = "assigning";
   state.turn += 1;
+  sdTray3d?.rollTo(state.rolledDice, { held: [false, false, false, false, false] });
+  playSfx("roll");
+  haptic(18);
   els.rolledDiceRow.classList.add("rolling");
   render();
   setTimeout(() => {
@@ -249,6 +264,9 @@ function handleDieClick(index) {
   const current = state.assignments[index];
   if (current !== null) {
     state.assignments[index] = null;
+    sdTray3d?.setHeld(state.assignments.map((r) => r !== null));
+    playSfx("click");
+    haptic(10);
     render();
     return;
   }
@@ -261,12 +279,16 @@ function handleDieClick(index) {
   } else if (info.dIdxs.length < 1) {
     state.assignments[index] = "D";
   }
+  sdTray3d?.setHeld(state.assignments.map((r) => r !== null));
+  playSfx("click");
+  haptic(10);
   render();
 }
 
 function clearAssignments() {
   if (state.phase !== "assigning") return;
   state.assignments = [null, null, null, null, null];
+  sdTray3d?.setHeld([false, false, false, false, false]);
   render();
 }
 
@@ -279,6 +301,8 @@ function applySuggestion(s) {
   next[s.bPair[1]] = "B";
   next[s.dIdx] = "D";
   state.assignments = next;
+  sdTray3d?.setHeld(state.assignments.map((r) => r !== null));
+  playSfx("click");
   render();
 }
 
@@ -287,9 +311,20 @@ function confirmMove() {
   const info = getAssignmentInfo();
   if (!info.valid) return;
 
+  const beforeTotal = getGrandTotal();
+
   // Apply Pair A and Pair B marks (capped at 10)
   state.marks[info.sumA] = Math.min(MAX_MARKS, (state.marks[info.sumA] || 0) + 1);
   state.marks[info.sumB] = Math.min(MAX_MARKS, (state.marks[info.sumB] || 0) + 1);
+
+  const delta = getGrandTotal() - beforeTotal;
+  if (delta > 0) {
+    playSfx("score");
+    showFxToast(`+${fmt(delta)} điểm!`, "emerald");
+  } else {
+    playSfx("place");
+  }
+  sdTray3d?.setHeld([false, false, false, false, false]);
 
   // Apply Discard rule
   let endedByValue = null;
@@ -328,6 +363,8 @@ function getRankLabel(score) {
 function finishGame(endedByValue) {
   state.phase = "gameover";
   const total = getGrandTotal();
+  playSfx("win");
+  launchConfetti({ count: 90 });
   els.endEmoji.textContent = total >= 400 ? "🏆" : total >= 0 ? "🎯" : "🧩";
   els.endReason.textContent = `Mặt xí ngầu ${endedByValue} đã chạm mốc 8/8 dấu bỏ sau ${state.turn} lượt chơi.`;
   els.endScore.textContent = fmtSigned(total);

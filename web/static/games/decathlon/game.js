@@ -1,5 +1,7 @@
 import { mountVipShell } from "/shared/shell.js";
-import { dieSvg, rollDice, playDiceRollSound } from "/shared/dice-ui.js";
+import { dieSvg, rollDice } from "/shared/dice-ui.js";
+import { createDiceTray3D } from "/shared/dice-3d.js";
+import { haptic, launchConfetti, playSfx, showFxToast } from "/shared/game-fx.js";
 
 const EVENTS = [
   {
@@ -108,6 +110,16 @@ const scoreboardBodyEl = document.getElementById("scoreboardBody");
 const playerTotalCellEl = document.getElementById("playerTotalCell");
 const botTotalCellEl = document.getElementById("botTotalCell");
 const eventLogEl = document.getElementById("eventLog");
+
+const decDice3dHostEl = document.getElementById("decDice3dHost");
+let decTray3d = null;
+try {
+  decTray3d = createDiceTray3D(decDice3dHostEl, { count: 8, values: [1, 2, 3, 4, 5, 6, 1, 2] });
+  if (!decTray3d && decDice3dHostEl) decDice3dHostEl.hidden = true;
+} catch (_) {
+  decTray3d = null;
+  if (decDice3dHostEl) decDice3dHostEl.hidden = true;
+}
 
 let mode = "solo"; // "solo" | "bot"
 let currentEventIdx = 0;
@@ -287,11 +299,21 @@ function finalizeCurrentEvent(score, detail = "") {
   }
 
   addLog(logLine);
+  decTray3d?.setHeld([]);
 
   if (currentEventIdx >= EVENTS.length - 1) {
     finished = true;
+    playSfx("win");
+    launchConfetti({ count: 90 });
     renderAll();
     return;
+  }
+
+  if (score >= 15) {
+    playSfx("score");
+    showFxToast(`${ev.name}: +${score} điểm!`, "emerald");
+  } else {
+    playSfx("place");
   }
 
   currentEventIdx++;
@@ -299,10 +321,15 @@ function finalizeCurrentEvent(score, detail = "") {
   renderAll();
 }
 
-function triggerRollEffect(fn) {
-  playDiceRollSound();
+function triggerRollEffect(fn, getTrayRoll) {
   rollingAnim = true;
   fn();
+  const rollInfo = typeof getTrayRoll === "function" ? getTrayRoll() : null;
+  if (rollInfo && Array.isArray(rollInfo.values)) {
+    decTray3d?.rollTo(rollInfo.values, { held: rollInfo.held || [] });
+  }
+  playSfx("roll");
+  haptic(18);
   renderAll();
   setTimeout(() => {
     rollingAnim = false;
@@ -473,7 +500,7 @@ function renderArena() {
           s.phase = "rolled";
           const sc = sumWithSixPenalty(s.sets[s.activeSet]);
           s.message = `Bộ ${s.activeSet + 1} đạt ${sc} điểm${s.sets[s.activeSet].includes(6) ? " (có mặt 6 bị trừ −6!)" : ""}.`;
-        });
+        }, () => ({ values: s.sets[s.activeSet] }));
       };
     } else {
       const sixCount = curDice.filter((v) => v === 6).length;
@@ -506,7 +533,7 @@ function renderArena() {
           s.rerollsLeft--;
           s.sets[s.activeSet] = rollDice(dicePerSet);
           s.message = `Gieo lại Bộ ${s.activeSet + 1}: ${sumWithSixPenalty(s.sets[s.activeSet])} điểm (còn ${s.rerollsLeft} lượt gieo lại).`;
-        });
+        }, () => ({ values: s.sets[s.activeSet] }));
       };
       document.getElementById("actKeep").onclick = () => {
         if (isLast) {
@@ -547,7 +574,7 @@ function renderArena() {
           s.dice = rollDice(5);
           s.selected = new Set();
           s.message = "Bấm chọn giữ ít nhất 1 xí ngầu sao cho tổng ≤ 8.";
-        });
+        }, () => ({ values: s.dice }));
       };
     } else {
       const over = selSum > 8;
@@ -571,6 +598,9 @@ function renderArena() {
           const i = Number(btn.dataset.dieIdx);
           if (s.selected.has(i)) s.selected.delete(i);
           else s.selected.add(i);
+          decTray3d?.setHeld(s.dice.map((_, idx) => s.selected.has(idx)));
+          playSfx("click");
+          haptic(10);
           renderAll();
         };
       });
@@ -678,7 +708,7 @@ function renderArena() {
           } else {
             s.message = `Ra mặt ${val}! Tổng tạm tính: ${sumAll(s.rolled)}. Gieo tiếp hoặc dừng chốt?`;
           }
-        });
+        }, () => ({ values: s.rolled, held: s.rolled.map((_, idx) => idx < s.rolled.length - 1) }));
       };
       document.getElementById("actBank").onclick = () => endAttempt(curSum);
     }
@@ -727,7 +757,7 @@ function renderArena() {
             : s.fouled
             ? `Có mặt 1 — Phạm quy lần thử này! Còn ${s.attemptsLeft} lần thử.`
             : `Tổng ${sumAll(s.dice)} < ${s.target}. Còn ${s.attemptsLeft} lần thử.`;
-        });
+        }, () => ({ values: s.dice }));
       };
     } else {
       const curSum = sumAll(s.dice);
@@ -764,7 +794,7 @@ function renderArena() {
               : s.fouled
               ? `Có mặt 1 — Phạm quy! Còn ${s.attemptsLeft} lần thử.`
               : `Tổng ${sumAll(s.dice)} < ${s.target}. Còn ${s.attemptsLeft} lần thử.`;
-          });
+          }, () => ({ values: s.dice }));
         };
       } else {
         actionBarEl.innerHTML = `<button id="actFailDone" class="gold-btn px-6 py-2.5 rounded-xl text-sm">➡️ Chốt 0 điểm & Sang môn tiếp</button>`;
@@ -792,7 +822,7 @@ function renderArena() {
         triggerRollEffect(() => {
           s.dice = rollDice(count);
           s.message = `Kết quả: ${scoreFn(s.dice)} điểm. Bạn còn ${s.rerollsLeft} lần gieo lại.`;
-        });
+        }, () => ({ values: s.dice }));
       };
     } else {
       diceArenaEl.innerHTML = `<div class="flex items-center justify-center gap-2.5 flex-wrap">
@@ -823,7 +853,7 @@ function renderArena() {
           s.rerollsLeft--;
           s.dice = rollDice(count);
           s.message = `Gieo lại đạt ${scoreFn(s.dice)} điểm (còn ${s.rerollsLeft} lần gieo lại).`;
-        });
+        }, () => ({ values: s.dice }));
       };
       document.getElementById("actKeep").onclick = () => finalizeCurrentEvent(curScore);
     }
@@ -857,7 +887,7 @@ function renderArena() {
           s.dice = rollDice(count);
           const sc = scoreFn(s.dice);
           s.message = `Lượt ${s.activeAttempt + 1} ghi được ${sc} điểm từ các mặt ${isEven ? "chẵn" : "lẻ"}.`;
-        });
+        }, () => ({ values: s.dice }));
       };
     } else {
       const sc = scoreFn(s.dice);
@@ -912,6 +942,8 @@ function resetGame(newMode = mode) {
   logs = [];
   finished = false;
   evState = createEventState(0);
+  decTray3d?.setHeld([]);
+  decTray3d?.setValues([1, 2, 3, 4, 5, 6, 1, 2]);
   renderAll();
 }
 

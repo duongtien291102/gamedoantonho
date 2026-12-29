@@ -165,6 +165,7 @@
       </div>
       <div id="lobbyFilters" class="flex flex-wrap items-center gap-2 text-xs font-bold">
         <button type="button" data-filter="all" class="px-3 py-1.5 rounded-full border border-gold bg-gold text-on-gold transition">Tất cả</button>
+        <button type="button" data-filter="flagship" class="px-3 py-1.5 rounded-full border border-dark-outline-variant bg-dark-surface-container hover:border-gold/50 transition">🔥 Nổi bật</button>
         <button type="button" data-filter="paper" class="px-3 py-1.5 rounded-full border border-dark-outline-variant bg-dark-surface-container hover:border-gold/50 transition">Giấy &amp; Bút</button>
         <button type="button" data-filter="domino" class="px-3 py-1.5 rounded-full border border-dark-outline-variant bg-dark-surface-container hover:border-gold/50 transition">Domino</button>
         <button type="button" data-filter="card" class="px-3 py-1.5 rounded-full border border-dark-outline-variant bg-dark-surface-container hover:border-gold/50 transition">Bài Tây</button>
@@ -173,6 +174,20 @@
           Có phòng chờ <span id="totalWaitingBadge" class="px-1.5 rounded-full bg-dark-secondary text-black text-[10px] font-mono hidden">0</span>
         </button>
       </div>
+    </section>
+
+    <!-- Flagship Top 8 Games -->
+    <section id="flagshipSection" class="space-y-4">
+      <div class="flex items-center justify-between gap-3 flex-wrap">
+        <div>
+          <span class="inline-block px-3 py-0.5 rounded-full text-[11px] font-bold bg-gold-container text-gold border border-gold/60 mb-1">
+            🔥 ĐƯỢC CHỌN NHIỀU NHẤT • 3D &amp; HIỆU ỨNG VIP
+          </span>
+          <h2 class="font-display font-extrabold text-xl sm:text-2xl text-gold">8 Game Nổi Bật</h2>
+        </div>
+        <span class="text-xs text-dark-on-surface-variant">Bắt đầu ngay với 8 tựa game hấp dẫn nhất</span>
+      </div>
+      <div id="flagshipGamesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
     </section>
 
     <!-- Recently Played -->
@@ -337,6 +352,18 @@
       "ninety-nine",
     ]);
 
+    const FLAGSHIP_IDS = [
+      "knucklebones",
+      "yahtzee",
+      "liars-dice",
+      "ultimate-ttt",
+      "farkle",
+      "coup",
+      "skull",
+      "mexican-train",
+    ];
+    const FLAGSHIP_SET = new Set(FLAGSHIP_IDS);
+
     const DICE_IDS = new Set([
       "knucklebones",
       "yahtzee",
@@ -415,6 +442,8 @@
     }
 
     function applyLobbyRender() {
+      const flagshipSection = document.getElementById("flagshipSection");
+      const flagshipGrid = document.getElementById("flagshipGamesGrid");
       const paperSection = document.getElementById("paperSection");
       const dominoSection = document.getElementById("dominoSection");
       const cardSection = document.getElementById("cardSection");
@@ -433,16 +462,19 @@
         return normalizeText(g.name).includes(q) || normalizeText(g.description).includes(q) || normalizeText(g.id).includes(q);
       };
 
+      const flagshipGames = FLAGSHIP_IDS.map((id) => allGames.find((g) => g.id === id)).filter((g) => g && matches(g));
       const paperGames = allGames.filter((g) => g.id !== "doantonho" && g.id !== "wheel" && !DOMINO_IDS.has(g.id) && !CARD_IDS.has(g.id) && !DICE_IDS.has(g.id) && matches(g));
       const dominoGames = allGames.filter((g) => DOMINO_IDS.has(g.id) && matches(g));
       const cardGames = allGames.filter((g) => CARD_IDS.has(g.id) && matches(g));
       const diceGames = allGames.filter((g) => DICE_IDS.has(g.id) && matches(g));
 
-      paperSection.hidden = activeFilter === "domino" || activeFilter === "card" || activeFilter === "dice" || (activeFilter === "waiting" && !paperGames.length);
-      dominoSection.hidden = activeFilter === "paper" || activeFilter === "card" || activeFilter === "dice" || (activeFilter === "waiting" && !dominoGames.length);
-      cardSection.hidden = activeFilter === "paper" || activeFilter === "domino" || activeFilter === "dice" || (activeFilter === "waiting" && !cardGames.length);
-      diceSection.hidden = activeFilter === "paper" || activeFilter === "domino" || activeFilter === "card" || (activeFilter === "waiting" && !diceGames.length);
+      flagshipSection.hidden = (activeFilter !== "all" && activeFilter !== "flagship") || !flagshipGames.length;
+      paperSection.hidden = activeFilter === "flagship" || activeFilter === "domino" || activeFilter === "card" || activeFilter === "dice" || (activeFilter === "waiting" && !paperGames.length);
+      dominoSection.hidden = activeFilter === "flagship" || activeFilter === "paper" || activeFilter === "card" || activeFilter === "dice" || (activeFilter === "waiting" && !dominoGames.length);
+      cardSection.hidden = activeFilter === "flagship" || activeFilter === "paper" || activeFilter === "domino" || activeFilter === "dice" || (activeFilter === "waiting" && !cardGames.length);
+      diceSection.hidden = activeFilter === "flagship" || activeFilter === "paper" || activeFilter === "domino" || activeFilter === "card" || (activeFilter === "waiting" && !diceGames.length);
 
+      flagshipGrid.innerHTML = renderGameCards(flagshipGames, "NỔI BẬT");
       paperGrid.innerHTML = renderGameCards(paperGames, "2P / BOT");
       dominoGrid.innerHTML = renderGameCards(dominoGames, "DOMINO");
       cardGrid.innerHTML = renderGameCards(cardGames, "BÀI TÂY");

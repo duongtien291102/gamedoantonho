@@ -11,6 +11,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
   <link rel="stylesheet" href="/shared/vip.css" />
   <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"
+      }
+    }
+  </script>
 </head>
 <body class="bg-dark-surface text-dark-on-surface min-h-screen flex flex-col">
   <div id="vipShell"></div>
@@ -82,6 +89,9 @@
         <div class="felt-panel rounded-2xl p-4 sm:p-6 flex flex-col gap-4 shadow-2xl min-h-[290px]">
           <!-- Optional controls (height picker, set/attempt tabs) -->
           <div id="eventMetaBar" class="flex items-center justify-between gap-3 flex-wrap"></div>
+
+          <!-- Three.js 3D Dice Tray -->
+          <div id="decDice3dHost" class="w-full h-[150px] sm:h-[170px] rounded-xl overflow-hidden border border-gold/45 bg-[#0b3b2e] shadow-inner"></div>
 
           <!-- Dice Display Area -->
           <div id="diceArena" class="flex-1 flex flex-col items-center justify-center gap-4 py-2"></div>

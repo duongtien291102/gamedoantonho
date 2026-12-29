@@ -1,5 +1,7 @@
 import { mountVipShell } from "/shared/shell.js";
 import { dieSvg, rollDice, playDiceRollSound } from "/shared/dice-ui.js";
+import { createDiceTray3D } from "/shared/dice-3d.js";
+import { haptic, launchConfetti, playSfx, showFxToast } from "/shared/game-fx.js";
 
 const GRID = 6;
 const TOTAL_TURNS = 30; // 36 - 5 mountains - 1 mine = 30 buildable cells
@@ -56,6 +58,20 @@ const el = {
 };
 
 let state = null;
+
+const railsDice3dHostEl = document.getElementById("railsDice3dHost");
+let railsTray3d = null;
+try {
+  railsTray3d = createDiceTray3D(railsDice3dHostEl, {
+    count: 2,
+    colors: ["white", "orange"],
+    values: [1, 1],
+  });
+  if (!railsTray3d && railsDice3dHostEl) railsDice3dHostEl.hidden = true;
+} catch (_) {
+  railsTray3d = null;
+  if (railsDice3dHostEl) railsDice3dHostEl.hidden = true;
+}
 
 function randInt(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -502,7 +518,9 @@ function handleRoll() {
   state.rotation = 0;
   state.phase = "place";
   state.rollingAnim = true;
-  playDiceRollSound();
+  railsTray3d?.rollTo([w, o]);
+  playSfx("roll");
+  haptic(18);
   render();
   setTimeout(() => {
     state.rollingAnim = false;
@@ -513,6 +531,7 @@ function handleRoll() {
 function handleRotate() {
   if (state.phase !== "place") return;
   state.rotation = (state.rotation + 1) % 4;
+  playSfx("click");
   renderDicePanel();
   renderBoard();
 }
@@ -525,6 +544,8 @@ function handleCellClick(r, c) {
   state.board[r][c] = { kind: "tile", type: state.orangeDie, rot: state.rotation };
   state.lastPlaced = { r, c };
   state.placedCount += 1;
+  playSfx("place");
+  haptic(12);
 
   if (state.mode === "bot") {
     botPlaceTile(state.whiteDie, state.orangeDie);
@@ -532,6 +553,9 @@ function handleCellClick(r, c) {
 
   if (state.placedCount >= TOTAL_TURNS) {
     state.phase = "gameover";
+    playSfx("win");
+    launchConfetti({ count: 90 });
+    showFxToast("Hoàn thành 30 lượt xây đường sắt!", "gold");
   } else {
     state.turn += 1;
     state.phase = "need-roll";
@@ -799,6 +823,7 @@ function render() {
 
 function resetGame(mode = state.mode) {
   state = createInitialState(mode);
+  railsTray3d?.setValues([1, 1]);
   render();
 }
 

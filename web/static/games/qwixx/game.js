@@ -1,7 +1,11 @@
 import { mountVipShell } from "/shared/shell.js";
 import { dieSvg, rollDice, playDiceRollSound } from "/shared/dice-ui.js";
+import { createDiceTray3D } from "/shared/dice-3d.js";
+import { haptic, launchConfetti, playSfx, recordGameResult, showFxToast } from "/shared/game-fx.js";
+import { createOnlineRoom } from "/shared/online-room.js";
 
 const COLORS = ["red", "yellow", "green", "blue"];
+const AI_DIFF_LABELS = { easy: "Dễ", medium: "Vừa", hard: "Khó" };
 const COLOR_META = {
   red: { label: "Đỏ", nums: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], lockNum: 12, dot: "bg-red-500" },
   yellow: { label: "Vàng", nums: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], lockNum: 12, dot: "bg-amber-400" },
@@ -12,6 +16,9 @@ const COLOR_META = {
 // DOM
 const modeBotBtn = document.getElementById("modeBotBtn");
 const modePvpBtn = document.getElementById("modePvpBtn");
+const modeOnlineBtn = document.getElementById("modeOnlineBtn");
+const aiDiffWrap = document.getElementById("aiDiffWrap");
+const onlineRoomMount = document.getElementById("onlineRoomMount");
 const rulesBtn = document.getElementById("rulesBtn");
 const resetBtn = document.getElementById("resetBtn");
 const finishResetBtn = document.getElementById("finishResetBtn");
@@ -36,10 +43,178 @@ const sheetP0El = document.getElementById("sheetP0");
 const sheetP1El = document.getElementById("sheetP1");
 const triScaleEl = document.getElementById("triScale");
 
-let mode = "bot"; // "bot" | "pvp"
+const qwixxDice3dHostEl = document.getElementById("qwixxDice3dHost");
+let qwixxTray3d = null;
+try {
+  qwixxTray3d = createDiceTray3D(qwixxDice3dHostEl, {
+    count: 6,
+    colors: ["white", "white", "red", "yellow", "green", "blue"],
+    values: [1, 2, 3, 4, 5, 6],
+  });
+  if (!qwixxTray3d && qwixxDice3dHostEl) qwixxDice3dHostEl.hidden = true;
+} catch (_) {
+  qwixxTray3d = null;
+  if (qwixxDice3dHostEl) qwixxDice3dHostEl.hidden = true;
+}
+
+let mode = "bot"; // "bot" | "pvp" | "online"
+let aiDiff = "medium"; // "easy" | "medium" | "hard"
 let state = null;
 let rollingAnim = false;
 let botTimer = null;
+let statsRecorded = false;
+let onlineRoundNum = 0;
+let onlinePlayerNames = ["Người chơi 1", "Người chơi 2"];
+
+function getMySeatIdx() {
+  return Math.max(0, onlineRoom.getSeat() - 1);
+}
+
+function isOnlinePlaying() {
+  return mode === "online" && onlineRoom.isReady();
+}
+
+function serializeState() {
+  return {
+    roundNum: onlineRoundNum || (onlineRoom.getRoom()?.roundNum || 1),
+    turn: state.turn,
+    activePlayer: state.activePlayer,
+    phase: state.phase,
+    dice: state.dice ? { ...state.dice } : null,
+    lockedRows: { ...state.lockedRows },
+    pendingLocks: [...state.pendingLocks],
+    whiteDone: [...state.whiteDone],
+    activeMarkedWhite: Boolean(state.activeMarkedWhite),
+    activeMarkedColor: Boolean(state.activeMarkedColor),
+    sheets: state.sheets.map((s) => ({
+      rows: {
+        red: { marked: [...s.rows.red.marked], lockBonus: Boolean(s.rows.red.lockBonus) },
+        yellow: { marked: [...s.rows.yellow.marked], lockBonus: Boolean(s.rows.yellow.lockBonus) },
+        green: { marked: [...s.rows.green.marked], lockBonus: Boolean(s.rows.green.lockBonus) },
+        blue: { marked: [...s.rows.blue.marked], lockBonus: Boolean(s.rows.blue.lockBonus) },
+      },
+      penalties: Number(s.penalties) || 0,
+    })),
+    endReason: state.endReason || "",
+    statusNote: state.statusNote || "",
+    rollSeq: Number(state.rollSeq) || 0,
+  };
+}
+
+function pushOnlineState() {
+  if (isOnlinePlaying()) {
+    onlineRoom.pushState(serializeState());
+  }
+}
+
+function applyRemoteState(snap) {
+  if (!snap || typeof snap !== "object") return;
+  const prevRollSeq = Number(state?.rollSeq) || 0;
+  onlineRoundNum = snap.roundNum || onlineRoundNum;
+  state = {
+    mode: "online",
+    turn: Number(snap.turn) || 1,
+    activePlayer: snap.activePlayer === 1 ? 1 : 0,
+    phase: snap.phase || "roll",
+    dice: snap.dice ? { ...snap.dice } : null,
+    lockedRows: snap.lockedRows ? { ...snap.lockedRows } : { red: false, yellow: false, green: false, blue: false },
+    pendingLocks: Array.isArray(snap.pendingLocks) ? [...snap.pendingLocks] : [],
+    whiteDone: Array.isArray(snap.whiteDone) ? [Boolean(snap.whiteDone[0]), Boolean(snap.whiteDone[1])] : [false, false],
+    activeMarkedWhite: Boolean(snap.activeMarkedWhite),
+    activeMarkedColor: Boolean(snap.activeMarkedColor),
+    sheets: Array.isArray(snap.sheets) && snap.sheets.length === 2 ? snap.sheets : [createSheet(), createSheet()],
+    endReason: snap.endReason || "",
+    statusNote: snap.statusNote || "",
+    rollSeq: Number(snap.rollSeq) || 0,
+  };
+
+  if (state.rollSeq !== prevRollSeq && state.dice) {
+    const vals = [state.dice.w1, state.dice.w2, state.dice.red, state.dice.yellow, state.dice.green, state.dice.blue];
+    qwixxTray3d?.rollTo(vals);
+    playSfx("roll");
+  }
+
+  if (state.phase === "ended") {
+    recordStatsIfNeeded();
+  }
+  renderAll();
+}
+
+function recordStatsIfNeeded() {
+  if (statsRecorded || !state || state.phase !== "ended") return;
+  statsRecorded = true;
+  const s0 = totalScore(state.sheets[0]);
+  const s1 = totalScore(state.sheets[1]);
+  let result = "draw";
+  let myScore = s0;
+  if (mode === "online") {
+    const myIdx = getMySeatIdx();
+    const myS = myIdx === 0 ? s0 : s1;
+    const oppS = myIdx === 0 ? s1 : s0;
+    myScore = myS;
+    result = myS > oppS ? "win" : myS < oppS ? "loss" : "draw";
+  } else {
+    result = s0 > s1 ? "win" : s0 < s1 ? "loss" : "draw";
+  }
+  recordGameResult("qwixx", result, myScore);
+}
+
+const onlineRoom = createOnlineRoom({
+  gameId: "qwixx",
+  anchorEl: onlineRoomMount,
+  onEnterOnline: (_seat, room) => {
+    if (botTimer) {
+      clearTimeout(botTimer);
+      botTimer = null;
+    }
+    mode = "online";
+    onlineRoundNum = 0;
+    statsRecorded = false;
+    if (room?.players) {
+      onlinePlayerNames = [room.players[0] || "Người chơi 1", room.players[1] || "Người chơi 2"];
+    }
+    state = createInitialState("online");
+    renderAll();
+  },
+  onRoomUpdate: (room, seat, meta) => {
+    if (mode !== "online") return;
+    if (room?.players) {
+      onlinePlayerNames = [room.players[0] || "Người chơi 1", room.players[1] || "Người chơi 2"];
+    }
+    if (room.phase === "playing") {
+      const snap = room.state;
+      const sameRound = snap && typeof snap === "object" && snap.roundNum === room.roundNum;
+      if (sameRound && (meta.versionChanged || meta.phaseChanged || onlineRoundNum !== room.roundNum)) {
+        applyRemoteState(snap);
+      } else if (onlineRoundNum !== room.roundNum) {
+        onlineRoundNum = room.roundNum;
+        statsRecorded = false;
+        state = createInitialState("online");
+        state.activePlayer = (room.firstSeat || 1) - 1;
+        state.rollSeq = 0;
+        renderAll();
+        if (seat === room.firstSeat) {
+          pushOnlineState();
+        }
+      }
+      return;
+    }
+    if (room.phase === "finished") {
+      const snap = room.state;
+      if (snap && typeof snap === "object" && snap.roundNum === room.roundNum && meta.versionChanged) {
+        applyRemoteState(snap);
+      }
+      recordStatsIfNeeded();
+      return;
+    }
+    renderAll();
+  },
+  onExitOnline: () => {
+    mode = "bot";
+    onlineRoundNum = 0;
+    resetGame("bot");
+  },
+});
 
 function triScore(marks) {
   return (marks * (marks + 1)) / 2;
@@ -72,11 +247,13 @@ function createInitialState(newMode) {
     sheets: [createSheet(), createSheet()],
     endReason: "",
     statusNote: "",
+    rollSeq: 0,
   };
 }
 
 function playerName(idx) {
-  if (state.mode === "bot") return idx === 0 ? "Bạn" : "Bot";
+  if (state.mode === "online") return onlinePlayerNames[idx] || `Người chơi ${idx + 1}`;
+  if (state.mode === "bot") return idx === 0 ? "Bạn" : `Bot (${AI_DIFF_LABELS[aiDiff]})`;
   return idx === 0 ? "Người chơi 1" : "Người chơi 2";
 }
 
@@ -131,6 +308,11 @@ function getColorOptions(color) {
 function isCellPlayable(playerIdx, color, num) {
   if (state.phase === "ended") return false;
   if (state.mode === "bot" && playerIdx === 1) return false;
+  if (state.mode === "online") {
+    if (!onlineRoom.isReady()) return false;
+    const myIdx = getMySeatIdx();
+    if (playerIdx !== myIdx) return false;
+  }
 
   if (state.phase === "white") {
     if (state.whiteDone[playerIdx]) return false;
@@ -147,12 +329,16 @@ function applyMark(playerIdx, color, num) {
   const sheet = state.sheets[playerIdx];
   const row = sheet.rows[color];
   row.marked.push(num);
+  playSfx("place");
+  haptic(10);
 
   // Check lock condition
   if (num === COLOR_META[color].lockNum) {
     row.lockBonus = true;
     if (!state.pendingLocks.includes(color) && !state.lockedRows[color]) {
       state.pendingLocks.push(color);
+      playSfx("capture");
+      showFxToast(`Khóa hàng ${COLOR_META[color].label}! 🔒`, "gold");
     }
   }
 }
@@ -164,24 +350,43 @@ function commitPendingLocks() {
   state.pendingLocks = [];
 }
 
+function finishOnlineIfEnded() {
+  if (state.phase !== "ended") return;
+  recordStatsIfNeeded();
+  if (mode === "online" && onlineRoom.isReady()) {
+    const s0 = totalScore(state.sheets[0]);
+    const s1 = totalScore(state.sheets[1]);
+    const winnerSeat = s0 > s1 ? 1 : s1 > s0 ? 2 : 0;
+    pushOnlineState();
+    onlineRoom.reportFinish(winnerSeat);
+  }
+}
+
 function checkGameEnd() {
   const lockedCount = COLORS.filter((c) => state.lockedRows[c]).length;
   if (lockedCount >= 2) {
     state.phase = "ended";
     state.endReason = "Đã có 2 hàng màu bị khóa!";
+    playSfx("win");
+    launchConfetti({ count: 90 });
+    finishOnlineIfEnded();
     return true;
   }
   if (state.sheets[0].penalties >= 4 || state.sheets[1].penalties >= 4) {
     state.phase = "ended";
     const who = state.sheets[0].penalties >= 4 ? playerName(0) : playerName(1);
     state.endReason = `${who} đã nhận đủ 4 ô phạt!`;
+    playSfx("win");
+    launchConfetti({ count: 90 });
+    finishOnlineIfEnded();
     return true;
   }
   return false;
 }
 
-// Bot heuristic: score a candidate mark (higher = better, negative = skip too many cells)
+// Bot AI 3 levels: easy | medium | hard
 function chooseBotMove(playerIdx, allowedPairs) {
+  const oppIdx = 1 - playerIdx;
   let best = null;
   let bestScore = -999;
 
@@ -189,16 +394,38 @@ function chooseBotMove(playerIdx, allowedPairs) {
     if (!canMark(playerIdx, color, num)) continue;
     const nums = COLOR_META[color].nums;
     const sheet = state.sheets[playerIdx];
+    const oppSheet = state.sheets[oppIdx];
     const lastIdx = getRightmostMarkedIdx(sheet, color);
     const targetIdx = nums.indexOf(num);
     const skipped = targetIdx - lastIdx - 1;
     const marks = sheet.rows[color].marked.length;
+    const oppMarks = oppSheet.rows[color].marked.length;
+    const isLock = num === COLOR_META[color].lockNum;
 
-    let score = 10 - skipped * 3.5;
-    if (marks >= 4) score += 3;
-    if (num === COLOR_META[color].lockNum) score += 20;
-    if (skipped === 0) score += 4;
-    if (skipped === 1) score += 1;
+    let score = 0;
+    if (aiDiff === "easy") {
+      // Suboptimal/noisy: under-penalizes skipping, adds randomness
+      score = 8 - skipped * 1.6 + (isLock ? 8 : 0) + (Math.random() * 6 - 3);
+    } else if (aiDiff === "hard") {
+      // Smart: strongly minimizes skipped boxes (esp. early & high-odds numbers 6-8),
+      // prioritizes building toward >=5 marks & locking rows (and denying opponent locks)
+      const skipPenalty = marks < 3 ? 4.4 : 3.6;
+      const gainNext = triScore(marks + 1) - triScore(marks);
+      const midBonus = (num >= 6 && num <= 8 && skipped === 0) ? 2.2 : 0;
+      const lockRace = (marks >= 4 ? 5.5 : marks >= 3 ? 2.5 : 0) + (oppMarks >= 4 && isLock ? 10 : 0);
+      score = 10 + gainNext * 0.9 + midBonus + lockRace - skipped * skipPenalty;
+      if (isLock) score += 28;
+      if (skipped === 0) score += 6;
+      else if (skipped === 1) score += 1.5;
+      else if (skipped >= 3) score -= 4;
+    } else {
+      // Medium: balanced heuristic
+      score = 10 - skipped * 3.5;
+      if (marks >= 4) score += 3;
+      if (isLock) score += 20;
+      if (skipped === 0) score += 4;
+      if (skipped === 1) score += 1;
+    }
 
     if (score > bestScore) {
       bestScore = score;
@@ -214,7 +441,12 @@ function botDecideWhite() {
   const pairs = COLORS.map((c) => ({ color: c, num: wSum }));
   const { best, bestScore } = chooseBotMove(1, pairs);
   const mustAvoidPenalty = state.activePlayer === 1;
-  const threshold = mustAvoidPenalty ? 0.5 : 3.5;
+  const threshold =
+    aiDiff === "easy"
+      ? (mustAvoidPenalty ? -1.5 : 4.5)
+      : aiDiff === "hard"
+        ? (mustAvoidPenalty ? -1.0 : 5.2)
+        : (mustAvoidPenalty ? 0.5 : 3.5);
 
   if (best && bestScore >= threshold) {
     applyMark(1, best.color, best.num);
@@ -234,6 +466,7 @@ function advanceAfterWhite() {
   }
 
   state.phase = "color";
+  pushOnlineState();
   renderAll();
 
   if (state.mode === "bot" && state.activePlayer === 1) {
@@ -242,10 +475,13 @@ function advanceAfterWhite() {
 }
 
 function endTurn() {
+  if (mode === "online" && (!onlineRoom.isReady() || state.activePlayer !== getMySeatIdx())) return;
   // Apply penalty if active player marked nothing in both steps
   if (!state.activeMarkedWhite && !state.activeMarkedColor) {
     state.sheets[state.activePlayer].penalties++;
     state.statusNote = `${playerName(state.activePlayer)} không gạch ô nào → +1 Ô PHẠT (−5 điểm)!`;
+    playSfx("capture");
+    showFxToast(`${playerName(state.activePlayer)}: +1 Ô PHẠT (−5đ)`, "rose");
   }
 
   commitPendingLocks();
@@ -261,6 +497,7 @@ function endTurn() {
   state.whiteDone = [false, false];
   state.activeMarkedWhite = false;
   state.activeMarkedColor = false;
+  pushOnlineState();
   renderAll();
 
   if (state.mode === "bot" && state.activePlayer === 1) {
@@ -291,7 +528,9 @@ function scheduleBotColor() {
       }
     }
     const { best, bestScore } = chooseBotMove(1, pairs);
-    const threshold = state.activeMarkedWhite ? 2.5 : -99; // avoid penalty if didn't take white
+    const threshold = state.activeMarkedWhite
+      ? (aiDiff === "hard" ? 4.5 : aiDiff === "easy" ? 1.0 : 2.5)
+      : -99; // avoid penalty if didn't take white
 
     if (best && bestScore >= threshold) {
       applyMark(1, best.color, best.num);
@@ -305,9 +544,12 @@ function scheduleBotColor() {
 }
 
 function doRoll() {
-  playDiceRollSound();
+  if (mode === "online" && (!onlineRoom.isReady() || state.activePlayer !== getMySeatIdx())) return;
   rollingAnim = true;
   const vals = rollDice(6);
+  qwixxTray3d?.rollTo(vals);
+  playSfx("roll");
+  haptic(18);
   state.dice = {
     w1: vals[0],
     w2: vals[1],
@@ -316,11 +558,13 @@ function doRoll() {
     green: vals[4],
     blue: vals[5],
   };
+  state.rollSeq = (Number(state.rollSeq) || 0) + 1;
   state.phase = "white";
   state.whiteDone = [false, false];
   state.activeMarkedWhite = false;
   state.activeMarkedColor = false;
   state.statusNote = "";
+  pushOnlineState();
   renderAll();
 
   setTimeout(() => {
@@ -343,6 +587,7 @@ function handleCellClick(playerIdx, color, num) {
     if (state.whiteDone[0] && state.whiteDone[1]) {
       advanceAfterWhite();
     } else {
+      pushOnlineState();
       renderAll();
     }
     return;
@@ -357,6 +602,7 @@ function handleCellClick(playerIdx, color, num) {
 
 function skipWhite(playerIdx) {
   if (state.phase !== "white" || state.whiteDone[playerIdx]) return;
+  if (mode === "online" && (!onlineRoom.isReady() || playerIdx !== getMySeatIdx())) return;
   state.whiteDone[playerIdx] = true;
   if (state.mode === "bot" && !state.whiteDone[1]) {
     botDecideWhite();
@@ -364,6 +610,7 @@ function skipWhite(playerIdx) {
   if (state.whiteDone[0] && state.whiteDone[1]) {
     advanceAfterWhite();
   } else {
+    pushOnlineState();
     renderAll();
   }
 }
@@ -416,6 +663,12 @@ function renderTurnHeader() {
   turnActionsEl.innerHTML = "";
   comboHintsEl.innerHTML = "";
 
+  if (state.mode === "online" && !onlineRoom.isReady()) {
+    turnTitleEl.textContent = "Đang chờ phòng Online 2 người...";
+    turnSubtitleEl.textContent = "Tạo phòng, ghép ngẫu nhiên hoặc sẵn sàng trong bảng phòng.";
+    return;
+  }
+
   if (state.phase === "ended") {
     turnTitleEl.textContent = "Ván đấu đã kết thúc!";
     turnSubtitleEl.textContent = state.endReason;
@@ -427,6 +680,8 @@ function renderTurnHeader() {
     turnSubtitleEl.textContent = state.statusNote || "Bấm nút Gieo xí ngầu để bắt đầu lượt mới.";
     if (state.mode === "bot" && state.activePlayer === 1) {
       turnActionsEl.innerHTML = `<span class="px-4 py-2 rounded-xl bg-black/30 border border-gold/30 text-xs font-mono text-gold">🤖 Bot đang gieo...</span>`;
+    } else if (state.mode === "online" && state.activePlayer !== getMySeatIdx()) {
+      turnActionsEl.innerHTML = `<span class="px-4 py-2 rounded-xl bg-black/30 border border-gold/30 text-xs font-mono text-gold">⏳ Đang chờ ${playerName(state.activePlayer)} gieo...</span>`;
     } else {
       turnActionsEl.innerHTML = `<button id="rollDiceBtn" class="gold-btn px-5 py-2.5 rounded-xl text-sm">🎲 Gieo 6 xí ngầu</button>`;
       document.getElementById("rollDiceBtn").onclick = doRoll;
@@ -449,6 +704,14 @@ function renderTurnHeader() {
       if (!state.whiteDone[0]) {
         turnActionsEl.innerHTML = `<button id="skipP0Btn" class="px-4 py-2 rounded-xl text-xs font-bold bg-black/35 border border-white/25 hover:border-gold text-white">Bỏ qua Bước 1</button>`;
         document.getElementById("skipP0Btn").onclick = () => skipWhite(0);
+      }
+    } else if (state.mode === "online") {
+      const myIdx = getMySeatIdx();
+      if (!state.whiteDone[myIdx]) {
+        turnActionsEl.innerHTML = `<button id="skipMyWhiteBtn" class="px-4 py-2 rounded-xl text-xs font-bold bg-black/35 border border-white/25 hover:border-gold text-white">Bỏ qua Bước 1</button>`;
+        document.getElementById("skipMyWhiteBtn").onclick = () => skipWhite(myIdx);
+      } else {
+        turnActionsEl.innerHTML = `<span class="px-4 py-2 rounded-xl bg-black/30 border border-gold/30 text-xs font-mono text-gold">⏳ Chờ đối thủ hoàn tất Bước 1...</span>`;
       }
     } else {
       if (!state.whiteDone[0]) {
@@ -493,6 +756,8 @@ function renderTurnHeader() {
 
     if (state.mode === "bot" && active === 1) {
       turnActionsEl.innerHTML = `<span class="px-4 py-2 rounded-xl bg-black/30 border border-gold/30 text-xs font-mono text-gold">🤖 Bot đang chọn ô màu...</span>`;
+    } else if (state.mode === "online" && active !== getMySeatIdx()) {
+      turnActionsEl.innerHTML = `<span class="px-4 py-2 rounded-xl bg-black/30 border border-gold/30 text-xs font-mono text-gold">⏳ Đang chờ ${playerName(active)} chọn ô màu...</span>`;
     } else {
       const willPenalty = !state.activeMarkedWhite;
       turnActionsEl.innerHTML = `<button id="endTurnBtn" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold ${
@@ -626,6 +891,11 @@ function renderTriScale() {
 function renderAll() {
   modeBotBtn.classList.toggle("active", mode === "bot");
   modePvpBtn.classList.toggle("active", mode === "pvp");
+  modeOnlineBtn.classList.toggle("active", mode === "online");
+  if (aiDiffWrap) aiDiffWrap.hidden = mode !== "bot";
+  document.querySelectorAll("[data-ai-diff]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.aiDiff === aiDiff);
+  });
   renderDiceTray();
   renderTurnHeader();
   renderSheet(sheetP0El, 0);
@@ -634,19 +904,55 @@ function renderAll() {
 }
 
 function resetGame(newMode = mode) {
+  if (newMode === "online") {
+    if (botTimer) {
+      clearTimeout(botTimer);
+      botTimer = null;
+    }
+    mode = "online";
+    onlineRoom.show();
+    renderAll();
+    return;
+  }
+  if (onlineRoom.isActive()) {
+    onlineRoom.hide();
+  }
   if (botTimer) {
     clearTimeout(botTimer);
     botTimer = null;
   }
   mode = newMode;
+  statsRecorded = false;
   state = createInitialState(newMode);
   renderAll();
 }
 
 modeBotBtn.addEventListener("click", () => resetGame("bot"));
 modePvpBtn.addEventListener("click", () => resetGame("pvp"));
-resetBtn.addEventListener("click", () => resetGame(mode));
-finishResetBtn.addEventListener("click", () => resetGame(mode));
+modeOnlineBtn.addEventListener("click", () => resetGame("online"));
+document.querySelectorAll("[data-ai-diff]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const next = btn.dataset.aiDiff;
+    if (!AI_DIFF_LABELS[next]) return;
+    aiDiff = next;
+    renderAll();
+  });
+});
+resetBtn.addEventListener("click", () => {
+  if (mode === "online") {
+    if (onlineRoom.isReady()) onlineRoom.requestRematch();
+    else onlineRoom.show();
+    return;
+  }
+  resetGame(mode);
+});
+finishResetBtn.addEventListener("click", () => {
+  if (mode === "online") {
+    onlineRoom.requestRematch();
+    return;
+  }
+  resetGame(mode);
+});
 
 rulesBtn.addEventListener("click", () => { rulesModal.hidden = false; });
 closeRulesBtn.addEventListener("click", () => { rulesModal.hidden = true; });
@@ -657,7 +963,13 @@ rulesModal.addEventListener("click", (e) => {
 
 async function init() {
   renderTriScale();
-  resetGame("bot");
+  if (!onlineRoom.autoJoinFromUrl()) {
+    resetGame("bot");
+  } else {
+    state = createInitialState("online");
+    mode = "online";
+    renderAll();
+  }
   mountVipShell("lobby").catch(() => {});
 }
 

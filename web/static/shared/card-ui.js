@@ -1,3 +1,40 @@
+import { haptic, isSfxMuted, playSfx, setSfxMuted } from "/shared/game-fx.js";
+
+function ensureCardFx() {
+  if (typeof document === "undefined") return;
+  if (!document.getElementById("hv-tabletop-fx-css")) {
+    const link = document.createElement("link");
+    link.id = "hv-tabletop-fx-css";
+    link.rel = "stylesheet";
+    link.href = "/shared/tabletop-fx.css";
+    document.head.appendChild(link);
+  }
+  if (!document.getElementById("hv-sfx-toggle")) {
+    const btn = document.createElement("button");
+    btn.id = "hv-sfx-toggle";
+    btn.type = "button";
+    btn.className = "hv-sfx-pill";
+    btn.title = "Bật/tắt âm thanh hiệu ứng";
+    btn.textContent = isSfxMuted() ? "🔇" : "🔊";
+    btn.addEventListener("click", () => {
+      const next = !isSfxMuted();
+      setSfxMuted(next);
+      btn.textContent = next ? "🔇" : "🔊";
+      if (!next) playSfx("click");
+    });
+    document.body.appendChild(btn);
+  }
+  if (!window.__hvCardFxBound) {
+    window.__hvCardFxBound = true;
+    document.addEventListener("click", (e) => {
+      const card = e.target.closest?.(".playing-card");
+      if (!card || card.classList.contains("opacity-45")) return;
+      playSfx("click");
+      haptic(10);
+    });
+  }
+}
+
 export const SUITS = {
   spade: { symbol: "♠", color: "#1c1004", name: "Bích", isRed: false },
   heart: { symbol: "♥", color: "#dc2626", name: "Cơ", isRed: true },
@@ -77,6 +114,8 @@ export function renderCardHtml(card, opts = {}) {
     extraClass = "",
   } = opts;
 
+  ensureCardFx();
+
   const dims =
     size === "sm"
       ? "w-[46px] h-[66px] text-xs"
@@ -88,10 +127,10 @@ export function renderCardHtml(card, opts = {}) {
     "playing-card relative rounded-xl border-2 select-none transition flex flex-col justify-between p-1.5 shrink-0",
     dims,
     faceDown
-      ? "bg-gradient-to-br from-[#1f2937] via-[#0f172a] to-[#0b3b2e] border-gold/55 text-gold shadow-md"
-      : "bg-[#fcf8ef] border-[#cbb794] shadow-md",
-    selected ? "ring-2 ring-gold -translate-y-2 border-gold shadow-xl" : "",
-    playable ? "ring-2 ring-emerald-400/80 hover:-translate-y-1 cursor-pointer" : "",
+      ? "card-3d-back text-gold"
+      : "card-3d-front",
+    selected ? "card-3d-selected ring-2 ring-gold" : "",
+    playable ? "card-3d-playable ring-2 ring-emerald-400/80 cursor-pointer" : "",
     disabled ? "opacity-45 cursor-not-allowed" : "",
     extraClass,
   ]

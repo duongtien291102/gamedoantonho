@@ -11,6 +11,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
   <link rel="stylesheet" href="/shared/vip.css" />
   <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"
+      }
+    }
+  </script>
 </head>
 <body class="bg-dark-surface text-dark-on-surface min-h-screen flex flex-col">
   <div id="vipShell"></div>
@@ -39,6 +46,15 @@
         <button id="modeBotBtn" type="button" class="mode-pill px-3.5 py-2 rounded-xl text-xs font-bold border border-gold/30 bg-dark-surface-container text-dark-on-surface transition">
           Đấu với Bot
         </button>
+        <div id="aiDiffWrap" hidden class="inline-flex items-center gap-1 rounded-xl bg-dark-surface-container border border-gold/30 p-1">
+          <span class="px-1.5 text-[11px] font-bold text-gold/90">AI:</span>
+          <button type="button" data-ai-diff="easy" class="mode-pill px-2.5 py-1 rounded-lg text-[11px] font-bold border border-transparent text-dark-on-surface transition">Dễ</button>
+          <button type="button" data-ai-diff="medium" class="mode-pill active px-2.5 py-1 rounded-lg text-[11px] font-bold border border-transparent text-dark-on-surface transition">Vừa</button>
+          <button type="button" data-ai-diff="hard" class="mode-pill px-2.5 py-1 rounded-lg text-[11px] font-bold border border-transparent text-dark-on-surface transition">Khó</button>
+        </div>
+        <button id="modeOnlineBtn" type="button" class="mode-pill px-3.5 py-2 rounded-xl text-xs font-bold border border-gold/30 bg-dark-surface-container text-dark-on-surface transition">
+          2 Người Online
+        </button>
         <button id="rulesBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-dark-surface-container border border-gold/30 hover:border-gold text-dark-on-surface inline-flex items-center gap-1.5 transition">
           <span class="material-symbols-outlined text-[16px] text-gold">menu_book</span>
           Xem luật chơi
@@ -49,6 +65,8 @@
         </button>
       </div>
     </div>
+
+    <div id="onlineRoomMount"></div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
       <!-- Left 8 cols: Scoreboard + Table -->
@@ -131,6 +149,9 @@
               <div id="totalBankPreview" class="font-mono font-extrabold text-lg sm:text-2xl text-amber-200">0</div>
             </div>
           </div>
+
+          <!-- Three.js 3D Dice Tray -->
+          <div id="fkDice3dHost" class="w-full h-[150px] sm:h-[175px] rounded-xl overflow-hidden border border-gold/45 bg-[#0b3b2e] shadow-inner"></div>
 
           <!-- Hot Dice / Farkle Overlay Pill -->
           <div id="tableBanner" hidden class="rounded-xl px-4 py-2.5 text-center font-display font-extrabold text-sm sm:text-base tracking-wide"></div>

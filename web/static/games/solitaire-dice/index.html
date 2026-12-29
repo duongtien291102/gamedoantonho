@@ -11,6 +11,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
   <link rel="stylesheet" href="/shared/vip.css" />
   <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"
+      }
+    }
+  </script>
 </head>
 <body class="bg-dark-surface text-dark-on-surface min-h-screen flex flex-col">
   <div id="vipShell"></div>
@@ -81,6 +88,9 @@
 
           <!-- Free discard / must discard notice -->
           <div id="discardAlert" hidden class="rounded-xl px-3 py-2 text-xs font-semibold"></div>
+
+          <!-- Three.js 3D Dice Tray -->
+          <div id="sdDice3dHost" class="w-full h-[150px] sm:h-[170px] rounded-xl overflow-hidden border border-gold/45 bg-[#0b3b2e] shadow-inner"></div>
 
           <!-- Rolled Dice Row -->
           <div id="rolledDiceRow" class="min-h-[86px] rounded-xl bg-black/25 border border-gold/20 p-3 flex items-center justify-center flex-wrap gap-2.5">

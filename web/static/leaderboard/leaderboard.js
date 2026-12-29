@@ -3,6 +3,8 @@ import { escapeHtml, mountVipShell } from "/shared/shell.js";
 
 const podiumEl = document.getElementById("podium");
 const rankListEl = document.getElementById("rankList");
+const gameStatsSelect = document.getElementById("gameStatsSelect");
+const gameStatsBody = document.getElementById("gameStatsBody");
 
 const AVATARS = ["/assets/avatar-2.jpg", "/assets/avatar-3.jpg", "/assets/avatar-default.jpg"];
 
@@ -77,6 +79,41 @@ async function init() {
     .join("");
 }
 
+async function loadGameStats(gameId = "") {
+  if (!gameStatsBody) return;
+  try {
+    const q = gameId ? `?gameId=${encodeURIComponent(gameId)}` : "";
+    const { leaderboard } = await apiRequest(`/api/stats/leaderboard${q}`);
+    const rows = leaderboard || [];
+    if (!rows.length) {
+      gameStatsBody.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-xs text-dark-on-surface-variant">Chưa có dữ liệu trận đấu cho mục này.</td></tr>`;
+      return;
+    }
+    gameStatsBody.innerHTML = rows
+      .map(
+        (r, i) => `
+          <tr>
+            <td class="py-2.5 pr-3 font-mono text-dark-on-surface-variant">${String(i + 1).padStart(2, "0")}</td>
+            <td class="py-2.5 pr-3 font-bold">${escapeHtml(r.username)}</td>
+            <td class="py-2.5 pr-3 text-xs text-gold font-mono">${escapeHtml(r.gameId)}</td>
+            <td class="py-2.5 pr-3 text-right font-mono font-bold text-dark-secondary">${r.wins || 0}</td>
+            <td class="py-2.5 pr-3 text-right font-mono text-rose-300">${r.losses || 0}</td>
+            <td class="py-2.5 pr-3 text-right font-mono text-dark-on-surface-variant">${r.draws || 0}</td>
+            <td class="py-2.5 text-right font-mono font-bold text-gold">${r.bestScore || 0}</td>
+          </tr>
+        `
+      )
+      .join("");
+  } catch (err) {
+    gameStatsBody.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-xs text-dark-error">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
 init().catch((err) => {
   rankListEl.innerHTML = `<div class="p-4 text-sm text-dark-error text-center">${err.message}</div>`;
 });
+
+if (gameStatsSelect) {
+  gameStatsSelect.addEventListener("change", () => loadGameStats(gameStatsSelect.value));
+}
+loadGameStats("");

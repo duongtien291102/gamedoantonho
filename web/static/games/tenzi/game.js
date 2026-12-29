@@ -1,5 +1,7 @@
 import { mountVipShell, escapeHtml } from "/shared/shell.js";
 import { dieSvg, rollDice, playDiceRollSound } from "/shared/dice-ui.js";
+import { createDiceTray3D } from "/shared/dice-3d.js";
+import { haptic, launchConfetti, playSfx, showFxToast } from "/shared/game-fx.js";
 
 const DIFF_CONFIG = {
   easy: { label: "Dễ", minMs: 1450, maxMs: 2100 },
@@ -63,6 +65,19 @@ const el = {
   closeResultBtn: document.getElementById("closeResultBtn"),
   playAgainModalBtn: document.getElementById("playAgainModalBtn"),
 };
+
+const tenziDice3dHostEl = document.getElementById("tenziDice3dHost");
+let tenziTray3d = null;
+try {
+  tenziTray3d = createDiceTray3D(tenziDice3dHostEl, {
+    count: 10,
+    values: Array.from({ length: 10 }, (_, i) => (i % 6) + 1),
+  });
+  if (!tenziTray3d && tenziDice3dHostEl) tenziDice3dHostEl.hidden = true;
+} catch (_) {
+  tenziTray3d = null;
+  if (tenziDice3dHostEl) tenziDice3dHostEl.hidden = true;
+}
 
 function clearAllTimers() {
   if (state.timerHandle) {
@@ -169,6 +184,9 @@ function renderPlayerArea() {
       if (state.phase !== "racing") return;
       const idx = Number(btn.dataset.dieIdx);
       state.playerLocked[idx] = !state.playerLocked[idx];
+      tenziTray3d?.setHeld(state.playerLocked);
+      playSfx("place");
+      haptic(10);
       updateAfterPlayerChange();
     });
   });
@@ -206,7 +224,12 @@ function renderPlayerArea() {
           changed = true;
         }
       }
-      if (changed) updateAfterPlayerChange();
+      if (changed) {
+        tenziTray3d?.setHeld(state.playerLocked);
+        playSfx("place");
+        haptic(12);
+        updateAfterPlayerChange();
+      }
     });
   });
 
@@ -295,7 +318,9 @@ function rollPlayerDice() {
   });
   if (!rolledAny) return;
   state.rollCount++;
-  playDiceRollSound();
+  tenziTray3d?.rollTo(state.playerDice, { held: state.playerLocked });
+  playSfx("roll");
+  haptic(18);
   updateAfterPlayerChange();
   setTimeout(() => {
     state.rollingFlags = Array(10).fill(false);
@@ -383,6 +408,14 @@ function finishRace(winnerId, winnerName) {
   el.timerText.textContent = timeStr;
 
   const isPlayerWin = winnerId === "player";
+  tenziTray3d?.setHeld(state.playerLocked);
+  if (isPlayerWin) {
+    playSfx("win");
+    launchConfetti({ count: 90 });
+    showFxToast("TENZI! CHIẾN THẮNG! 🎉", "gold");
+  } else {
+    playSfx("lose");
+  }
   el.statusDot.className = isPlayerWin
     ? "w-3 h-3 rounded-full bg-emerald-400"
     : "w-3 h-3 rounded-full bg-tai";
@@ -417,7 +450,9 @@ function startRace() {
   state.startTime = performance.now();
   state.elapsedMs = 0;
   initBots();
-  playDiceRollSound();
+  tenziTray3d?.rollTo(state.playerDice, { held: state.playerLocked });
+  playSfx("roll");
+  haptic(18);
 
   el.resultModal.hidden = true;
   el.statusDot.className = "w-3 h-3 rounded-full bg-emerald-400 animate-pulse";
@@ -462,6 +497,8 @@ function resetToIdle() {
   el.statusTitle.textContent = "Sẵn sàng xuất phát!";
   el.statusSub.textContent = 'Chọn chế độ và tốc độ Bot, sau đó nhấn "Bắt đầu!" để tung 10 xí ngầu (phím Space để tung nhanh).';
   initBots();
+  tenziTray3d?.setHeld(state.playerLocked);
+  tenziTray3d?.setValues(state.playerDice);
   renderPlayerArea();
   renderBots();
 }
@@ -504,6 +541,8 @@ function bindEvents() {
   el.unlockAllBtn.addEventListener("click", () => {
     if (state.phase !== "racing") return;
     state.playerLocked = Array(10).fill(false);
+    tenziTray3d?.setHeld(state.playerLocked);
+    playSfx("click");
     updateAfterPlayerChange();
   });
 

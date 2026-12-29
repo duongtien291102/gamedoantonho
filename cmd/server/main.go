@@ -16,6 +16,7 @@ import (
 	"github.com/duongtien291102/gamedoantonho/internal/core/httpx"
 	"github.com/duongtien291102/gamedoantonho/internal/core/middleware"
 	"github.com/duongtien291102/gamedoantonho/internal/core/rooms"
+	"github.com/duongtien291102/gamedoantonho/internal/core/stats"
 	"github.com/duongtien291102/gamedoantonho/internal/core/wallet"
 	"github.com/duongtien291102/gamedoantonho/internal/games"
 	rails30 "github.com/duongtien291102/gamedoantonho/internal/games/30-rails"
@@ -79,6 +80,7 @@ func main() {
 		requestStore wallet.RequestStore
 		roundStore   doantonho.RoundStore
 		wheelStore   wheel.Store
+		statsStore   stats.Store
 		storageMode  = "memory"
 	)
 
@@ -110,12 +112,17 @@ func main() {
 		if err != nil {
 			log.Fatalf("không thể khởi tạo index wheel MongoDB: %v", err)
 		}
+		ss, err := stats.NewMongoStore(ctx, conn.DB)
+		if err != nil {
+			log.Fatalf("không thể khởi tạo index game_stats MongoDB: %v", err)
+		}
 		authStore = auth.NewMongoStore(conn.DB)
 		walletStore = wallet.NewMongoStore(conn.DB, cfg.InitialBalance)
 		txStore = ts
 		requestStore = rq
 		roundStore = rs
 		wheelStore = ws
+		statsStore = ss
 		storageMode = "mongodb:" + cfg.MongoDB
 	} else {
 		authStore = auth.NewMemoryStore()
@@ -124,6 +131,7 @@ func main() {
 		requestStore = wallet.NewMemoryRequestStore()
 		roundStore = doantonho.NewMemoryRoundStore()
 		wheelStore = wheel.NewMemoryStore()
+		statsStore = stats.NewMemoryStore()
 	}
 
 	if err := authStore.EnsureAdmin(ctx, cfg.AdminUsername, cfg.AdminPassword); err != nil {
@@ -150,6 +158,7 @@ func main() {
 	)
 	adminHandler := admin.NewHandler(authStore, walletStore, txStore, requestStore, guard)
 	roomsHandler := rooms.NewHandler(rooms.NewStoreWithWallet(walletStore, txStore), guard)
+	statsHandler := stats.NewHandler(statsStore, guard)
 
 	registry := games.NewRegistry()
 	// Thêm game mới sau này chỉ cần đăng ký 1 dòng tại đây:
@@ -216,6 +225,7 @@ func main() {
 	walletHandler.RegisterRoutes(mux)
 	adminHandler.RegisterRoutes(mux)
 	roomsHandler.RegisterRoutes(mux)
+	statsHandler.RegisterRoutes(mux)
 	registry.MountAll(mux)
 	mux.Handle("/", http.FileServer(http.FS(web.StaticFS())))
 

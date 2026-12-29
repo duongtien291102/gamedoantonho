@@ -1,5 +1,7 @@
 import { mountVipShell, escapeHtml } from "/shared/shell.js";
 import { dieSvg, rollDice, playDiceRollSound } from "/shared/dice-ui.js";
+import { createDiceTray3D } from "/shared/dice-3d.js";
+import { haptic, launchConfetti, playSfx, showFxToast } from "/shared/game-fx.js";
 
 const BOT_NAMES = [
   { id: "bot1", name: "Hoàng Long", avatar: "L", theme: "blue" },
@@ -134,13 +136,27 @@ function renderLogs() {
     .join("");
 }
 
+let ldTray3d = null;
+try {
+  ldTray3d = createDiceTray3D(document.getElementById("ldDice3dHost"), { count: 5, values: [1, 2, 3, 4, 5] });
+  if (!ldTray3d) {
+    const host = document.getElementById("ldDice3dHost");
+    if (host) host.hidden = true;
+  }
+} catch (_) {
+  ldTray3d = null;
+}
+
 function rollAllRoundDice() {
   state.players.forEach((p) => {
     p.dice = p.diceCount > 0 ? rollDice(p.diceCount) : [];
     p.lastAction = "";
   });
   state.rolling = true;
-  playDiceRollSound();
+  playSfx("roll");
+  haptic(18);
+  const myDice = state.players[0]?.dice || [];
+  ldTray3d?.rollTo(myDice);
   setTimeout(() => {
     state.rolling = false;
     renderAll();
@@ -405,6 +421,11 @@ function resolveChallenge(challengerIdx) {
 
   state.phase = "revealed";
   el.nextRoundBtn.hidden = false;
+  playSfx(bidSuccess ? "capture" : "score");
+  showFxToast(
+    bidSuccess ? `TỐ SAI! ${challenger.name} -1 viên` : `BẮT QUẢ TANG! ${bidder.name} -1 viên`,
+    bidSuccess ? "rose" : "emerald"
+  );
 
   // Check game over
   const survivors = alivePlayers();
@@ -412,6 +433,12 @@ function resolveChallenge(challengerIdx) {
     state.phase = "gameover";
     const winner = survivors[0];
     const isPlayerWin = winner.id === "player";
+    if (isPlayerWin) {
+      playSfx("win");
+      launchConfetti({ count: 95 });
+    } else {
+      playSfx("lose");
+    }
     addLog(`🏆 <strong>${escapeHtml(winner.name)}</strong> là người sống sót cuối cùng và chiến thắng!`, "win");
     el.gameOverIcon.textContent = isPlayerWin ? "🏆" : "🎭";
     el.gameOverTitle.textContent = isPlayerWin ? "BẠN CHIẾN THẮNG!" : `${winner.name} chiến thắng!`;

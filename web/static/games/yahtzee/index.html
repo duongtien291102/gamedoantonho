@@ -11,6 +11,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
   <link rel="stylesheet" href="/shared/vip.css" />
   <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"
+      }
+    }
+  </script>
 </head>
 <body class="bg-dark-surface text-dark-on-surface min-h-screen flex flex-col">
   <div id="vipShell"></div>
@@ -33,13 +40,23 @@
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
-        <div class="flex items-center gap-1.5 bg-dark-surface-dim/80 p-1 rounded-xl border border-gold/25">
+        <div class="flex items-center gap-1.5 bg-dark-surface-dim/80 p-1 rounded-xl border border-gold/25 flex-wrap">
           <button id="modeSoloBtn" type="button" class="mode-pill active px-3 py-1.5 rounded-lg text-xs font-bold transition">
             Chơi 1 người (Solo)
           </button>
           <button id="modeBotBtn" type="button" class="mode-pill px-3 py-1.5 rounded-lg text-xs font-bold transition">
             Đấu với Bot
           </button>
+          <button id="modeOnlineBtn" type="button" class="mode-pill px-3 py-1.5 rounded-lg text-xs font-bold transition">
+            2 Người Online
+          </button>
+        </div>
+
+        <div id="aiLevelWrap" hidden class="flex items-center gap-1 bg-dark-surface-dim/80 p-1 rounded-xl border border-gold/25">
+          <span class="text-[11px] font-bold text-dark-on-surface-variant px-1.5">AI:</span>
+          <button type="button" data-ai="easy" class="mode-pill px-2.5 py-1 rounded-lg text-xs font-bold transition">Dễ</button>
+          <button type="button" data-ai="medium" class="mode-pill active px-2.5 py-1 rounded-lg text-xs font-bold transition">Vừa</button>
+          <button type="button" data-ai="hard" class="mode-pill px-2.5 py-1 rounded-lg text-xs font-bold transition">Khó</button>
         </div>
 
         <button id="rulesBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-dark-surface-container border border-gold/30 hover:border-gold text-dark-on-surface inline-flex items-center gap-1.5 transition">
@@ -53,6 +70,8 @@
         </button>
       </div>
     </section>
+
+    <div id="onlineRoomMount"></div>
 
     <!-- Status Strip -->
     <section class="vip-card px-4 py-3 flex flex-wrap items-center justify-between gap-3 border-gold/40">
@@ -99,7 +118,10 @@
             <span id="holdHint" class="text-[11px] text-emerald-100/80">Chạm từng viên để giữ / thả</span>
           </div>
 
-          <!-- 5 Dice Row -->
+          <!-- Three.js 3D Dice Tray -->
+          <div id="yzDice3dHost" class="w-full h-[155px] sm:h-[175px] rounded-xl overflow-hidden border border-gold/45 bg-[#0b3b2e] shadow-inner"></div>
+
+          <!-- 5 Dice Row (click to hold/unhold) -->
           <div id="diceTray" class="grid grid-cols-5 gap-2 sm:gap-3 w-full max-w-[400px]"></div>
 
           <!-- Action Buttons -->
@@ -124,7 +146,7 @@
             </div>
           </div>
           <div id="botSummaryCard" hidden class="vip-card p-3.5 border-rose-400/40">
-            <div class="text-[11px] uppercase tracking-wider text-dark-on-surface-variant">Điểm Bot</div>
+            <div id="botSummaryLabel" class="text-[11px] uppercase tracking-wider text-dark-on-surface-variant">Điểm Bot</div>
             <div id="botTotalCard" class="font-mono font-extrabold text-2xl sm:text-3xl text-rose-300 mt-0.5">0</div>
             <div class="text-[11px] text-dark-on-surface-variant font-mono mt-1">
               Phần trên: <span id="botUpperCard" class="text-dark-on-surface">0</span>/63

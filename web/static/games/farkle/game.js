@@ -1,11 +1,18 @@
 import { dieSvg, playDiceRollSound, rollDice } from "/shared/dice-ui.js";
+import { createDiceTray3D } from "/shared/dice-3d.js";
+import { haptic, launchConfetti, playSfx, recordGameResult, showFxToast } from "/shared/game-fx.js";
+import { createOnlineRoom } from "/shared/online-room.js";
 import { escapeHtml, mountVipShell } from "/shared/shell.js";
 
 const TARGET_SCORE = 10000;
 const MIN_OPEN_SCORE = 500;
+const AI_DIFF_LABELS = { easy: "Dễ", medium: "Vừa", hard: "Khó" };
+const FARKLE_PROB = { 1: 4 / 6, 2: 16 / 36, 3: 60 / 216, 4: 204 / 1296, 5: 600 / 7776, 6: 1080 / 46656 };
+const EXPECTED_ROLL = { 1: 25, 2: 50, 3: 85, 4: 135, 5: 205, 6: 390 };
 
 const state = {
-  mode: "pvp", // "pvp" | "bot"
+  mode: "pvp", // "pvp" | "bot" | "online"
+  aiDiff: "medium", // "easy" | "medium" | "hard"
   players: [
     { name: "Người chơi 1", score: 0, onBoard: false },
     { name: "Người chơi 2", score: 0, onBoard: false },
@@ -20,11 +27,19 @@ const state = {
   finalRoundTriggeredBy: null, // index of player who first hit >= 10000
   logs: [],
   botTimer: null,
+  rollSeq: 0,
+  tableBannerText: "",
+  tableBannerKind: "info",
+  onlineRoundNum: 0,
+  statsRecorded: false,
 };
 
 const els = {
   modePvpBtn: document.getElementById("modePvpBtn"),
   modeBotBtn: document.getElementById("modeBotBtn"),
+  modeOnlineBtn: document.getElementById("modeOnlineBtn"),
+  aiDiffWrap: document.getElementById("aiDiffWrap"),
+  onlineRoomMount: document.getElementById("onlineRoomMount"),
   rulesBtn: document.getElementById("rulesBtn"),
   resetBtn: document.getElementById("resetBtn"),
   rulesModal: document.getElementById("rulesModal"),
@@ -75,6 +90,183 @@ function clearBotTimer() {
 function isBotTurn() {
   return state.mode === "bot" && state.currentPlayer === 1 && state.phase !== "gameover";
 }
+
+function isOnlineReady() {
+  return state.mode === "online" && onlineRoom.isReady();
+}
+
+function isRemoteTurn() {
+  if (state.mode !== "online") return false;
+  if (!onlineRoom.isReady()) return true;
+  const myIdx = onlineRoom.getSeat() - 1;
+  return state.currentPlayer !== myIdx;
+}
+
+function isActionLocked() {
+  return isBotTurn() || isRemoteTurn();
+}
+
+function serializeState() {
+  return {
+    roundNum: state.onlineRoundNum || (onlineRoom.getRoom()?.roundNum || 1),
+    players: state.players.map((p) => ({ name: p.name, score: p.score, onBoard: Boolean(p.onBoard) })),
+    currentPlayer: state.currentPlayer,
+    phase: state.phase === "rolling" ? "ready" : state.phase,
+    remainingDice: state.remainingDice,
+    rolledDice: state.rolledDice.map((d) => ({ value: d.value, selected: Boolean(d.selected) })),
+    keptDice: [...state.keptDice],
+    turnScore: state.turnScore,
+    hotDiceJustTriggered: state.hotDiceJustTriggered,
+    finalRoundTriggeredBy: state.finalRoundTriggeredBy,
+    logs: state.logs.slice(0, 40),
+    rollSeq: state.rollSeq,
+    tableBannerText: state.tableBannerText,
+    tableBannerKind: state.tableBannerKind,
+  };
+}
+
+function pushOnlineState() {
+  if (state.mode === "online" && onlineRoom.isReady()) {
+    onlineRoom.pushState(serializeState());
+  }
+}
+
+function syncModeButtons() {
+  els.modePvpBtn.classList.toggle("active", state.mode === "pvp");
+  els.modeBotBtn.classList.toggle("active", state.mode === "bot");
+  els.modeOnlineBtn.classList.toggle("active", state.mode === "online");
+  if (els.aiDiffWrap) els.aiDiffWrap.hidden = state.mode !== "bot";
+  document.querySelectorAll("[data-ai-diff]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.aiDiff === state.aiDiff);
+  });
+}
+
+function setAiDiff(diff) {
+  if (!AI_DIFF_LABELS[diff]) return;
+  state.aiDiff = diff;
+  syncModeButtons();
+  if (state.mode === "bot") {
+    state.players[1].name = `Bot (${AI_DIFF_LABELS[diff]})`;
+    render();
+  }
+}
+
+function applyOnlinePlayersFromRoom(room) {
+  if (!room?.players) return;
+  state.players[0].name = room.players[0] || "Người chơi 1";
+  state.players[1].name = room.players[1] || "Người chơi 2";
+}
+
+function applyRemoteState(snap) {
+  if (!snap || typeof snap !== "object") return;
+  const prevRollSeq = state.rollSeq;
+  state.onlineRoundNum = snap.roundNum || state.onlineRoundNum;
+  if (Array.isArray(snap.players) && snap.players.length === 2) {
+    state.players = snap.players.map((p, idx) => ({
+      name: p.name || `Người chơi ${idx + 1}`,
+      score: Number(p.score) || 0,
+      onBoard: Boolean(p.onBoard),
+    }));
+  }
+  state.currentPlayer = snap.currentPlayer === 1 ? 1 : 0;
+  state.phase = snap.phase || "ready";
+  state.remainingDice = Number(snap.remainingDice) || 6;
+  state.rolledDice = Array.isArray(snap.rolledDice)
+    ? snap.rolledDice.map((d) => ({ value: Number(d.value) || 1, selected: Boolean(d.selected) }))
+    : [];
+  state.keptDice = Array.isArray(snap.keptDice) ? snap.keptDice.map(Number) : [];
+  state.turnScore = Number(snap.turnScore) || 0;
+  state.hotDiceJustTriggered = Boolean(snap.hotDiceJustTriggered);
+  state.finalRoundTriggeredBy = snap.finalRoundTriggeredBy ?? null;
+  state.logs = Array.isArray(snap.logs) ? snap.logs : [];
+  state.rollSeq = Number(snap.rollSeq) || 0;
+  showTableBanner(snap.tableBannerText || "", snap.tableBannerKind || "info");
+
+  if (state.rollSeq !== prevRollSeq && state.rolledDice.length > 0) {
+    fkTray3d?.rollTo(state.rolledDice.map((d) => d.value));
+    playSfx("roll");
+    if (state.phase === "farkle") {
+      playSfx("lose");
+      showFxToast("FARKLE! Mất hết điểm lượt này!", "rose");
+    }
+  }
+
+  if (state.phase === "gameover") {
+    showGameOverUi();
+  } else {
+    els.gameOverModal.hidden = true;
+    render();
+  }
+}
+
+const onlineRoom = createOnlineRoom({
+  gameId: "farkle",
+  anchorEl: els.onlineRoomMount,
+  onEnterOnline: (_seat, room) => {
+    clearBotTimer();
+    state.mode = "online";
+    state.onlineRoundNum = 0;
+    state.statsRecorded = false;
+    syncModeButtons();
+    applyOnlinePlayersFromRoom(room);
+    els.gameOverModal.hidden = true;
+    render();
+  },
+  onRoomUpdate: (room, seat, meta) => {
+    if (state.mode !== "online") return;
+    applyOnlinePlayersFromRoom(room);
+
+    if (room.phase === "playing") {
+      const snap = room.state;
+      const sameRoundSnap = snap && typeof snap === "object" && snap.roundNum === room.roundNum;
+      if (sameRoundSnap && (meta.versionChanged || meta.phaseChanged || state.onlineRoundNum !== room.roundNum)) {
+        applyRemoteState(snap);
+      } else if (state.onlineRoundNum !== room.roundNum) {
+        state.onlineRoundNum = room.roundNum;
+        state.statsRecorded = false;
+        state.players[0].score = 0;
+        state.players[0].onBoard = false;
+        state.players[1].score = 0;
+        state.players[1].onBoard = false;
+        state.currentPlayer = (room.firstSeat || 1) - 1;
+        state.phase = "ready";
+        state.remainingDice = 6;
+        state.rolledDice = [];
+        state.keptDice = [];
+        state.turnScore = 0;
+        state.hotDiceJustTriggered = false;
+        state.finalRoundTriggeredBy = null;
+        state.rollSeq = 0;
+        state.logs = [];
+        els.gameOverModal.hidden = true;
+        showTableBanner("", "info");
+        addLog(`Ván online #${room.roundNum} bắt đầu! ${state.players[state.currentPlayer].name} đi trước.`, "normal");
+        render();
+        if (seat === room.firstSeat) {
+          pushOnlineState();
+        }
+      }
+      return;
+    }
+
+    if (room.phase === "finished") {
+      const snap = room.state;
+      if (snap && typeof snap === "object" && snap.roundNum === room.roundNum && meta.versionChanged) {
+        applyRemoteState(snap);
+      }
+      recordStatsIfNeeded();
+      return;
+    }
+
+    render();
+  },
+  onExitOnline: () => {
+    state.mode = "pvp";
+    state.onlineRoundNum = 0;
+    syncModeButtons();
+    resetGame();
+  },
+});
 
 function countFaces(values) {
   const counts = [0, 0, 0, 0, 0, 0, 0];
@@ -222,6 +414,8 @@ function addLog(text, type = "normal") {
 }
 
 function showTableBanner(text, kind = "info") {
+  state.tableBannerText = text || "";
+  state.tableBannerKind = kind || "info";
   if (!text) {
     els.tableBanner.hidden = true;
     els.tableBanner.textContent = "";
@@ -240,18 +434,36 @@ function showTableBanner(text, kind = "info") {
 }
 
 function setMode(mode) {
+  if (mode === "online") {
+    clearBotTimer();
+    state.mode = "online";
+    syncModeButtons();
+    onlineRoom.show();
+    render();
+    return;
+  }
+  if (onlineRoom.isActive()) {
+    onlineRoom.hide();
+  }
   state.mode = mode;
-  els.modePvpBtn.classList.toggle("active", mode === "pvp");
-  els.modeBotBtn.classList.toggle("active", mode === "bot");
+  syncModeButtons();
   resetGame();
 }
 
 function resetGame() {
+  if (state.mode === "online") {
+    if (onlineRoom.isReady()) {
+      onlineRoom.requestRematch();
+    } else {
+      onlineRoom.show();
+    }
+    return;
+  }
   clearBotTimer();
   state.players = [
     { name: "Người chơi 1", score: 0, onBoard: false },
     {
-      name: state.mode === "bot" ? "Bot Hoằng Viễn" : "Người chơi 2",
+      name: state.mode === "bot" ? `Bot (${AI_DIFF_LABELS[state.aiDiff]})` : "Người chơi 2",
       score: 0,
       onBoard: false,
     },
@@ -265,25 +477,42 @@ function resetGame() {
   state.hotDiceJustTriggered = false;
   state.finalRoundTriggeredBy = null;
   state.logs = [];
+  state.rollSeq = 0;
+  state.statsRecorded = false;
   els.gameOverModal.hidden = true;
   showTableBanner("", "info");
   addLog(
-    `Ván mới (${state.mode === "bot" ? "Đấu với Bot" : "2 Người cùng máy"}). Chạm mốc 10.000 điểm!`,
+    `Ván mới (${state.mode === "bot" ? `Đấu với Bot - ${AI_DIFF_LABELS[state.aiDiff]}` : "2 Người cùng máy"}). Chạm mốc 10.000 điểm!`,
     "normal"
   );
+  syncModeButtons();
   render();
 }
 
+let fkTray3d = null;
+try {
+  fkTray3d = createDiceTray3D(document.getElementById("fkDice3dHost"), { count: 6, values: [1, 2, 3, 4, 5, 6] });
+  if (!fkTray3d) {
+    const host = document.getElementById("fkDice3dHost");
+    if (host) host.hidden = true;
+  }
+} catch (_) {
+  fkTray3d = null;
+}
+
 function performRoll() {
-  if (state.phase !== "ready") return;
+  if (state.phase !== "ready" || isRemoteTurn()) return;
   const count = state.remainingDice;
   state.phase = "rolling";
   state.hotDiceJustTriggered = false;
+  state.rollSeq += 1;
   showTableBanner("", "info");
-  playDiceRollSound();
+  playSfx("roll");
+  haptic(20);
 
   const values = rollDice(count);
   state.rolledDice = values.map((v) => ({ value: v, selected: false }));
+  fkTray3d?.rollTo(values);
   els.rolledDiceRow.classList.add("rolling");
   render();
 
@@ -294,11 +523,15 @@ function performRoll() {
       const lost = state.turnScore;
       const pName = state.players[state.currentPlayer].name;
       state.turnScore = 0;
+      playSfx("lose");
+      haptic([40, 30, 40]);
+      showFxToast("FARKLE! Mất hết điểm lượt này!", "rose");
       addLog(
         `💥 ${pName} đổ [${values.join("-")}] → FARKLE! Mất ${fmt(lost)} điểm chưa chốt.`,
         "farkle"
       );
       showTableBanner("💥 FARKLE! Không có xí ngầu ăn điểm — mất hết điểm lượt này!", "farkle");
+      pushOnlineState();
       render();
       if (isBotTurn()) {
         state.botTimer = setTimeout(() => endTurn(), 1300);
@@ -307,6 +540,7 @@ function performRoll() {
     }
 
     state.phase = "selecting";
+    pushOnlineState();
     render();
     if (isBotTurn()) {
       state.botTimer = setTimeout(() => runBotSelection(), 650);
@@ -315,25 +549,27 @@ function performRoll() {
 }
 
 function toggleDie(index) {
-  if (state.phase !== "selecting" || isBotTurn()) return;
+  if (state.phase !== "selecting" || isActionLocked()) return;
   const die = state.rolledDice[index];
   if (!die) return;
   die.selected = !die.selected;
+  pushOnlineState();
   render();
 }
 
 function applyBestSelection() {
-  if (state.phase !== "selecting" || isBotTurn()) return;
+  if (state.phase !== "selecting" || isActionLocked()) return;
   const vals = state.rolledDice.map((d) => d.value);
   const best = new Set(findBestScoringIndices(vals));
   state.rolledDice.forEach((d, idx) => {
     d.selected = best.has(idx);
   });
+  pushOnlineState();
   render();
 }
 
 function keepAndRollAgain() {
-  if (state.phase !== "selecting") return;
+  if (state.phase !== "selecting" || isRemoteTurn()) return;
   const ev = getCurrentSelectionEval();
   if (!ev.valid || ev.score <= 0) return;
 
@@ -349,6 +585,8 @@ function keepAndRollAgain() {
     state.keptDice = [];
     state.hotDiceJustTriggered = true;
     showTableBanner("🔥 HOT DICE! Đã giữ hết 6 viên — Đổ lại toàn bộ 6 xí ngầu!", "hot");
+    playSfx("score");
+    showFxToast("🔥 HOT DICE! Đổ lại cả 6 viên!", "gold");
     addLog(
       `🔥 ${pName} giữ ${ev.label} (+${fmt(ev.score)}) → HOT DICE! Tích lũy lượt: ${fmt(state.turnScore)}.`,
       "hot"
@@ -365,6 +603,7 @@ function keepAndRollAgain() {
   }
 
   state.phase = "ready";
+  pushOnlineState();
   render();
   if (isBotTurn()) {
     state.botTimer = setTimeout(() => performRoll(), 700);
@@ -372,6 +611,7 @@ function keepAndRollAgain() {
 }
 
 function bankTurn() {
+  if (isRemoteTurn()) return;
   const player = state.players[state.currentPlayer];
   let totalToBank = state.turnScore;
   let picked = [];
@@ -412,6 +652,7 @@ function bankTurn() {
 }
 
 function endTurn() {
+  if (isRemoteTurn()) return;
   clearBotTimer();
   const nextPlayer = state.currentPlayer === 0 ? 1 : 0;
 
@@ -432,6 +673,7 @@ function endTurn() {
   state.turnScore = 0;
   state.hotDiceJustTriggered = false;
   showTableBanner("", "info");
+  pushOnlineState();
   render();
 
   if (isBotTurn()) {
@@ -439,19 +681,45 @@ function endTurn() {
   }
 }
 
-function finishGame() {
-  state.phase = "gameover";
+function recordStatsIfNeeded() {
+  if (state.statsRecorded || state.phase !== "gameover") return;
+  state.statsRecorded = true;
   const p0 = state.players[0];
   const p1 = state.players[1];
+  let result = "draw";
+  let myScore = p0.score;
+  if (state.mode === "online") {
+    const myIdx = Math.max(0, onlineRoom.getSeat() - 1);
+    const oppIdx = 1 - myIdx;
+    myScore = state.players[myIdx].score;
+    result = state.players[myIdx].score > state.players[oppIdx].score
+      ? "win"
+      : state.players[myIdx].score < state.players[oppIdx].score
+        ? "loss"
+        : "draw";
+  } else {
+    result = p0.score > p1.score ? "win" : p0.score < p1.score ? "loss" : "draw";
+  }
+  recordGameResult("farkle", result, myScore);
+}
+
+function showGameOverUi() {
+  const p0 = state.players[0];
+  const p1 = state.players[1];
+  const myIdx = state.mode === "online" ? Math.max(0, onlineRoom.getSeat() - 1) : 0;
 
   if (p0.score > p1.score) {
     els.winnerEmoji.textContent = "🏆";
     els.winnerTitle.textContent = `${p0.name} chiến thắng!`;
     els.winnerSubtitle.textContent = `Dẫn trước ${fmt(p0.score - p1.score)} điểm sau lượt cuối.`;
+    if (state.mode === "online" && myIdx !== 0) playSfx("lose");
+    else { playSfx("win"); launchConfetti({ count: 90 }); }
   } else if (p1.score > p0.score) {
     els.winnerEmoji.textContent = state.mode === "bot" ? "🤖" : "🏆";
     els.winnerTitle.textContent = `${p1.name} chiến thắng!`;
     els.winnerSubtitle.textContent = `Dẫn trước ${fmt(p1.score - p0.score)} điểm sau lượt cuối.`;
+    if (state.mode === "bot" || (state.mode === "online" && myIdx !== 1)) playSfx("lose");
+    else { playSfx("win"); launchConfetti({ count: 90 }); }
   } else {
     els.winnerEmoji.textContent = "🤝";
     els.winnerTitle.textContent = "Hòa nhau ngoạn mục!";
@@ -468,46 +736,146 @@ function finishGame() {
     )
     .join("");
 
-  addLog(`🏆 Kết thúc trận: ${p0.name} (${fmt(p0.score)}) — ${p1.name} (${fmt(p1.score)}).`, "bank");
+  recordStatsIfNeeded();
   els.gameOverModal.hidden = false;
   render();
+}
+
+function finishGame() {
+  state.phase = "gameover";
+  const p0 = state.players[0];
+  const p1 = state.players[1];
+  addLog(`🏆 Kết thúc trận: ${p0.name} (${fmt(p0.score)}) — ${p1.name} (${fmt(p1.score)}).`, "bank");
+
+  if (state.mode === "online" && onlineRoom.isReady()) {
+    const winnerSeat = p0.score > p1.score ? 1 : p1.score > p0.score ? 2 : 0;
+    pushOnlineState();
+    onlineRoom.reportFinish(winnerSeat);
+  }
+
+  showGameOverUi();
+}
+
+function findOptimalSubsetForHardBot(diceValues, turnScore, botOnBoard) {
+  const n = diceValues.length;
+  let bestIndices = [];
+  let bestEv = -Infinity;
+
+  for (let mask = 1; mask < 1 << n; mask += 1) {
+    const idxs = [];
+    const vals = [];
+    for (let i = 0; i < n; i += 1) {
+      if (mask & (1 << i)) {
+        idxs.push(i);
+        vals.push(diceValues[i]);
+      }
+    }
+    const res = scoreSelection(vals);
+    if (!res.valid || res.score <= 0) continue;
+
+    const remAfter = n - idxs.length;
+    const totalIfKept = turnScore + res.score;
+    const fProb = remAfter === 0 ? 0 : FARKLE_PROB[remAfter];
+    const expGain = remAfter === 0 ? EXPECTED_ROLL[6] : EXPECTED_ROLL[remAfter];
+    const rollEv = remAfter === 0
+      ? totalIfKept + expGain
+      : totalIfKept + (1 - fProb) * expGain - fProb * totalIfKept;
+
+    const canStopHere = botOnBoard || totalIfKept >= MIN_OPEN_SCORE;
+    const nodeEv = canStopHere ? Math.max(totalIfKept, rollEv) : rollEv;
+
+    if (nodeEv > bestEv || (nodeEv === bestEv && res.score > scoreSelection(bestIndices.map((i) => diceValues[i])).score)) {
+      bestEv = nodeEv;
+      bestIndices = idxs;
+    }
+  }
+  return bestIndices;
+}
+
+function pickSuboptimalIndicesForEasyBot(diceValues) {
+  const n = diceValues.length;
+  const best = findBestScoringIndices(diceValues);
+  if (best.length <= 1 || Math.random() > 0.45) return best;
+
+  // Pick a smaller valid subset (e.g. only one scoring die like a single 1 or 5)
+  const validSubsets = [];
+  for (let mask = 1; mask < 1 << n; mask += 1) {
+    const idxs = [];
+    const vals = [];
+    for (let i = 0; i < n; i += 1) {
+      if (mask & (1 << i)) {
+        idxs.push(i);
+        vals.push(diceValues[i]);
+      }
+    }
+    const res = scoreSelection(vals);
+    if (res.valid && res.score > 0 && idxs.length < best.length) {
+      validSubsets.push(idxs);
+    }
+  }
+  if (!validSubsets.length) return best;
+  return validSubsets[Math.floor(Math.random() * validSubsets.length)];
 }
 
 function runBotSelection() {
   if (!isBotTurn() || state.phase !== "selecting") return;
 
   const vals = state.rolledDice.map((d) => d.value);
-  const bestIdxs = findBestScoringIndices(vals);
+  const bot = state.players[1];
+  const opp = state.players[0];
+
+  let pickedIdxs;
+  if (state.aiDiff === "easy") {
+    pickedIdxs = pickSuboptimalIndicesForEasyBot(vals);
+  } else if (state.aiDiff === "hard") {
+    pickedIdxs = findOptimalSubsetForHardBot(vals, state.turnScore, bot.onBoard);
+  } else {
+    pickedIdxs = findBestScoringIndices(vals);
+  }
+
   state.rolledDice.forEach((d, i) => {
-    d.selected = bestIdxs.includes(i);
+    d.selected = pickedIdxs.includes(i);
   });
   render();
 
   const ev = getCurrentSelectionEval();
-  const bot = state.players[1];
-  const opp = state.players[0];
   const potentialTotal = state.turnScore + ev.score;
-  const remainingAfter = state.remainingDice - bestIdxs.length;
+  const remainingAfter = state.remainingDice - pickedIdxs.length;
   const canBank = bot.onBoard || potentialTotal >= MIN_OPEN_SCORE;
   const inFinalChase = state.finalRoundTriggeredBy === 0;
 
   let shouldBank = false;
   if (inFinalChase) {
-    // Must beat opponent to win!
     shouldBank = canBank && bot.score + potentialTotal > opp.score;
-  } else if (remainingAfter === 0) {
-    // Always roll Hot Dice unless already reached 10,000+ safely
-    shouldBank = bot.score + potentialTotal >= TARGET_SCORE;
-  } else if (!bot.onBoard) {
-    shouldBank = canBank && (potentialTotal >= 550 || remainingAfter <= 2);
   } else if (bot.score + potentialTotal >= TARGET_SCORE) {
     shouldBank = true;
-  } else if (remainingAfter === 1) {
-    shouldBank = true;
-  } else if (remainingAfter === 2) {
-    shouldBank = potentialTotal >= 350;
+  } else if (remainingAfter === 0) {
+    shouldBank = false; // Hot dice!
+  } else if (state.aiDiff === "easy") {
+    // Conservative: banks low early
+    if (!bot.onBoard) shouldBank = canBank;
+    else shouldBank = potentialTotal >= 250 || remainingAfter <= 3;
+  } else if (state.aiDiff === "hard") {
+    const fProb = FARKLE_PROB[remainingAfter] ?? 0.5;
+    const expGain = EXPECTED_ROLL[remainingAfter] ?? 80;
+    const lead = bot.score - opp.score;
+    const riskFactor = lead > 1500 ? 1.18 : lead < -1500 ? 0.85 : 1.0;
+    if (!bot.onBoard) {
+      shouldBank = canBank && fProb * potentialTotal * riskFactor >= (1 - fProb) * expGain * 0.9;
+    } else {
+      shouldBank = fProb * potentialTotal * riskFactor >= (1 - fProb) * expGain;
+    }
   } else {
-    shouldBank = potentialTotal >= 700;
+    // Medium: balanced heuristic
+    if (!bot.onBoard) {
+      shouldBank = canBank && (potentialTotal >= 550 || remainingAfter <= 2);
+    } else if (remainingAfter === 1) {
+      shouldBank = true;
+    } else if (remainingAfter === 2) {
+      shouldBank = potentialTotal >= 350;
+    } else {
+      shouldBank = potentialTotal >= 700;
+    }
   }
 
   state.botTimer = setTimeout(() => {
@@ -552,6 +920,7 @@ function render() {
   const selScore = state.phase === "selecting" && ev.valid ? ev.score : 0;
   const totalBank = state.turnScore + selScore;
   const botTurn = isBotTurn();
+  const lockedTurn = isActionLocked();
 
   els.finalTurnBadge.hidden = state.finalRoundTriggeredBy === null || state.phase === "gameover";
   els.turnScoreVal.textContent = fmt(state.turnScore);
@@ -565,7 +934,11 @@ function render() {
   els.remainingDiceCount.textContent = String(state.remainingDice);
 
   // Status banner
-  if (state.phase === "gameover") {
+  if (state.mode === "online" && !onlineRoom.isReady()) {
+    els.statusDot.className = "w-3 h-3 rounded-full bg-gold animate-pulse shrink-0";
+    els.statusTitle.textContent = "Đang chờ phòng Online 2 người...";
+    els.statusSubtitle.textContent = "Tạo phòng, ghép ngẫu nhiên hoặc sẵn sàng trong bảng phòng.";
+  } else if (state.phase === "gameover") {
     els.statusDot.className = "w-3 h-3 rounded-full bg-gold shrink-0";
     els.statusTitle.textContent = "Trận đấu đã kết thúc";
     els.statusSubtitle.textContent = "Bấm Chơi lại để mở ván mới.";
@@ -574,13 +947,17 @@ function render() {
     els.statusTitle.textContent = `${p.name} dính FARKLE!`;
     els.statusSubtitle.textContent = botTurn
       ? "Bot đang chuyển lượt..."
-      : "Bấm Qua lượt để chuyển sang người tiếp theo.";
+      : lockedTurn
+        ? "Đang chờ đối thủ qua lượt..."
+        : "Bấm Qua lượt để chuyển sang người tiếp theo.";
   } else if (state.phase === "ready") {
     els.statusDot.className = "w-3 h-3 rounded-full bg-emerald-400 animate-pulse shrink-0";
     els.statusTitle.textContent = `Lượt của ${p.name}`;
-    els.statusSubtitle.textContent = state.hotDiceJustTriggered
-      ? "Hot Dice! Đổ lại 6 viên hoặc Chốt điểm ngay."
-      : `Bấm Đổ ${state.remainingDice} xí ngầu để tiếp tục.`;
+    els.statusSubtitle.textContent = lockedTurn
+      ? "Đang chờ đối thủ đổ xí ngầu..."
+      : state.hotDiceJustTriggered
+        ? "Hot Dice! Đổ lại 6 viên hoặc Chốt điểm ngay."
+        : `Bấm Đổ ${state.remainingDice} xí ngầu để tiếp tục.`;
   } else if (state.phase === "rolling") {
     els.statusDot.className = "w-3 h-3 rounded-full bg-amber-400 animate-pulse shrink-0";
     els.statusTitle.textContent = `${p.name} đang đổ xí ngầu...`;
@@ -590,11 +967,13 @@ function render() {
     els.statusTitle.textContent = `Lượt của ${p.name}`;
     els.statusSubtitle.textContent = botTurn
       ? "Bot đang tính toán tổ hợp điểm..."
-      : ev.valid
-        ? `Đang chọn: ${ev.label} (+${fmt(ev.score)} điểm)`
-        : getSelectedValues().length > 0
-          ? `Không hợp lệ: ${ev.label}`
-          : "Chọn ít nhất 1 tổ hợp/viên ăn điểm để tiếp tục.";
+      : lockedTurn
+        ? "Đang chờ đối thủ chọn xí ngầu..."
+        : ev.valid
+          ? `Đang chọn: ${ev.label} (+${fmt(ev.score)} điểm)`
+          : getSelectedValues().length > 0
+            ? `Không hợp lệ: ${ev.label}`
+            : "Chọn ít nhất 1 tổ hợp/viên ăn điểm để tiếp tục.";
   }
 
   // Selection hint
@@ -625,7 +1004,7 @@ function render() {
         ]
           .filter(Boolean)
           .join(" ");
-        const disabled = state.phase !== "selecting" || botTurn ? "disabled" : "";
+        const disabled = state.phase !== "selecting" || lockedTurn ? "disabled" : "";
         return `<button type="button" class="${cls}" data-die-idx="${idx}" ${disabled} aria-label="Xí ngầu mặt ${d.value}">
           ${dieSvg(d.value, { size, selected: d.selected, theme: "white" })}
         </button>`;
@@ -647,18 +1026,18 @@ function render() {
   }
 
   // Action buttons
-  const canRoll = state.phase === "ready" && !botTurn;
+  const canRoll = state.phase === "ready" && !lockedTurn;
   els.rollBtn.hidden = !(state.phase === "ready" || state.phase === "rolling");
   els.rollBtn.disabled = !canRoll;
   els.rollBtnLabel.textContent = state.hotDiceJustTriggered
     ? "Hot Dice! Đổ 6 xí ngầu"
     : `Đổ ${state.remainingDice} xí ngầu`;
 
-  els.autoPickBtn.hidden = state.phase !== "selecting" || botTurn;
+  els.autoPickBtn.hidden = state.phase !== "selecting" || lockedTurn;
 
   const selectedCount = getSelectedValues().length;
   const remainingAfter = state.remainingDice - selectedCount;
-  const canKeepRoll = state.phase === "selecting" && ev.valid && ev.score > 0 && !botTurn;
+  const canKeepRoll = state.phase === "selecting" && ev.valid && ev.score > 0 && !lockedTurn;
   els.keepRollBtn.hidden = state.phase === "farkle" || state.phase === "gameover";
   els.keepRollBtn.disabled = !canKeepRoll;
   els.keepRollLabel.textContent =
@@ -668,20 +1047,20 @@ function render() {
 
   const meetsOpen = p.onBoard || totalBank >= MIN_OPEN_SCORE;
   const canBank =
-    !botTurn &&
+    !lockedTurn &&
     meetsOpen &&
     totalBank > 0 &&
     ((state.phase === "selecting" && ev.valid && ev.score > 0) ||
       (state.phase === "ready" && state.turnScore > 0));
   els.bankBtn.hidden = state.phase === "farkle" || state.phase === "gameover";
   els.bankBtn.disabled = !canBank;
-  if (!p.onBoard && totalBank > 0 && totalBank < MIN_OPEN_SCORE && !botTurn) {
+  if (!p.onBoard && totalBank > 0 && totalBank < MIN_OPEN_SCORE && !lockedTurn) {
     els.bankBtnLabel.textContent = `Cần ≥ ${MIN_OPEN_SCORE} để chốt`;
   } else {
     els.bankBtnLabel.textContent = totalBank > 0 ? `Chốt ${fmt(totalBank)} điểm` : "Chốt điểm";
   }
 
-  els.passBtn.hidden = state.phase !== "farkle" || botTurn;
+  els.passBtn.hidden = state.phase !== "farkle" || lockedTurn;
 
   // Log list
   els.logCountBadge.textContent = String(state.logs.length);
@@ -707,6 +1086,10 @@ function render() {
 function bindEvents() {
   els.modePvpBtn.addEventListener("click", () => setMode("pvp"));
   els.modeBotBtn.addEventListener("click", () => setMode("bot"));
+  els.modeOnlineBtn.addEventListener("click", () => setMode("online"));
+  document.querySelectorAll("[data-ai-diff]").forEach((btn) => {
+    btn.addEventListener("click", () => setAiDiff(btn.dataset.aiDiff));
+  });
   els.resetBtn.addEventListener("click", resetGame);
   els.rollBtn.addEventListener("click", performRoll);
   els.autoPickBtn.addEventListener("click", applyBestSelection);
@@ -733,7 +1116,9 @@ function bindEvents() {
 async function init() {
   await mountVipShell("lobby");
   bindEvents();
-  resetGame();
+  if (!onlineRoom.autoJoinFromUrl()) {
+    resetGame();
+  }
 }
 
 init();

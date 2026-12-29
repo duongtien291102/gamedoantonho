@@ -1,0 +1,137 @@
+/* Shared 3D Tactile Tabletop FX for Domino & Playing Card Games */
+
+@keyframes hvTileDrop {
+  0% {
+    opacity: 0;
+    transform: perspective(700px) translateY(-10px) rotateX(18deg) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(700px) translateY(0) rotateX(0deg) scale(1);
+  }
+}
+
+@keyframes hvCardLift {
+  0% {
+    opacity: 0;
+    transform: perspective(800px) translateY(8px) rotateY(-12deg) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(800px) translateY(0) rotateY(0deg) scale(1);
+  }
+}
+
+/* 3D Extruded Ivory Domino Tile */
+.domino-tile.domino-3d-front {
+  background: linear-gradient(155deg, #fffdf7 0%, #f7efe0 60%, #e7d9be 100%);
+  border-color: #bfa67d;
+  box-shadow:
+    0 4px 0 #9f8459,
+    0 6px 12px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transform-style: preserve-3d;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, border-color 0.18s ease;
+  animation: hvTileDrop 0.22s ease-out;
+}
+
+.domino-tile.domino-3d-back {
+  background: linear-gradient(145deg, #134e3a 0%, #07271e 100%);
+  border-color: rgba(234, 179, 8, 0.55);
+  box-shadow:
+    0 4px 0 #041913,
+    0 6px 12px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(254, 240, 138, 0.25);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
+}
+
+.domino-tile.domino-3d-playable:hover {
+  transform: perspective(700px) translateY(-6px) rotateX(10deg);
+  box-shadow:
+    0 8px 0 #9f8459,
+    0 14px 22px rgba(52, 211, 153, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.domino-tile.domino-3d-selected {
+  transform: perspective(700px) translateY(-8px) rotateX(12deg) scale(1.03);
+  border-color: #eab308;
+  box-shadow:
+    0 9px 0 #b45309,
+    0 16px 26px rgba(234, 179, 8, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+/* 3D Glossy Playing Card */
+.playing-card.card-3d-front {
+  background: linear-gradient(150deg, #ffffff 0%, #fcf7eb 65%, #efe4cc 100%);
+  border-color: #cbb794;
+  box-shadow:
+    0 3px 0 #a8916b,
+    0 7px 14px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  transform-style: preserve-3d;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, border-color 0.18s ease;
+  animation: hvCardLift 0.22s ease-out;
+  overflow: hidden;
+}
+
+.playing-card.card-3d-front::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.38) 0%, transparent 45%, rgba(234, 179, 8, 0.08) 100%);
+  pointer-events: none;
+}
+
+.playing-card.card-3d-back {
+  background: linear-gradient(145deg, #0f3d2e 0%, #072219 60%, #1a120b 100%);
+  border-color: rgba(234, 179, 8, 0.6);
+  box-shadow:
+    0 3px 0 #04150f,
+    0 7px 14px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(254, 240, 138, 0.22);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
+}
+
+.playing-card.card-3d-playable:hover {
+  transform: perspective(800px) translateY(-9px) rotateX(10deg) rotateZ(-1.5deg) scale(1.03);
+  box-shadow:
+    0 10px 0 #a8916b,
+    0 18px 28px rgba(52, 211, 153, 0.3),
+    inset 0 1px 0 #fff;
+}
+
+.playing-card.card-3d-selected {
+  transform: perspective(800px) translateY(-12px) rotateX(12deg) scale(1.05);
+  border-color: #eab308;
+  box-shadow:
+    0 11px 0 #b45309,
+    0 20px 30px rgba(234, 179, 8, 0.45),
+    inset 0 1px 0 #fff;
+}
+
+/* Floating SFX Toggle Pill */
+.hv-sfx-pill {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  background: rgba(25, 16, 13, 0.9);
+  border: 1px solid rgba(234, 179, 8, 0.45);
+  color: #eab308;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.hv-sfx-pill:hover {
+  transform: scale(1.08);
+  border-color: #eab308;
+}

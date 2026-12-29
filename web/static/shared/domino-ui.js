@@ -1,3 +1,40 @@
+import { haptic, isSfxMuted, playSfx, setSfxMuted } from "/shared/game-fx.js";
+
+function ensureTabletopFx() {
+  if (typeof document === "undefined") return;
+  if (!document.getElementById("hv-tabletop-fx-css")) {
+    const link = document.createElement("link");
+    link.id = "hv-tabletop-fx-css";
+    link.rel = "stylesheet";
+    link.href = "/shared/tabletop-fx.css";
+    document.head.appendChild(link);
+  }
+  if (!document.getElementById("hv-sfx-toggle")) {
+    const btn = document.createElement("button");
+    btn.id = "hv-sfx-toggle";
+    btn.type = "button";
+    btn.className = "hv-sfx-pill";
+    btn.title = "Bật/tắt âm thanh hiệu ứng";
+    btn.textContent = isSfxMuted() ? "🔇" : "🔊";
+    btn.addEventListener("click", () => {
+      const next = !isSfxMuted();
+      setSfxMuted(next);
+      btn.textContent = next ? "🔇" : "🔊";
+      if (!next) playSfx("click");
+    });
+    document.body.appendChild(btn);
+  }
+  if (!window.__hvDominoFxBound) {
+    window.__hvDominoFxBound = true;
+    document.addEventListener("click", (e) => {
+      const tile = e.target.closest?.(".domino-tile");
+      if (!tile || tile.classList.contains("opacity-45")) return;
+      playSfx("place");
+      haptic(10);
+    });
+  }
+}
+
 const PIP_COORDS = {
   0: [],
   1: [[50, 50]],
@@ -67,15 +104,17 @@ export function renderDominoHtml(tile, opts = {}) {
     extraClass = "",
   } = opts;
 
+  ensureTabletopFx();
+
   const isHoriz = orientation === "horizontal";
   const cls = [
     "domino-tile inline-flex items-center justify-center rounded-lg border-2 select-none transition",
     isHoriz ? "flex-row" : "flex-col",
     faceDown
-      ? "bg-felt-deep border-gold/50 text-gold"
-      : "bg-[#fbf6ea] border-[#cbb794] text-[#1c1004] shadow-md",
-    selected ? "ring-2 ring-gold -translate-y-1 border-gold shadow-lg" : "",
-    playable ? "ring-2 ring-emerald-400/80 hover:-translate-y-0.5 cursor-pointer" : "",
+      ? "domino-3d-back text-gold"
+      : "domino-3d-front text-[#1c1004]",
+    selected ? "domino-3d-selected ring-2 ring-gold" : "",
+    playable ? "domino-3d-playable ring-2 ring-emerald-400/80 cursor-pointer" : "",
     highlight ? "ring-2 ring-amber-400 shadow-lg" : "",
     disabled ? "opacity-45 cursor-not-allowed" : "",
     extraClass,

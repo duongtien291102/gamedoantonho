@@ -11,6 +11,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
   <link rel="stylesheet" href="/shared/vip.css" />
   <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"
+      }
+    }
+  </script>
 </head>
 <body class="bg-dark-surface text-dark-on-surface min-h-screen flex flex-col">
   <div id="vipShell"></div>
@@ -97,6 +104,9 @@
             Mở khóa tất cả
           </button>
         </div>
+
+        <!-- Three.js 3D Dice Tray -->
+        <div id="tenziDice3dHost" class="w-full h-[155px] sm:h-[180px] rounded-xl overflow-hidden border border-gold/45 bg-[#0b3b2e] shadow-inner"></div>
 
         <!-- 10 Player Dice -->
         <div id="playerDiceGrid" class="grid grid-cols-5 gap-2.5 sm:gap-3.5 justify-items-center py-2"></div>

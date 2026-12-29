@@ -1,5 +1,7 @@
 import { mountVipShell } from "/shared/shell.js";
 import { dieSvg, rollDice, playDiceRollSound } from "/shared/dice-ui.js";
+import { createDiceTray3D } from "/shared/dice-3d.js";
+import { haptic, launchConfetti, playSfx, showFxToast } from "/shared/game-fx.js";
 
 // Classic staggered Qwinto layout across 12 columns (0..11)
 // Red shifted +2, Yellow shifted +1, Purple shifted +0
@@ -84,6 +86,20 @@ const el = {
 
 let state = createInitialState("bot");
 let botTimer = null;
+
+const qwintoDice3dHostEl = document.getElementById("qwintoDice3dHost");
+let qwintoTray3d = null;
+try {
+  qwintoTray3d = createDiceTray3D(qwintoDice3dHostEl, {
+    count: 3,
+    colors: ["red", "yellow", "purple"],
+    values: [3, 4, 5],
+  });
+  if (!qwintoTray3d && qwintoDice3dHostEl) qwintoDice3dHostEl.hidden = true;
+} catch (_) {
+  qwintoTray3d = null;
+  if (qwintoDice3dHostEl) qwintoDice3dHostEl.hidden = true;
+}
 
 function createEmptySheet() {
   return {
@@ -214,6 +230,8 @@ function checkGameOver() {
 
   if (pEnded || bEnded) {
     state.phase = "gameover";
+    playSfx("win");
+    launchConfetti({ count: 90 });
     if (state.mode === "solo") {
       el.gameOverTitle.textContent =
         state.player.penalties >= MAX_PENALTIES
@@ -344,7 +362,9 @@ function rollSelectedDice() {
   selected.forEach((c, i) => {
     state.diceValues[c] = vals[i];
   });
-  playDiceRollSound();
+  qwintoTray3d?.rollTo(COLORS.map((c) => state.diceValues[c]));
+  playSfx("roll");
+  haptic(18);
   state.rollingAnim = true;
   renderDiceTray();
   setTimeout(() => {
@@ -420,6 +440,12 @@ function finalizeBotMove(sum, selected, best, didReroll) {
   if (best && best.move) {
     state.bot.rows[best.move.color][best.move.idx] = sum;
     state.bot.lastPlaced = { color: best.move.color, idx: best.move.idx };
+    if (state.bot.rows[best.move.color].every((v) => v !== null)) {
+      playSfx("capture");
+      showFxToast(`Bot hoàn thành hàng ${COLOR_LABELS[best.move.color]}! 🔒`, "gold");
+    } else {
+      playSfx("place");
+    }
     addLog(
       `Bot tung [${colorsText}] = ${sum}${rerollTag} → điền vào hàng ${COLOR_LABELS[best.move.color]} (cột ${best.move.gridCol + 1}).`,
       "bot"
@@ -427,6 +453,8 @@ function finalizeBotMove(sum, selected, best, didReroll) {
   } else {
     state.bot.penalties += 1;
     state.bot.lastPlaced = null;
+    playSfx("capture");
+    showFxToast("Bot chịu 1 lỗi phạt (−5đ)", "rose");
     addLog(
       `Bot tung [${colorsText}] = ${sum}${rerollTag} → không điền được, chịu 1 lỗi phạt (-5đ).`,
       "penalty"
@@ -487,6 +515,13 @@ function handlePlayerCellClick(color, idx) {
 
   state.player.rows[color][idx] = sum;
   state.player.lastPlaced = { color, idx };
+  if (state.player.rows[color].every((v) => v !== null)) {
+    playSfx("capture");
+    showFxToast(`Hoàn thành hàng ${COLOR_LABELS[color]}! 🔒`, "gold");
+  } else {
+    playSfx("place");
+    haptic(10);
+  }
   const colNum = getRowDef(color).cols[idx] + 1;
 
   if (state.phase === "rolled") {
@@ -515,6 +550,8 @@ function handlePenalty() {
   if (state.phase !== "rolled" || state.activePlayer !== "player") return;
   state.player.penalties += 1;
   state.player.lastPlaced = null;
+  playSfx("capture");
+  showFxToast("Bạn chịu 1 lỗi phạt (−5đ)", "rose");
   addLog(`Bạn chọn chịu 1 lỗi phạt (-5đ).`, "penalty");
   advanceTurn();
 }
